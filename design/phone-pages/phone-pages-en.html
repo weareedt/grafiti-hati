@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grafiti Hati — Phone pages v1 (EN)</title>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Space+Mono:wght@400;700&family=Inter:ital,wght@0,400;0,500;0,700;1,400&family=Caveat:wght@700&display=block" rel="stylesheet">
+<style>
+  :root{ --blue:#002FA7; --blue2:#0A3DC4; --deep:#001A66; --yellow:#FAED33; --red:#FF2E6E; --ink:#121216; --paper:#F4F3EF; --mid:#6B6E78; --soft:#B9C6FF;
+    --pixel:'Silkscreen',monospace; --mono:'Space Mono',monospace; --sans:'Inter',system-ui,sans-serif; --hand:'Caveat',cursive; }
+  *{ box-sizing:border-box; margin:0; padding:0 }
+  body{ background:var(--paper); font-family:var(--sans); color:var(--ink); width:2350px; padding:72px 80px 80px }
+  img,canvas{ image-rendering:pixelated; display:block }
+  .hdr{ display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:56px }
+  .hdr h1{ font-family:var(--pixel); font-weight:400; font-size:64px; color:var(--blue); line-height:1 }
+  .hdr .eb{ font-family:var(--mono); font-weight:700; font-size:15px; letter-spacing:.12em; color:var(--red); margin-bottom:14px }
+  .hdr p{ max-width:760px; font-size:18px; line-height:1.5 }
+  .hdr .pend{ display:inline-block; margin-top:12px; font-family:var(--mono); font-size:13px; background:var(--yellow); padding:6px 10px }
+  .row{ display:grid; grid-template-columns:repeat(5,390px); gap:60px; margin-bottom:72px }
+  .cell .lab{ font-family:var(--mono); font-size:13px; line-height:1.45; margin-top:16px; color:#2b2c33; min-height:76px }
+  .cell .lab b{ display:block; font-size:15px; color:var(--blue); margin-bottom:4px }
+  .rowtitle{ font-family:var(--mono); font-weight:700; font-size:15px; letter-spacing:.1em; color:var(--red); margin-bottom:18px }
+
+  /* phone */
+  .ph{ width:390px; height:844px; border-radius:48px; background:var(--ink); padding:12px; box-shadow:0 20px 40px rgba(0,0,0,.12) }
+  .sc{ width:100%; height:100%; border-radius:38px; overflow:hidden; background:var(--blue); color:#fff; display:flex; flex-direction:column; position:relative }
+  .sb{ display:flex; justify-content:space-between; padding:16px 26px 0; font-family:var(--mono); font-size:12px; color:var(--soft) }
+  .bar{ display:flex; justify-content:space-between; align-items:center; padding:14px 22px 0 }
+  .bar .t{ font-family:var(--pixel); font-size:14px; color:var(--yellow) }
+  .bar .c{ font-family:var(--mono); font-size:11px; color:var(--soft) }
+  .dex{ display:flex; gap:5px; padding:10px 22px 0 }
+  .dex i{ flex:1; height:8px; background:rgba(255,255,255,.2) }
+  .dex i.on{ background:var(--yellow) }
+  .body{ padding:0 22px; flex:1; display:flex; flex-direction:column; min-height:0 }
+  .big{ font-family:var(--pixel); font-size:46px; line-height:.95; color:var(--yellow) }
+  .hand{ font-family:var(--hand); color:var(--yellow) }
+  .bm{ font-weight:700; font-size:21px; line-height:1.28 }
+  .en{ display:none; font-style:italic; font-size:12.5px; color:var(--soft); margin-top:6px; line-height:1.35 }
+  .meta{ font-family:var(--mono); font-size:11px; color:var(--soft); letter-spacing:.04em }
+  .btn{ background:var(--yellow); color:var(--ink); font-family:var(--pixel); font-size:24px; text-align:center; padding:14px 0; box-shadow:6px 6px 0 var(--red); margin:0 22px 30px }
+  .btn.sec{ background:transparent; color:#fff; border:2px solid rgba(255,255,255,.5); box-shadow:none; font-size:16px; padding:12px 0 }
+  .btn small{ display:block; font-family:var(--mono); font-size:10px; letter-spacing:.04em; margin-top:2px }
+  .field{ background:#fff; color:var(--ink); padding:14px; font-family:var(--mono); font-size:16px }
+  .cur{ display:inline-block; width:10px; height:19px; background:var(--red); vertical-align:-3px }
+  .draft{ position:absolute; top:16px; left:50%; margin-left:-40px; background:var(--red); color:#fff; font-family:var(--mono); font-size:10px; padding:3px 6px; transform:rotate(3deg) }
+  .rain{ background:#0A0A2A url('../moodboard/assets/study-rain.png') center/280px }
+  .sc.rain::before{ content:''; position:absolute; inset:0; background:linear-gradient(180deg, rgba(10,10,42,.35), rgba(10,10,42,.85) 45%, rgba(10,10,42,.85) 75%, rgba(10,10,42,.4)) }
+  .sc.rain > *{ position:relative; z-index:1 }
+  .timer{ width:54px; height:54px; border-radius:50%; background:conic-gradient(var(--yellow) 0 68%, rgba(255,255,255,.15) 68% 100%); display:flex; align-items:center; justify-content:center }
+  .timer span{ width:42px; height:42px; border-radius:50%; background:var(--blue); display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-weight:700; font-size:14px }
+  .perf{ overflow:hidden; position:relative }
+  .perf img{ position:absolute; max-width:none; width:693px; height:462px }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px }
+  .chip{ font-family:var(--mono); font-size:12px; padding:8px 10px; border:2px solid rgba(255,255,255,.35) }
+  .chip.on{ border-color:var(--yellow); background:var(--yellow); color:var(--ink) }
+  .sw{ width:30px; height:30px; border:2px solid rgba(255,255,255,.3) }
+  .sw.on{ outline:3px solid var(--yellow); outline-offset:2px }
+  .part{ display:flex; align-items:center; gap:10px; margin-top:12px }
+  .part .k{ font-family:var(--mono); font-size:11px; color:var(--soft); width:64px }
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <div class="eb">Grafiti Hati · Phone pages v1 · 9 Dec · ENGLISH</div>
+    <h1>THE PARTICIPANT<br>JOURNEY</h1>
+  </div>
+  <div>
+    <p>Every screen a participant sees, from the guide's QR to the DAG room. Klein-blue screen world, pixel type, one yellow action per screen. English version of the copy (the BM version is the primary).</p>
+    <span class="pend">Prompt wording = placeholder · final prompts coming from Fariz</span>
+  </div>
+</div>
+
+<div class="rowtitle">A — START + SETUP (at the briefing, with the guide)</div>
+<div class="row">
+  <!-- 0 welcome -->
+  <div class="cell"><div class="ph"><div class="sc rain">
+    <div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="body" style="justify-content:center;gap:18px">
+      <div class="meta" style="color:var(--yellow)">LITERATUR · KOTA &amp; KENANGAN</div>
+      <div class="hand" style="font-size:96px;line-height:.82;transform:rotate(-5deg)">grafiti<br>hati</div>
+      <div style="font-size:16px;line-height:1.5;max-width:290px">Five inspirations have slipped loose into the city. Catch them all.</div>
+      <div class="en" style="margin-top:-8px">Five inspirations have escaped into the city. Your job: catch them all.</div>
+      <div class="meta">🎧 Bring your earphones</div>
+    </div>
+    <div class="btn">START<small></small></div>
+  </div></div><div class="lab"><b>0 · Welcome</b>Opened from the guide's QR. Session saved on the phone, so a refresh keeps progress.</div></div>
+
+  <!-- 1 pen name -->
+  <div class="cell"><div class="ph"><div class="sc">
+    <div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="bar"><span class="t">GRAFITI HATI</span><span class="c">1 / 2</span></div>
+    <div class="body" style="gap:14px;padding-top:40px">
+      <div class="big">PEN<br>NAME</div>
+      <div class="bm" style="font-size:18px;font-weight:500">Every writer has a pen name. What's yours?</div>
+      <div class="en" style="margin-top:-6px">Every writer has a pen name. What's yours?</div>
+      <div class="field" style="margin-top:10px">kucingoren<span class="cur"></span></div>
+      <div class="meta">This name will appear on the DAG walls.</div>
+      <div class="chips" style="margin-top:6px"><span class="chip">🎲 Suggest a name</span></div>
+    </div>
+    <div class="btn">NEXT<small></small></div>
+  </div></div><div class="lab"><b>1 · Pen name</b>Max 16 characters plus a word filter (it goes on the wall). 🎲 suggests KL-flavoured names.</div></div>
+
+  <!-- 2 build character -->
+  <div class="cell"><div class="ph"><div class="sc">
+    <div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="bar"><span class="t">GRAFITI HATI</span><span class="c">2 / 2</span></div>
+    <div class="body" style="padding-top:14px">
+      <div class="big" style="font-size:26px">SHAPE YOUR CHARACTER</div>
+      <div class="en" style="margin-top:4px">Build your character. It will walk the DAG walls.</div>
+      <div class="rain" style="height:220px;margin-top:14px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:16px;position:relative">
+        <canvas class="char" data-v="0" width="12" height="20" style="width:108px;height:180px"></canvas>
+        <span class="meta" style="position:absolute;top:10px;left:12px;color:var(--yellow)">KUCINGOREN</span>
+      </div>
+      <div class="part"><span class="k">HAIR</span><span class="sw on" style="background:#1d1310"></span><span class="sw" style="background:#7a3b1d"></span><span class="sw" style="background:#f2f2f2"></span><span class="sw" style="background:#e04a8a"></span><span class="sw" style="background:#3a2a6e"></span></div>
+      <div class="part"><span class="k">SKIN TONE</span><span class="sw" style="background:#f5d0b0"></span><span class="sw on" style="background:#d9a074"></span><span class="sw" style="background:#a86c45"></span><span class="sw" style="background:#6e432a"></span></div>
+      <div class="part"><span class="k">TOP</span><span class="sw" style="background:#fff"></span><span class="sw on" style="background:#FF2E6E"></span><span class="sw" style="background:#FAED33"></span><span class="sw" style="background:#121216"></span><span class="sw" style="background:#2c8a4b"></span></div>
+      <div class="part"><span class="k">BOTTOMS</span><span class="sw on" style="background:#3b5bb5"></span><span class="sw" style="background:#121216"></span><span class="sw" style="background:#c9b48a"></span><span class="sw" style="background:#8a1c2b"></span></div>
+      <div class="part" style="flex-wrap:wrap"><span class="k">STYLE</span><span class="chip on">Hair down</span><span class="chip">Hijab</span><span class="chip">Cap</span><span class="chip">🎲</span></div>
+    </div>
+    <div class="btn">DONE<small></small></div>
+  </div></div><div class="lab"><b>2 · Build your character</b>4 colour parts + 1 style. The preview walks in place. Same pixel scale as the performer avatars, so everyone fits in one crowd on the wall.</div></div>
+
+  <!-- 3 map hub -->
+  <div class="cell"><div class="ph"><div class="sc">
+    <div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="bar"><span class="t">GRAFITI HATI</span><span class="c">1 / 5 caught</span></div>
+    <div class="dex"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+    <div class="body" style="padding-top:14px">
+      <div id="map" style="height:470px;position:relative;overflow:hidden;background:var(--blue)">
+        <img src="../moodboard/assets/study-map-dither.png" style="position:absolute;width:440px;height:279px;left:-48px;top:96px;max-width:none;opacity:.9">
+      </div>
+      <div style="display:flex;gap:10px;margin-top:14px;align-items:center">
+        <canvas class="char" data-v="0" width="12" height="20" style="width:30px;height:50px"></canvas>
+        <div><div style="font-weight:700;font-size:15px">kucingoren</div><div class="meta">Nearest inspiration: 2010 · the bus stop</div></div>
+      </div>
+    </div>
+    <div class="btn">SCAN QR CODE<small></small></div>
+  </div></div><div class="lab"><b>3 · Map (home)</b>5 pins: caught ones turn yellow ✓. Any order. "Scan" opens the camera, with a fallback to typing a 4-letter station code.</div></div>
+
+  <!-- 4 station intro -->
+  <div class="cell"><div class="ph"><div class="sc">
+    <div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="bar"><span class="t">INSPIRATION APPEARS!</span><span class="c">STATION 1850</span></div>
+    <div class="body" style="padding-top:10px">
+      <div class="rain perf" style="height:300px;display:flex;justify-content:center">
+        <div class="perf" style="width:150px;height:290px;margin-top:10px;position:relative"><img src="../moodboard/assets/key-art.png" style="left:-362px;top:-292px;width:1040px;height:693px"></div>
+      </div>
+      <div class="big" style="margin-top:18px">1850</div>
+      <div class="meta" style="margin-top:6px;color:#fff">THARWA WAJIHAH</div>
+      <div style="font-size:15px;line-height:1.5;margin-top:12px">The Mandailing once held a fort on this hill. Pineapple thorns for a fence, earth for walls.</div>
+      <div class="en">The Mandailing once held a fort on this hill. Pineapple thorns for a fence, earth for walls.</div>
+    </div>
+    <div class="btn">CATCH IT<small></small></div>
+  </div></div><div class="lab"><b>4 · Station intro</b>Opens after scanning. The animated performer avatar (2–4 frame loop) and one line of context. Watch the performer, then catch.</div></div>
+</div>
+
+<div class="rowtitle">B — THE 5 INPUTS (one input type per station · prompts are placeholders)</div>
+<div class="row">
+  <!-- 5a draw -->
+  <div class="cell"><div class="ph"><div class="sc">
+    <div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="draft">DRAF PROMPT</div>
+    <div class="bar"><span class="t">1850 · DRAW</span><div class="timer"><span>41</span></div></div>
+    <div class="body" style="padding-top:8px">
+      <div class="bm">If this city were a fort, what would you protect inside it?</div>
+      <div class="en">If this city were a fort, what would you protect?</div>
+      <div style="height:380px;margin-top:14px;background:var(--deep);background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:20px 20px;position:relative">
+        <svg viewBox="0 0 340 380" width="100%" height="100%" style="position:absolute;inset:0">
+          <g fill="none" stroke="#FAED33" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M120 250 q-10 -60 50 -70 q60 10 50 70 q-10 50 -50 52 q-45 -2 -50 -52z"/>
+            <path d="M150 200 l20 30 l20 -30 M140 240 l30 25 l30 -25"/>
+            <path d="M170 178 l-15 -40 M170 178 l0 -50 M170 178 l15 -40"/>
+            <path d="M70 330 l20 -30 l20 30 l20 -30 l20 30 l20 -30 l20 30 l20 -30 l20 30 l20 -30 l20 30 l20 -30 l20 30"/>
+          </g>
+        </svg>
+        <div class="field" style="position:absolute;left:12px;right:12px;bottom:12px;padding:10px;font-size:14px">mum's house<span class="cur"></span></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px"><span class="chip on">✎ Pen</span><span class="chip">↶ Undo</span><span class="chip">✕ Clear all</span></div>
+    </div>
+    <div class="btn">TAG IT!</div>
+  </div></div><div class="lab"><b>5a · Draw + 1 word</b>Finger canvas: one colour, one brush, so it reads as a "tag". Plus one word. Used for Tharwa 1850.</div></div>
+
+  <!-- 5b type -->
+  <div class="cell"><div class="ph"><div class="sc">
+    <div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="draft">DRAF PROMPT</div>
+    <div class="bar"><span class="t">1900 · WRITE</span><div class="timer"><span>52</span></div></div>
+    <div class="body" style="padding-top:8px">
+      <div class="bm">This street once went by another name. Rename it from your own memory.</div>
+      <div class="en">This street once had another name. Rename it from your own memory.</div>
+      <div style="margin-top:30px;background:#0b6b3a;border:6px solid #fff;padding:16px 14px;box-shadow:0 0 0 3px #0b6b3a">
+        <div class="meta" style="color:#cfe9d8">STREET</div>
+        <div style="font-family:var(--mono);font-weight:700;font-size:28px;margin-top:6px;color:#fff">HOMESICK<span class="cur"></span></div>
+      </div>
+      <div class="meta" style="margin-top:10px">4 words max</div>
+      <div class="meta" style="margin-top:22px;color:var(--yellow)">OTHER WRITERS' TAGS</div>
+      <div style="font-family:var(--mono);font-size:13px;line-height:1.8;color:var(--soft);margin-top:6px">Homeward Lane · Last Bus Road · Mum's Street</div>
+      <div style="flex:1"></div>
+      <div style="display:flex;gap:6px;margin-bottom:14px;opacity:.55"><span class="chip">Q</span><span class="chip">W</span><span class="chip">E</span><span class="chip">R</span><span class="chip">…</span><span class="meta" style="align-self:center">keyboard</span></div>
+    </div>
+    <div class="btn">TAG IT!</div>
+  </div></div><div class="lab"><b>5b · Type (short)</b>A styled input, here a street sign, so typing still feels made. Examples from other writers kill the blank page. Same pattern for Eff 1994 (a lyric line).</div></div>
+
+  <!-- 5c pick + type -->
+  <div class="cell"><div class="ph"><div class="sc">
+    <div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="draft">DRAF PROMPT</div>
+    <div class="bar"><span class="t">2010 · PICK + WRITE</span><div class="timer"><span>33</span></div></div>
+    <div class="body" style="padding-top:8px">
+      <div class="bm">Pick your ice-cream flavour.</div>
+      <div class="en">Pick your ice-cream flavour.</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px">
+        <div style="background:#f7e27a;color:var(--ink);padding:12px 8px;text-align:center;font-family:var(--mono);font-size:12px;outline:3px solid #fff;outline-offset:3px">🌽<br>sweet corn</div>
+        <div style="background:#5a3a2a;padding:12px 8px;text-align:center;font-family:var(--mono);font-size:12px">🍫<br>chocolate</div>
+        <div style="background:#f3a6c0;color:var(--ink);padding:12px 8px;text-align:center;font-family:var(--mono);font-size:12px">🍓<br>strawberry</div>
+        <div style="background:#c9e7a6;color:var(--ink);padding:12px 8px;text-align:center;font-family:var(--mono);font-size:12px">🍈<br>durian</div>
+        <div style="background:#e9e2d0;color:var(--ink);padding:12px 8px;text-align:center;font-family:var(--mono);font-size:12px">🥥<br>coconut</div>
+        <div style="background:#9ad6e6;color:var(--ink);padding:12px 8px;text-align:center;font-family:var(--mono);font-size:12px">🧊<br>soda</div>
+      </div>
+      <div class="bm" style="margin-top:22px">Finish the line:</div>
+      <div class="en">Finish the line:</div>
+      <div class="field" style="margin-top:10px;background:#f7e27a;line-height:1.5"><b>I'm still waiting for</b> SPM results that never came<span class="cur"></span></div>
+      <div class="meta" style="margin-top:8px">Your line takes the colour of your flavour.</div>
+    </div>
+    <div class="btn">TAG IT!</div>
+  </div></div><div class="lab"><b>5c · Pick + finish the sentence</b>A tap first (an easy start), then the sentence. The choice carries into the art piece (line colour). Used for Mia 2010.</div></div>
+
+  <!-- 5d listen -->
+  <div class="cell"><div class="ph"><div class="sc" style="background:var(--ink)">
+    <div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="draft">DRAF PROMPT</div>
+    <div class="bar"><span class="t">2026 · LISTEN</span><div class="timer"><span style="background:var(--ink)">58</span></div></div>
+    <div class="body" style="padding-top:8px">
+      <div class="meta" style="color:var(--yellow);margin-top:6px">🎧 PUT ON YOUR EARPHONES</div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:16px">
+        <div style="width:56px;height:56px;background:var(--yellow);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:22px">❚❚</div>
+        <div style="flex:1;height:56px;display:flex;align-items:center;gap:3px" id="wave"></div>
+      </div>
+      <div class="meta" style="margin-top:6px">night recording · Khairul Kamarul · 1:12 / 2:40</div>
+      <div class="bm" style="margin-top:26px">Listen closely. Write one sound that feels out of place here.</div>
+      <div class="en">Listen closely. Write one sound that feels out of place here.</div>
+      <div class="field" style="margin-top:14px">eeeeee… the streetlight<span class="cur"></span></div>
+      <div class="meta" style="margin-top:20px">Sketch the sound (optional)</div>
+      <div style="height:110px;margin-top:8px;background:#1d1d26;position:relative">
+        <svg viewBox="0 0 340 110" width="100%" height="100%"><path d="M10 55 q20 -40 40 0 t40 0 t40 0 q15 -50 30 0 q10 40 20 0 q10 -30 20 0 t40 0 t40 0" fill="none" stroke="#FF2E6E" stroke-width="5" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+    <div class="btn">TAG IT!</div>
+  </div></div><div class="lab"><b>5d · Listen + type + draw</b>The audio player comes first; the screen goes dark to set the night mood. The sketch is optional. Used for Khairul 2026.</div></div>
+
+  <!-- 6 caught -->
+  <div class="cell"><div class="ph"><div class="sc rain">
+    <div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="bar"><span class="t">INSPIRATION CAUGHT!</span><span class="c">2 / 5</span></div>
+    <div class="dex"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+    <div class="body" style="align-items:center;justify-content:center;gap:8px">
+      <div class="hand" style="font-size:44px;text-align:center;line-height:1;transform:rotate(-4deg);background:var(--red);color:#fff;padding:12px 16px">"mum's house"</div>
+      <div style="display:flex;align-items:flex-end;gap:6px;margin-top:30px">
+        <canvas class="char" data-v="0" data-item="pine" width="16" height="20" style="width:128px;height:160px"></canvas>
+      </div>
+      <div style="background:var(--yellow);color:var(--ink);font-family:var(--mono);font-size:12px;padding:6px 10px;margin-top:10px">+ PINEAPPLE FROM THARWA</div>
+      <div class="meta" style="text-align:center;margin-top:14px;color:#fff">Your character received a keepsake.</div>
+    </div>
+    <div class="btn">BACK TO MAP<small></small></div>
+  </div></div><div class="lab"><b>6 · Caught!</b>The fragment is stamped like graffiti, the bar fills, and the character gains that station's item (pineapple, street sign, guitar, ice cream, earphones). Items show on the wall too.</div></div>
+</div>
+
+<div class="rowtitle">C — FINISH + DAG ROOM</div>
+<div class="row">
+  <!-- 7 complete -->
+  <div class="cell"><div class="ph"><div class="sc">
+    <div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="bar"><span class="t">GRAFITI HATI</span><span class="c">5 / 5 caught</span></div>
+    <div class="dex"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+    <div class="body" style="justify-content:center;gap:14px">
+      <div class="big" style="font-size:36px">ALL FIVE<br>IN HAND</div>
+      <canvas class="char" data-v="0" data-item="all" width="16" height="20" style="width:128px;height:160px;margin:10px 0"></canvas>
+      <div style="font-size:16px;line-height:1.5">Your piece is ready. Your character is making its way to DAG. Meet them there.</div>
+      <div class="en" style="margin-top:-6px">Your piece is ready. Your character is walking to DAG — meet them there.</div>
+      <div class="meta" style="color:var(--yellow)">→ FOLLOW THE GUIDE TO DAG</div>
+    </div>
+    <div class="btn">I'M AT DAG<small></small></div>
+  </div></div><div class="lab"><b>7 · 5/5 complete</b>The character "leaves" the phone for the wall. Directions to DAG (wording to confirm with the guide's route).</div></div>
+
+  <!-- 8 room mode -->
+  <div class="cell"><div class="ph"><div class="sc" style="background:var(--ink)">
+    <div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="bar"><span class="t">AT DAG</span><span class="c">kucingoren</span></div>
+    <div class="body" style="padding-top:14px">
+      <div class="meta">DAG WALLS</div>
+      <div style="display:grid;grid-template-columns:.9fr 1.7fr 1.1fr;gap:4px;margin-top:8px">
+        <div style="height:80px;background:#1d1d40;position:relative"><span class="meta" style="position:absolute;bottom:4px;left:6px;font-size:9px">LEFT</span></div>
+        <div style="height:80px;background:var(--blue);position:relative"><span class="meta" style="position:absolute;bottom:4px;left:6px;font-size:9px">CENTRE</span></div>
+        <div style="height:80px;background:#1d1d40;position:relative"><span style="position:absolute;top:22px;left:34px;width:18px;height:18px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 6px rgba(250,237,51,.3)"></span><span class="meta" style="position:absolute;bottom:4px;left:6px;font-size:9px">RIGHT</span></div>
+      </div>
+      <div class="meta" style="margin-top:6px;color:var(--yellow)">● Your character is on the right wall</div>
+      <div style="margin-top:24px;background:var(--yellow);color:var(--ink);padding:22px 18px;box-shadow:6px 6px 0 var(--red);display:flex;align-items:center;gap:16px">
+        <canvas class="char" data-v="0" data-wave="1" data-item="all" width="16" height="20" style="width:64px;height:80px"></canvas>
+        <div><div style="font-family:var(--pixel);font-size:26px">FIND ME</div><div class="meta" style="color:var(--ink)">Your character waves and steps into a spotlight.</div></div>
+      </div>
+      <div style="margin-top:18px;border:2px solid var(--yellow);padding:18px">
+        <div style="font-family:var(--pixel);font-size:22px;color:var(--yellow)">SHOW MY PIECE</div>
+        <div class="meta" style="margin-top:4px">on the centre wall</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;margin-top:14px;font-family:var(--mono);font-size:13px">
+          <span>Your turn: <b style="color:var(--yellow);font-size:20px">3rd</b></span><span class="meta">about 45 sec</span>
+        </div>
+      </div>
+      <div class="meta" style="margin-top:16px">Your phone will buzz when it's your turn.</div>
+    </div>
+    <div class="btn sec">VIEW MY PIECE</div>
+  </div></div><div class="lab"><b>8 · Room mode</b>The phone becomes a remote. "Cari aku": the character stops, waves and gets a spotlight + pen-name tag, then walks on. "Paparkan karyaku": joins the queue for the centre focal point.</div></div>
+
+  <!-- 9 keepsake -->
+  <div class="cell"><div class="ph"><div class="sc" style="background:var(--ink)">
+    <div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="bar"><span class="t">YOUR PIECE</span><span class="c">save</span></div>
+    <div class="body" style="padding-top:12px">
+      <div style="background:var(--blue);padding:20px 18px;position:relative;height:560px;overflow:hidden">
+        <img src="../moodboard/assets/study-map-dither.png" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.18;max-width:none">
+        <svg viewBox="0 0 320 520" width="100%" height="100%" style="position:absolute;inset:0;opacity:.9"><g fill="none" stroke="#FAED33" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"><path d="M200 330 q-8 -48 40 -56 q48 8 40 56 q-8 40 -40 42 q-36 -2 -40 -42z"/><path d="M224 292 l-12 -32 M240 292 l0 -40 M256 292 l12 -32"/><path d="M20 470 q20 -30 40 0 t40 0 t40 0 q15 -40 30 0 q10 30 20 0 t40 0"/></g></svg>
+        <div style="position:relative">
+          <div class="meta" style="color:var(--yellow)">GRAFITI HATI · 19.12.2026</div>
+          <div style="font-family:var(--pixel);font-size:34px;color:#fff;margin-top:10px;line-height:1">HOMESICK<br>STREET</div>
+          <div style="font-family:var(--mono);font-size:14.5px;line-height:1.75;margin-top:22px">
+            in this fort I keep <mark style="background:var(--red);color:#fff;padding:0 3px">mum's house</mark>,<br>
+            <mark style="background:var(--red);color:#fff;padding:0 3px">the last bus carries a song to Kota Belud</mark><br>
+            I'm still waiting for <mark style="background:#f7e27a;color:var(--ink);padding:0 3px">SPM results that never came</mark><br>
+            and the night hums <mark style="background:var(--red);color:#fff;padding:0 3px">eeeeee… the streetlight</mark>.
+          </div>
+          <div class="hand" style="font-size:34px;margin-top:20px">— kucingoren</div>
+        </div>
+        <div style="position:absolute;left:18px;right:18px;bottom:16px;display:flex;justify-content:space-between;align-items:flex-end">
+          <div style="display:flex;gap:6px" class="meta"><span style="border:1px solid var(--soft);padding:3px 5px">1850</span><span style="border:1px solid var(--soft);padding:3px 5px">1900</span><span style="border:1px solid var(--soft);padding:3px 5px">1994</span><span style="border:1px solid var(--soft);padding:3px 5px">2010</span><span style="border:1px solid var(--soft);padding:3px 5px">2026</span></div>
+          <canvas class="char" data-v="0" data-item="all" width="16" height="20" style="width:48px;height:60px"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="btn">SAVE IMAGE<small></small></div>
+  </div></div><div class="lab"><b>9 · Keepsake / art piece</b>The same piece shown on the centre wall. Title = 1900 street name, lines run 1850→2026, sketches tagged behind, signed with pen name + character + 5 year stamps.</div></div>
+
+  <!-- notes -->
+  <div class="cell" style="grid-column: span 2;padding-top:6px">
+    <div style="background:#fff;border:1px solid #D9D8D2;padding:28px 30px">
+      <div class="rowtitle" style="margin-bottom:14px">OPEN DECISIONS</div>
+      <ol style="font-size:15.5px;line-height:1.6;padding-left:20px">
+        <li><b>Prompts + input types:</b> waiting on Fariz. Screens 5a–5d are built to swap the wording without changing the layout.</li>
+        <li><b>Character builder depth:</b> 4 colours + 1 style (as shown) vs. just a 🎲 random character. Random is faster at the briefing.</li>
+        <li><b>Station items</b> (pineapple, sign, guitar, ice cream, earphones): yes/no? They make the wall crowd tell the story.</li>
+        <li><b>DAG live feed:</b> screens 7–8 assume the room runs live from a laptop. If it's video-only, room mode becomes "view my piece" only.</li>
+        <li><b>Moderation:</b> pen names + fragments appear on the wall. Auto word filter + a staff "hide" button?</li>
+        <li><b>Late or partial finishers:</b> can someone with 3/5 still enter the room? (proposed: yes, their piece just has gaps)</li>
+      </ol>
+      <div class="rowtitle" style="margin:22px 0 10px">EDGE STATES (to design next)</div>
+      <div style="font-family:var(--mono);font-size:13px;line-height:1.7;color:#2b2c33">Scan error / wrong QR · station already caught (re-do?) · offline → "saved, will send" · timer runs out (soft nudge, never blocks) · session lost → re-enter pen name to recover</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// pixel character renderer. v: palette variant; item: pine|all; wave: arm up
+const P = { h:'#1d1310', s:'#d9a074', e:'#121216', t:'#FF2E6E', b:'#3b5bb5', f:'#f2f2f2', y:'#FAED33', g:'#2c8a4b', w:'#ffffff', k:'#121216' };
+const base = [
+ '....hhhh....',
+ '...hhhhhh...',
+ '..hhhhhhhh..',
+ '..hssssssh..',
+ '..hseesesh..',
+ '..hssssssh..',
+ '...ssssss...',
+ '....ssss....',
+ '..tttttttt..',
+ '.tttttttttt.',
+ '.stttttttts.',
+ '.s.tttttt.s.',
+ '.s.tttttt.s.',
+ '...bbbbbb...',
+ '...bbbbbb...',
+ '...bb..bb...',
+ '...bb..bb...',
+ '...bb..bb...',
+ '..fff..fff..',
+ '............'];
+// fix eyes row
+base[4] = '..hsesseshh.'.slice(0,12);
+document.querySelectorAll('canvas.char').forEach(c => {
+  const ctx = c.getContext('2d');
+  const W = c.width, off = W > 12 ? 2 : 0;
+  const rows = base.map(r => r.split(''));
+  if (c.dataset.wave) { rows[10][10]='.'; rows[11][10]='.'; rows[12][10]='.'; rows[9][11]='s'; rows[8][11]='s'; rows[7][11]='s'; }
+  rows.forEach((r,y) => r.forEach((ch,x) => { if (ch !== '.') { ctx.fillStyle = P[ch]; ctx.fillRect(x+off, y, 1, 1); } }));
+  const it = c.dataset.item;
+  if (it === 'pine' || it === 'all') { // pineapple in left hand
+    ctx.fillStyle = P.g; ctx.fillRect(0+off-2+1, 8, 1, 2); ctx.fillRect(1+off-2+1, 7, 1, 2);
+    ctx.fillStyle = '#d9a21b'; ctx.fillRect(0+off-2, 10, 3, 4); ctx.fillStyle = '#8a5a10'; ctx.fillRect(1+off-2, 11, 1, 1); ctx.fillRect(0+off-2, 13, 1, 1);
+  }
+  if (it === 'all') { // earphones + ice cream in right hand
+    ctx.fillStyle = P.w; ctx.fillRect(2+off, 4, 1, 2); ctx.fillRect(9+off, 4, 1, 2);
+    if (!c.dataset.wave) { ctx.fillStyle = '#f7e27a'; ctx.fillRect(11+off, 9, 2, 2); ctx.fillStyle = '#c9893a'; ctx.fillRect(11+off, 11, 2, 1); ctx.fillRect(11+off+0, 12, 1, 1); }
+  }
+});
+// map pins
+const pins = [['1850',27,16,true],['1900',57,23,false],['2026',33,54,false],['2010',65,54,false],['1994',82,33,false]];
+const map = document.getElementById('map');
+pins.forEach(([y,px,py,done]) => {
+  const x = 440*px/100 - 48, yy = 96 + 279*py/100;
+  const d = document.createElement('div');
+  d.style.cssText = `position:absolute;left:${Math.min(x-26,254)}px;top:${yy-14}px;font-family:'Silkscreen',monospace;font-size:13px;padding:5px 7px;${done?'background:#FAED33;color:#121216':'background:#121216;color:#FAED33;border:2px solid #FAED33'}`;
+  d.textContent = (done?'✓ ':'') + y; map.appendChild(d);
+});
+// waveform
+const wv = document.getElementById('wave');
+for (let i=0;i<46;i++){ const b=document.createElement('i'); const h=8+Math.abs(Math.sin(i*1.7)*30+Math.sin(i*.6)*14); b.style.cssText=`width:3px;height:${h}px;background:${i<21?'#FAED33':'rgba(255,255,255,.3)'}`; wv.appendChild(b); }
+</script>
+</body>
+</html>

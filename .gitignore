@@ -1,0 +1,4 @@
+.DS_Store
+app/.vercel/
+app/.env*
+firebase-debug.log

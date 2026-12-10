@@ -1,0 +1,5 @@
+{
+  "firestore": [
+    { "database": "graffiti-hati", "rules": "firestore.rules" }
+  ]
+}
