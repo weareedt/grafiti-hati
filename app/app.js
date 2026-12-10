@@ -4,18 +4,18 @@ import { STATIONS, MTN_POS, LABELS, byYear, byCode } from './stations.js';
 // ---------- copy (BM approved 9 Dec; builder option names are new, not yet audited) ----------
 const T = {
   BM: {
-    intro: 'Lima ilham bertebaran di sekitar kota. Petiklah kesemuanya.', ear: 'Sediakan earphone', icons: 'Lima sumber inspirasi untuk dicari', start: 'MULA',
-    penH1: 'NAMA PENA', penBody: 'Setiap penulis punya nama pena. Apa namamu?', penHelper: 'Nama ini akan terpapar di dinding DAG.', suggest: 'Cadangkan nama', next: 'SETERUSNYA',
+    intro: 'Lima ilham terlepas ke kota. Tangkap semuanya.', ear: 'Sediakan earphone', icons: 'Lima jejak ilham untuk diburu:', start: 'MULA',
+    penH1: 'NAMA PENA', penBody: 'Setiap penulis ada nama pena. Siapa dirimu hari ini?', penHelper: 'Nama ini akan terpapar di dinding DAG', suggest: 'Cadangkan nama', next: 'SETERUSNYA',
     errShort: 'Nama pena perlu 2 hingga 20 aksara.', errChars: 'Guna huruf, nombor, titik atau garis bawah sahaja.', errWord: 'Cuba nama lain.',
-    charH1: 'BENTUK WATAKMU', charSub: 'Watakmu akan berjalan di dinding DAG.', done: 'SELESAI', random: 'RAWAK', rotL: 'Pusing ke kiri', rotR: 'Pusing ke kanan', selPrev: 'Pilihan sebelum', selNext: 'Pilihan seterusnya',
+    charH1: 'CIPTA WATAKMU', charSub: 'Watakmu akan berjalan di dinding DAG.', done: 'SELESAI', random: 'RAWAK', rotL: 'Pusing ke kiri', rotR: 'Pusing ke kanan', selPrev: 'Pilihan sebelum', selNext: 'Pilihan seterusnya',
     slots: { hair: 'RAMBUT', tudung: 'TUDUNG', hat: 'TOPI', extras: 'AKSESORI', skin: 'KULIT', top: 'BAJU', bottom: 'BAWAH', shoes: 'KASUT' },
     style: 'Gaya', colour: 'Warna', shoes: 'Kasut',
     mapH1: 'PETA', mapSoon: 'Peta stesen akan menyusul.', savedCloud: 'Disimpan.', savedLocal: 'Disimpan dalam telefon ini (mod ujian).', saving: 'Menyimpan...', saveErr: 'Tak dapat simpan. Cuba lagi.',
     scan: 'IMBAS KOD QR', scanTitle: 'imbas.exe', scanTip: 'Halakan kamera ke kod QR di stesen.', scanTipNoCam: 'Imbas kod QR dengan kamera telefon, atau taip kod yang tertulis di bawahnya.', codeLabel: 'Kod stesen', ok: 'OK', codeErr: 'Kod tak dikenali. Cuba lagi.', close: 'Tutup',
     mapNext: 'Stesen seterusnya: {y}', mapAll: 'Kesemua ilham sudah dipetik. Jumpa di DAG!', mtn: 'MULA · MTN', station: 'STESEN',
-    appears: 'ILHAM MENJELMA!', catchIt: 'PETIK ILHAM', audioSoon: 'Rakaman bunyi akan menyusul.', undo: 'Undur', clear: 'Padam semua', sketchOpt: 'Lakarkan bunyi itu (tidak wajib)', tagIt: 'CONTENG!',
-    caught: 'ILHAM DIPETIK!', backMap: 'KEMBALI KE PETA', progress: '{n} daripada 5 ilham dipetik',
-    errEmpty: 'Tulis sesuatu dulu.', errWords: 'Tidak lebih {n} patah perkataan.', errPick: 'Pilih satu perisa dulu.', errDraw: 'Lukis sesuatu dulu.', errBig: 'Lukisan terlalu besar. Padam sedikit.'
+    appears: 'ILHAM MENJELMA!', catchIt: 'TANGKAP ILHAM', play: '▶ MAIN', pause: '❚❚ JEDA', undo: 'Undur', clear: 'Padam semua', sketchOpt: 'Lakar rentak bunyi itu sambil mendengar', tagIt: 'CONTENG!',
+    caught: 'ILHAM DITANGKAP!', caughtBody: 'Satu cebisan ilham kini dalam simpananmu.', backMap: 'TERUSKAN PERJALANAN', progress: '{n} / 5 ditemui',
+    errEmpty: 'Tulis sesuatu dulu.', errWords: 'Tidak lebih {n} patah perkataan.', errPick: 'Pilih satu dulu.', errLen: 'Tidak lebih {n} aksara.', errDraw: 'Lukis sesuatu dulu.', errBig: 'Lukisan terlalu besar. Padam sedikit.'
   },
   EN: {
     intro: 'Five inspirations have slipped loose into the city. Catch them all.', ear: 'Bring your earphones', icons: 'Five inspirations to catch', start: 'START',
@@ -27,9 +27,9 @@ const T = {
     mapH1: 'MAP', mapSoon: 'The station map comes next.', savedCloud: 'Saved.', savedLocal: 'Saved on this phone (test mode).', saving: 'Saving...', saveErr: 'Could not save. Try again.',
     scan: 'SCAN QR CODE', scanTitle: 'scan.exe', scanTip: 'Point your camera at the station QR code.', scanTipNoCam: 'Scan the QR code with your phone camera, or type the code printed under it.', codeLabel: 'Station code', ok: 'OK', codeErr: 'Code not recognised. Try again.', close: 'Close',
     mapNext: 'Next station: {y}', mapAll: 'All inspirations caught. See you at DAG!', mtn: 'START · MTN', station: 'STATION',
-    appears: 'INSPIRATION APPEARS!', catchIt: 'CATCH IT', audioSoon: 'Sound recording coming soon.', undo: 'Undo', clear: 'Clear all', sketchOpt: 'Sketch the sound (optional)', tagIt: 'TAG IT!',
-    caught: 'INSPIRATION CAUGHT!', backMap: 'BACK TO MAP', progress: '{n} of 5 inspirations caught',
-    errEmpty: 'Write something first.', errWords: '{n} words max.', errPick: 'Pick a flavour first.', errDraw: 'Draw something first.', errBig: 'Drawing too big. Erase some.'
+    appears: 'INSPIRATION APPEARS!', catchIt: 'CATCH IT', play: '▶ PLAY', pause: '❚❚ PAUSE', undo: 'Undo', clear: 'Clear all', sketchOpt: 'Sketch the rhythm of the sound while you listen', tagIt: 'TAG IT!',
+    caught: 'INSPIRATION CAUGHT!', caughtBody: 'A piece of inspiration is now in your keeping.', backMap: 'KEEP WALKING', progress: '{n} / 5 found',
+    errEmpty: 'Write something first.', errWords: '{n} words max.', errPick: 'Pick one first.', errLen: '{n} characters max.', errDraw: 'Draw something first.', errBig: 'Drawing too big. Erase some.'
   }
 };
 const OPT = {
@@ -103,6 +103,7 @@ function show(name, push = true) {
   if (name === 'character') { $('#stageName').textContent = S.penName; renderBuilder(); }
   if (name === 'map') sprite($('#mapChar'), { ...S.char, view: 'S', anim: 'wave' });
   if (RENDER[name]) RENDER[name]();
+  if (name !== 'input') $('#bunyi').pause();
   const h = sc.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
 addEventListener('popstate', e => show((e.state && e.state.s) || 'welcome', false));
@@ -294,14 +295,14 @@ function renderMap() {
 }
 function renderStation() {
   const s = st();
-  $('#stTitle').textContent = `stesen_${s.year}.txt`;
+  $('#stTitle').innerHTML = `${s.year}.ilham <span class="place">${s.place}</span>`;
   $('#stName').textContent = `${t().station} ${s.year}`;
   $('#stStory').textContent = s[S.lang].story;
   $('#stStoryEn').textContent = s.EN.story; $('#stStoryEn').hidden = S.lang !== 'BM';
 }
 
 // input screen
-let choice = null, strokes = [];
+let choice = null, prefix = null, strokes = [];
 const dc = $('#drawCanvas'), dctx = dc.getContext('2d');
 function redraw() {
   dctx.fillStyle = '#fff'; dctx.fillRect(0, 0, dc.width, dc.height);
@@ -325,15 +326,23 @@ function renderInput(reset) {
   $('#drawOpt').hidden = s.kind !== 'listen';
   $('#inSign').hidden = s.kind !== 'sign';
   $('#inFlavours').hidden = s.kind !== 'pick';
-  if (reset) { choice = null; strokes = []; $('#inText').value = ''; $('#inErr').textContent = ''; }
+  $('#inPrefix').hidden = s.kind !== 'sign';
+  if (reset) { choice = null; prefix = s.prefixes ? s.prefixes[0] : null; strokes = []; $('#inText').value = ''; $('#inErr').textContent = ''; }
+  $('#inText').maxLength = s.maxChars || 80;
+  $('#inText').placeholder = L.ph || '';
+  $('#inFlavours').classList.toggle('wide', !!s.options && !s.options[0][3]);
   if (s.kind === 'pick') {
-    $('#inFlavours').innerHTML = s.flavours.map(([c, bm, en]) => `<button type="button" class="bv flavour" role="radio" aria-checked="${choice === c}" data-c="${c}"${choice === c ? ' style="background:#FFE14A"' : ''}><i style="background:${c}"></i>${S.lang === 'BM' ? bm : en}</button>`).join('');
+    $('#inFlavours').innerHTML = s.options.map(([v, bm, en, c]) => `<button type="button" class="bv flavour" role="radio" aria-checked="${choice === v}" data-c="${v}"${choice === v ? ' style="background:#FFE14A"' : ''}>${c ? `<i style="background:${c}"></i>` : ''}${S.lang === 'BM' ? bm : en}</button>`).join('');
   }
-  signPreview(); redraw();
+  if (s.kind === 'sign') {
+    $('#inPrefix').innerHTML = s.prefixes.map(p => `<button type="button" class="bv flavour" role="radio" aria-checked="${prefix === p}" data-p="${p}"${prefix === p ? ' style="background:#FFE14A"' : ''}>${p}</button>`).join('');
+  }
+  signPreview(); redraw(); syncPlay();
 }
-function signPreview() { $('#inSign').textContent = `${t().station === 'STESEN' ? 'JALAN' : 'STREET'} ${$('#inText').value.trim().toUpperCase() || '...'}`; }
+function signPreview() { $('#inSign').textContent = `${prefix || 'JALAN'} ${$('#inText').value.trim().toUpperCase() || '...'}`; }
 $('#inText').addEventListener('input', signPreview);
 $('#inFlavours').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { choice = b.dataset.c; renderInput(false); } });
+$('#inPrefix').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { prefix = b.dataset.p; renderInput(false); } });
 
 $('#inForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -342,11 +351,13 @@ $('#inForm').addEventListener('submit', async e => {
   let err = '';
   if (!text) err = t().errEmpty;
   else if (s.maxWords && words > s.maxWords) err = fill(t().errWords, { n: s.maxWords });
+  else if (s.maxChars && text.length > s.maxChars) err = fill(t().errLen, { n: s.maxChars });
   else if (BAD.some(w => text.toLowerCase().replace(/[^a-z]/g, '').includes(w))) err = t().errWord;
   else if (s.kind === 'pick' && !choice) err = t().errPick;
   else if (s.kind === 'draw' && !strokes.length) err = t().errDraw;
   const answer = { kind: s.kind, text, lang: S.lang };
   if (s.kind === 'pick') answer.choice = choice;
+  if (s.kind === 'sign') answer.choice = prefix;
   if (!err && strokes.length) { answer.drawing = dc.toDataURL('image/png'); if (answer.drawing.length > 150000) err = t().errBig; }
   $('#inErr').textContent = err;
   if (err) { $('#inText').focus(); return; }
@@ -364,6 +375,19 @@ function renderCaught() {
   progressBar($('#cProgress'));
   $('#cCount').textContent = fill(t().progress, { n: doneCount() });
 }
+// 2026 listen station audio
+const au = $('#bunyi');
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const syncPlay = () => {
+  $('#playBtn').textContent = au.paused ? t().play : t().pause;
+  $('#playBtn').setAttribute('aria-pressed', String(!au.paused));
+};
+$('#playBtn').addEventListener('click', () => (au.paused ? au.play() : au.pause()));
+['play', 'pause', 'ended'].forEach(ev => au.addEventListener(ev, syncPlay));
+au.addEventListener('timeupdate', () => {
+  $('#playTime').textContent = mmss(au.currentTime);
+  $('#playBar').style.width = (au.duration ? au.currentTime / au.duration * 100 : 0) + '%';
+});
 const RENDER = { map: renderMap, station: renderStation, input: () => renderInput(false), caught: renderCaught };
 document.querySelector('[data-go="input"]').addEventListener('click', () => renderInput(true), true);
 

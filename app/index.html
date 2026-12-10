@@ -162,9 +162,15 @@
           <p class="en-sub" id="inPromptEn"></p>
           <div class="audio inset" id="inAudio" hidden>
             <span class="mono" data-t="ear"></span>
-            <span class="helper" data-t="audioSoon"></span>
+            <div class="player">
+              <button type="button" class="bv" id="playBtn" aria-pressed="false"></button>
+              <span class="track inset" aria-hidden="true"><span id="playBar"></span></span>
+              <span class="mono" id="playTime">0:00</span>
+            </div>
+            <audio id="bunyi" src="assets/bunyi-2026.mp3" preload="none"></audio>
           </div>
           <div class="flavours" id="inFlavours" role="radiogroup" hidden></div>
+          <div class="prefix" id="inPrefix" role="radiogroup" hidden></div>
           <div class="draw-wrap" id="inDraw" hidden>
             <canvas id="drawCanvas" width="300" height="220" class="inset" aria-label="Drawing area"></canvas>
             <div class="draw-tools">
@@ -192,6 +198,7 @@
           <h1 class="h1" data-t="caught"></h1>
           <p class="tag frag" id="cFrag"></p>
           <p class="badge" id="cBadge"></p>
+          <p class="lead" data-t="caughtBody"></p>
           <div class="progress inset" role="img" id="cProgress"></div>
           <p class="helper" id="cCount"></p>
         </div>

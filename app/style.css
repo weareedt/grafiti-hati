@@ -164,3 +164,13 @@ input[aria-invalid=true] { border-color: #A3241B; }
 #scanVideo { width: 100%; aspect-ratio: 1; object-fit: cover; background: #000; }
 .code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
 .code-row .bv { padding: 0 16px; font-family: Silkscreen, monospace; font-size: 14px; }
+
+.player { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.player .bv { padding: 6px 10px; font-family: Silkscreen, monospace; font-size: 12px; min-width: 92px; }
+.track { height: 14px; background: #fff; padding: 2px; }
+.track span { display: block; height: 100%; width: 0; background: var(--blue); }
+
+.flavours.wide { grid-template-columns: 1fr; }
+.prefix { display: flex; gap: 6px; }
+.prefix .flavour { padding: 4px 12px; font-family: Silkscreen, monospace; font-size: 12px; }
+.win-title .place { margin-left: 8px; opacity: .8; }

@@ -1,37 +1,38 @@
 // The 5 stations. Prompts follow the canvas screens 5a to 5d (9 Dec copy).
-// shortcut: stories for 1900, 1994, 2010 and 2026, the 1994 prompt and the QR codes are placeholders until Fariz confirms.
+// Prompts follow the writers' notes (10 Dec). Stories and window bars from Dayang (10 Dec). shortcut: QR codes are guessable.
 // Map positions are % of assets/map.png, from OpenStreetMap junctions (see Dayang's route screenshot).
 export const STATIONS = [
   {
-    year: '1850', code: 'kubu', kind: 'draw', pos: [56.8, 22.5],
+    year: '1850', place: 'Bukit Nanas', code: 'kubu', kind: 'draw', pos: [56.8, 22.5], maxWords: 2, writer: 'Tharwa Wajihah',
     keepsake: { BM: 'NANAS', EN: 'PINEAPPLE' },
-    BM: { story: 'Di bukit inilah orang Mandailing pernah berkubu. Duri nanas jadi pagar, tanah jadi benteng.', status: 'LUKIS', prompt: 'Andai kota ini sebuah kubu, apa yang ingin kaulindungi?', label: 'Satu perkataan' },
-    EN: { story: 'The Mandailing once held a fort on this hill. Pineapple thorns for a fence, earth for walls.', status: 'DRAW', prompt: 'If this city were a fort, what would you protect inside it?', label: 'One word for it' }
+    BM: { story: 'Di bukit inilah orang Mandailing pernah berkubu. Duri nanas jadi pagar, tanah jadi benteng.', status: 'LUKIS', prompt: 'Andai kau membina kubu di sini, lakar satu benda atau simbol yang mesti ada di dalamnya.', label: 'Namakan simbolmu (1–2 patah perkataan)' },
+    EN: { story: 'On this hill, the Mandailing once built a fortress: pineapple thorns as fences, earth as walls.', status: 'DRAW', prompt: 'If you built a fort here, sketch one object or symbol that must be inside it.', label: 'Name your symbol (1–2 words)' }
   },
   {
-    year: '1900', code: 'jalan', kind: 'sign', pos: [69.1, 28.0], maxWords: 4,
+    year: '1900', place: 'Jalan Hang Lekiu', code: 'jalan', kind: 'sign', pos: [69.1, 28.0], maxWords: 3, prefixes: ['JALAN', 'LORONG'], writer: 'Petak Daud',
     keepsake: { BM: 'PAPAN TANDA', EN: 'STREET SIGN' },
-    BM: { story: 'Jalan ini pernah dipanggil dengan nama lain.', status: 'TULIS', prompt: 'Jalan ini pernah memakai nama lain. Namakan semula, ikut ingatanmu sendiri.', label: 'Tidak lebih 4 patah perkataan' },
-    EN: { story: 'This street once went by another name.', status: 'WRITE', prompt: 'This street once went by another name. Rename it from your own memory.', label: '4 words max' }
+    BM: { story: 'Dari Kline Street ke Jalan Hang Lekiu, kota ini gemar bersalin nama. Namun jejak langkah lama masih bersarang di kaki lima.', status: 'TULIS', prompt: 'Jalan ini pernah memakai nama lain. Namakan semula, ikut ingatanmu sendiri.', label: 'Tidak lebih 3 patah perkataan' },
+    EN: { story: 'From Kline Street to Jalan Hang Lekiu, this city loves changing names, yet old footsteps still linger along the five-foot ways.', status: 'WRITE', prompt: 'This street once went by another name. Rename it from your own memory.', label: '3 words max' }
   },
   {
-    year: '1994', code: 'kota', kind: 'text', pos: [93.2, 36.2], maxWords: 8,
+    year: '1994', place: 'Puduraya', code: 'kota', kind: 'pick', pos: [93.2, 36.2], maxChars: 60, writer: 'Eff Hakim',
     keepsake: { BM: 'GITAR', EN: 'GUITAR' },
-    BM: { story: 'Tahun 1994. Kota ini sedang membesar.', status: 'TULIS', prompt: 'Tulis satu benda dari zaman itu yang masih kauingat.', label: 'Tidak lebih 8 patah perkataan' },
-    EN: { story: '1994. The city was growing.', status: 'WRITE', prompt: 'Write one thing from that time you still remember.', label: '8 words max' }
+    options: [['perlahan', 'Perlahan (Rindu)', 'Slow (Longing)'], ['laju', 'Laju (Nekad)', 'Fast (Determined)'], ['sumbang', 'Sumbang (Keliru)', 'Off-key (Confused)']],
+    BM: { story: 'Baru turun bas di Puduraya dengan gitar di bahu dan poket yang ringan. Di kota ini, setiap petikan tali adalah doa mencari rezeki.', status: 'PILIH + TULIS', prompt: 'Pilih rentak gitarmu:', label: 'Tulis satu baris lirik (atau pesan) untuk dirimu yang baru turun bas di Puduraya:', ph: 'Cth: "Jangan pulang sebelum namamu dipanggil"' },
+    EN: { story: 'Fresh off the bus at Puduraya, guitar slung over a shoulder and pockets light. In this city, every strum is a prayer to get by.', status: 'PICK + WRITE', prompt: 'Pick your guitar rhythm:', label: 'Write one lyric line (or message) to yourself, just off the bus at Puduraya:', ph: 'e.g. "Don’t go home before they call your name"' }
   },
   {
-    year: '2010', code: 'aiskrim', kind: 'pick', pos: [50.0, 60.0], maxWords: 8,
+    year: '2010', place: 'Perhentian Bas', code: 'aiskrim', kind: 'pick', pos: [50.0, 60.0], maxChars: 60, writer: 'Mia Sabrina Mahadir',
     keepsake: { BM: 'AISKRIM', EN: 'ICE CREAM' },
-    flavours: [['#F4D35E', 'jagung', 'sweet corn'], ['#6B3E26', 'coklat', 'chocolate'], ['#F2A1B3', 'strawberi', 'strawberry'], ['#D9C36A', 'durian', 'durian'], ['#F3EFE3', 'kelapa', 'coconut'], ['#9AD6E6', 'soda', 'soda']],
-    BM: { story: 'Tahun 2010. Aiskrim di tepi jalan, menunggu sesuatu.', status: 'PILIH + TULIS', prompt: 'Pilih perisa aiskrim, kemudian sambung ayat ini.', label: 'Aku masih menunggu…' },
-    EN: { story: '2010. Ice cream by the roadside, waiting for something.', status: 'PICK + WRITE', prompt: 'Pick your ice-cream flavour, then finish the line.', label: 'I’m still waiting for…' }
+    options: [['asamboi', 'asam boi', 'asam boi', '#C94F6D'], ['jagung', 'jagung', 'sweet corn', '#F4D35E'], ['milo', 'Milo', 'Milo', '#6B4A2E'], ['bandung', 'bandung', 'bandung', '#F2A1B3'], ['kacangmerah', 'kacang merah', 'red bean', '#8A2E3B'], ['coklat', 'coklat', 'chocolate', '#4A2C1A']],
+    BM: { story: 'Panas petang, aiskrim mulai cair di tangan sementara bas sekolah belum tiba. Di antara dua loceng, kita perlahan-lahan belajar menjadi dewasa.', status: 'PILIH + TULIS', prompt: 'Pilih perisa aiskrim.', label: 'Sambung ayat ini: Aku masih menunggu…' },
+    EN: { story: 'Afternoon heat, ice cream melting in hand while the school bus stays out of sight. Between two bells, we slowly learn to grow up.', status: 'PICK + WRITE', prompt: 'Pick your ice-cream flavour.', label: 'Finish the line: I’m still waiting for…' }
   },
   {
-    year: '2026', code: 'bunyi', kind: 'listen', pos: [27.5, 74.2], maxWords: 6,
+    year: '2026', place: 'Kuala Lumpur', code: 'bunyi', kind: 'listen', pos: [27.5, 74.2], maxWords: 3, writer: 'Khairul Kamarul',
     keepsake: { BM: 'EARPHONE', EN: 'EARPHONES' },
-    BM: { story: 'Sekarang. Dengar bunyi kota di sekelilingmu.', status: 'DENGAR', prompt: 'Dengar baik-baik. Tuliskan satu bunyi yang terasa asing di sini.', label: 'Satu bunyi' },
-    EN: { story: 'Now. Listen to the city around you.', status: 'LISTEN', prompt: 'Listen closely. Write one sound that feels out of place here.', label: 'One sound' }
+    BM: { story: 'Malam hari bekerja di tengah kota. Lampu masih menyala, tapi jiwa terasa jauh. Pasang fon telinga, dan dengar apa yang terasing di sekelilingmu.', status: 'DENGAR', prompt: 'Di celah bunyi malam ini, apakah satu bunyi yang membuatmu terasa asing (atau jauh dari rumah)?', label: 'Satu bunyi' },
+    EN: { story: 'A weekday night in the heart of the city. Lights still blazing, yet the mind drifts elsewhere. Put on your earphones and listen to what feels out of place.', status: 'LISTEN', prompt: 'Among tonight’s sounds, which one makes you feel out of place (or far from home)?', label: 'One sound' }
   }
 ];
 export const MTN_POS = [78.5, 29.2];
