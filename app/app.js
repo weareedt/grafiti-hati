@@ -284,7 +284,7 @@ const progressBar = el => {
 };
 function renderMap() {
   $('#route').setAttribute('points', ROUTE.map(p => p.join(',')).join(' '));
-  $('#mapLabels').innerHTML = LABELS.map(([n, x, y]) => `<span class="map-label" style="left:${x}%;top:${y}%">${n}</span>`).join('');
+  $('#mapLabels').innerHTML = LABELS.map(([n, x, y, a]) => `<span class="map-label" style="left:${x}%;top:${y}%;transform:translate(${{ start: 0, middle: -50, end: -100 }[a]}%,-50%)">${n}</span>`).join('');
   const m = $('#mtnTag'); m.textContent = t().mtn; m.style.left = MTN_POS[0] + '%'; m.style.top = MTN_POS[1] + '%';
   const next = STATIONS.find(s => !S.done[s.year]);
   $('#pins').innerHTML = STATIONS.map(s => `<span class="pin${S.done[s.year] ? ' done' : ''}${s === next ? ' next' : ''}" style="left:${s.pos[0]}%;top:${s.pos[1]}%">${S.done[s.year] ? '<b>✓</b>' : ''}${s.year}</span>`).join('');

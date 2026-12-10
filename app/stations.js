@@ -36,7 +36,7 @@ export const STATIONS = [
   }
 ];
 export const MTN_POS = [77.6, 34.1];
-export const LABELS = [['JLN RAJA CHULAN', 46.3, 50.6], ['JLN HANG LEKIU', 21.1, 66.8], ['JLN GEREJA', 38.3, 7.9], ['JLN TUN PERAK', 19.2, 44.6], ['LEBOH AMPANG', 20.4, 28.4]];
+export const LABELS = [['JLN HANG LEKIU', 63.8, 35.3, 'end'], ['JLN RAJA CHULAN', 65.8, 50.6, 'middle'], ['JLN GEREJA', 51.3, 7.9, 'middle'], ['JLN TUN PERAK', 53.0, 65.9, 'middle'], ['TUN H.S. LEE', 43.3, 41.4, 'middle'], ['LEBOH AMPANG', 36.0, 28.4, 'middle']];
 // Walking route MTN > stations in STATIONS order, traced along OSM streets by design/map/make_map.py.
 export const ROUTE = [[77.6, 34.1], [69.3, 26.1], [67.8, 27.0], [56.4, 15.2], [55.4, 16.5], [58.3, 20.6], [55.4, 16.5], [56.4, 15.2], [70.6, 29.8], [79.8, 37.8], [81.9, 39.0], [91.4, 36.0], [79.7, 39.8], [66.3, 48.6], [55.1, 62.6], [49.0, 57.3], [42.0, 65.3], [41.0, 64.6], [39.3, 66.8], [38.7, 66.3], [31.9, 75.6], [29.8, 76.8]];
 export const byYear = y => STATIONS.find(s => s.year === y);
