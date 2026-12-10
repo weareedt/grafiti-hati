@@ -1,5 +1,5 @@
 import { saveParticipant, saveAnswer, mode } from './db.js';
-import { STATIONS, MTN_POS, LABELS, byYear, byCode } from './stations.js';
+import { STATIONS, MTN_POS, LABELS, ROUTE, byYear, byCode } from './stations.js';
 
 // ---------- copy (BM approved 9 Dec; builder option names are new, not yet audited) ----------
 const T = {
@@ -283,8 +283,7 @@ const progressBar = el => {
   el.setAttribute('aria-label', fill(t().progress, { n: doneCount() }));
 };
 function renderMap() {
-  // shortcut: the route is straight lines between stops, not along streets; trace streets once Fariz fixes the order.
-  $('#route').setAttribute('points', [MTN_POS, ...STATIONS.map(s => s.pos)].map(p => p.join(',')).join(' '));
+  $('#route').setAttribute('points', ROUTE.map(p => p.join(',')).join(' '));
   $('#mapLabels').innerHTML = LABELS.map(([n, x, y]) => `<span class="map-label" style="left:${x}%;top:${y}%">${n}</span>`).join('');
   const m = $('#mtnTag'); m.textContent = t().mtn; m.style.left = MTN_POS[0] + '%'; m.style.top = MTN_POS[1] + '%';
   const next = STATIONS.find(s => !S.done[s.year]);

@@ -15,6 +15,8 @@ design/    design work, not deployed
   avatars/, characters/           character art and sprite previews
   moodboard/                      moodboard PDF, pages and source images
   phone-pages/                    static phone screen mockups (BM and EN)
+  map/                            map builder from OpenStreetMap: make_map.py (app/assets/map.png, route), labels.py
+                                  (osm_*.xml cache is git-ignored; refetch from api.openstreetmap.org/api/0.6/map in 4 tiles)
   figjam-english-pass.js          one-off FigJam script
 ```
 
