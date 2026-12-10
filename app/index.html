@@ -204,7 +204,23 @@
         </div>
       </div>
     </main>
-    <button type="button" class="primary" data-go="map" data-t="backMap"></button>
+    <button type="button" class="primary" id="cNext" data-go="map" data-t="backMap"></button>
+  </section>
+
+  <section class="screen" data-screen="complete" hidden>
+    <main class="main center">
+      <div class="win">
+        <div class="win-title"><span>grafiti_hati</span><span class="win-ctrl" aria-hidden="true"><span class="bv">_</span><span class="bv">□</span><span class="bv">×</span></span></div>
+        <div class="win-body done-body">
+          <div class="progress inset" id="dProgress" role="img"></div>
+          <h1 class="h1" data-t="doneH1"></h1>
+          <canvas id="doneChar" width="20" height="25" aria-hidden="true"></canvas>
+          <p class="lead" data-t="doneBody"></p>
+          <p class="en-sub" data-en="doneBody"></p>
+          <p class="to-dag mono"><span aria-hidden="true">→ </span><span data-t="toDag"></span></p>
+        </div>
+      </div>
+    </main>
   </section>
 
   <!-- scan sheet -->

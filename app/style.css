@@ -174,3 +174,8 @@ input[aria-invalid=true] { border-color: #A3241B; }
 .prefix { display: flex; gap: 6px; }
 .prefix .flavour { padding: 4px 12px; font-family: Silkscreen, monospace; font-size: 12px; }
 .win-title .place { margin-left: 8px; opacity: .8; }
+
+.done-body { align-items: center; text-align: center; }
+.done-body .progress { align-self: stretch; }
+#doneChar { width: 120px; height: 150px; image-rendering: pixelated; }
+.to-dag { margin: 0; color: var(--blue); }

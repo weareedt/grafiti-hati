@@ -12,9 +12,10 @@ const T = {
     style: 'Gaya', colour: 'Warna', shoes: 'Kasut',
     mapH1: 'PETA', mapSoon: 'Peta stesen akan menyusul.', savedCloud: 'Disimpan.', savedLocal: 'Disimpan dalam telefon ini (mod ujian).', saving: 'Menyimpan...', saveErr: 'Tak dapat simpan. Cuba lagi.',
     scan: 'IMBAS KOD QR', scanTitle: 'imbas.exe', scanTip: 'Halakan kamera ke kod QR di stesen.', scanTipNoCam: 'Imbas kod QR dengan kamera telefon, atau taip kod yang tertulis di bawahnya.', codeLabel: 'Kod stesen', ok: 'OK', codeErr: 'Kod tak dikenali. Cuba lagi.', close: 'Tutup',
-    mapNext: 'Stesen seterusnya: {y}', mapAll: 'Kesemua ilham sudah dipetik. Jumpa di DAG!', mtn: 'MULA · MTN', station: 'STESEN',
+    mapNext: 'Stesen seterusnya: {y}', mapAll: 'Kesemua ilham sudah ditangkap. Jumpa di DAG!', mtn: 'MULA · MTN', station: 'STESEN',
     appears: 'ILHAM MENJELMA!', catchIt: 'TANGKAP ILHAM', play: '▶ MAIN', pause: '❚❚ JEDA', undo: 'Undur', clear: 'Padam semua', sketchOpt: 'Lakar rentak bunyi itu sambil mendengar', tagIt: 'CONTENG!',
     caught: 'ILHAM DITANGKAP!', caughtBody: 'Satu cebisan ilham kini dalam simpananmu.', backMap: 'TERUSKAN PERJALANAN', progress: '{n} / 5 ditemui',
+    doneH1: 'KELIMA-LIMA ILHAM DALAM GENGGAMAN', doneBody: 'Karyamu sudah bernyawa. Watakmu sedang menuju ke DAG; temui dia di sana.', toDag: 'IKUT PEMANDU KE DAG',
     errEmpty: 'Tulis sesuatu dulu.', errWords: 'Tidak lebih {n} patah perkataan.', errPick: 'Pilih satu dulu.', errLen: 'Tidak lebih {n} aksara.', errDraw: 'Lukis sesuatu dulu.', errBig: 'Lukisan terlalu besar. Padam sedikit.'
   },
   EN: {
@@ -29,6 +30,7 @@ const T = {
     mapNext: 'Next station: {y}', mapAll: 'All inspirations caught. See you at DAG!', mtn: 'START · MTN', station: 'STATION',
     appears: 'INSPIRATION APPEARS!', catchIt: 'CATCH IT', play: '▶ PLAY', pause: '❚❚ PAUSE', undo: 'Undo', clear: 'Clear all', sketchOpt: 'Sketch the rhythm of the sound while you listen', tagIt: 'TAG IT!',
     caught: 'INSPIRATION CAUGHT!', caughtBody: 'A piece of inspiration is now in your keeping.', backMap: 'KEEP WALKING', progress: '{n} / 5 found',
+    doneH1: 'ALL FIVE INSPIRATIONS IN HAND', doneBody: 'Your work has come alive. Your character is heading to DAG; meet them there.', toDag: 'FOLLOW THE GUIDE TO DAG',
     errEmpty: 'Write something first.', errWords: '{n} words max.', errPick: 'Pick one first.', errLen: '{n} characters max.', errDraw: 'Draw something first.', errBig: 'Drawing too big. Erase some.'
   }
 };
@@ -82,12 +84,13 @@ function applyLang() {
 
 // ---------- router ----------
 let current = null;
-const STEP = { welcome: ['LITERATUR', '19.12.2026'], penname: ['GRAFITI HATI', '1 / 2'], character: ['GRAFITI HATI', '2 / 2'], map: ['GRAFITI HATI', ''], station: ['GRAFITI HATI', ''], input: ['GRAFITI HATI', ''], caught: ['GRAFITI HATI', ''] };
-const WALK = ['map', 'station', 'input', 'caught'];
+const STEP = { welcome: ['LITERATUR', '19.12.2026'], penname: ['GRAFITI HATI', '1 / 2'], character: ['GRAFITI HATI', '2 / 2'], map: ['GRAFITI HATI', ''], station: ['GRAFITI HATI', ''], input: ['GRAFITI HATI', ''], caught: ['GRAFITI HATI', ''], complete: ['GRAFITI HATI', ''] };
+const WALK = ['map', 'station', 'input', 'caught', 'complete'];
 function show(name, push = true) {
   if (name === 'character' && !S.penName) name = 'penname';
   if (WALK.includes(name) && !S.penName) name = 'welcome';
   if (['station', 'input', 'caught'].includes(name) && !byYear(S.cur)) name = 'map';
+  if (name === 'complete' && doneCount() < STATIONS.length) name = 'map';
   if (name === current) return;
   document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== name; });
   const sc = $(`[data-screen="${name}"]`);
@@ -373,6 +376,11 @@ function renderCaught() {
   $('#cBadge').textContent = '+ ' + s.keepsake[S.lang];
   progressBar($('#cProgress'));
   $('#cCount').textContent = fill(t().progress, { n: doneCount() });
+  $('#cNext').dataset.go = doneCount() === STATIONS.length ? 'complete' : 'map';
+}
+function renderComplete() {
+  progressBar($('#dProgress'));
+  sprite($('#doneChar'), { ...S.char, view: 'E', anim: 'walk' });   // walking off toward DAG
 }
 // 2026 listen station audio
 const au = $('#bunyi');
@@ -387,7 +395,7 @@ au.addEventListener('timeupdate', () => {
   $('#playTime').textContent = mmss(au.currentTime);
   $('#playBar').style.width = (au.duration ? au.currentTime / au.duration * 100 : 0) + '%';
 });
-const RENDER = { map: renderMap, station: renderStation, input: () => renderInput(false), caught: renderCaught };
+const RENDER = { map: renderMap, station: renderStation, input: () => renderInput(false), caught: renderCaught, complete: renderComplete };
 document.querySelector('[data-go="input"]').addEventListener('click', () => renderInput(true), true);
 
 // QR: each station QR opens https://grafiti-hati.vercel.app/?s=<code>; the code is also printed under it.
