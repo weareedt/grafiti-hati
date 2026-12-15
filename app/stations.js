@@ -24,9 +24,9 @@ export const STATIONS = [
   {
     year: '2010', place: 'Perhentian Bas', code: 'aiskrim', kind: 'pick', pos: [48.2, 58.2], maxChars: 60, writer: 'Mia Sabrina Mahadir',
     keepsake: { BM: 'AISKRIM', EN: 'ICE CREAM' },
-    options: [['asamboi', 'asam boi', 'asam boi', '#C94F6D'], ['jagung', 'jagung', 'sweet corn', '#F4D35E'], ['milo', 'Milo', 'Milo', '#6B4A2E'], ['bandung', 'bandung', 'bandung', '#F2A1B3'], ['kacangmerah', 'kacang merah', 'red bean', '#8A2E3B'], ['coklat', 'coklat', 'chocolate', '#4A2C1A']],
-    BM: { story: 'Panas petang, aiskrim mulai cair di tangan sementara bas sekolah belum tiba. Di antara dua loceng, kita perlahan-lahan belajar menjadi dewasa.', status: 'PILIH + TULIS', prompt: 'Pilih perisa aiskrim.', label: 'Sambung ayat ini: Aku masih menunggu…' },
-    EN: { story: 'Afternoon heat, ice cream melting in hand while the school bus stays out of sight. Between two bells, we slowly learn to grow up.', status: 'PICK + WRITE', prompt: 'Pick your ice-cream flavour.', label: 'Finish the line: I’m still waiting for…' }
+    options: [['neapolitan', 'neapolitan', 'neapolitan', 'linear-gradient(90deg,#F2A1B3 0 33%,#F6EBD2 33% 66%,#6B4A2E 66%)'], ['keladi', 'keladi', 'yam', '#9B7BB8'], ['kacangmerah', 'kacang merah', 'red bean', '#8A2E3B'], ['jagung', 'jagung', 'sweet corn', '#F4D35E'], ['durian', 'durian', 'durian', '#D8C778']],
+    BM: { story: 'Pada tahun 2000 Bukit Bintang Girls School tak jadi dirobohkan. Tiada mall, tiada Pavi. Sekolah dibuka seperti biasa. Rivalry BBGS dan CBN seperti biasa. Panas petang, aiskrim mulai cair di tangan sementara bas sekolah belum tiba. Di antara dua loceng, kita perlahan-lahan belajar menjadi dewasa.', status: 'PILIH + TULIS', prompt: 'Pilih perisa aiskrim.', label: 'Sambung ayat ini: Aku masih menunggu…' },
+    EN: { story: 'In 2000, Bukit Bintang Girls School was never torn down. No mall, no Pavi. School opened as usual. The BBGS and CBN rivalry carried on as usual. Afternoon heat, ice cream melting in hand while the school bus stays out of sight. Between two bells, we slowly learn to grow up.', status: 'PICK + WRITE', prompt: 'Pick your ice-cream flavour.', label: 'Finish the line: I’m still waiting for…' }
   },
   {
     year: '2026', place: 'Kuala Lumpur', code: 'bunyi', kind: 'listen', pos: [29.8, 76.8], maxWords: 3, writer: 'Khairul Kamarul',

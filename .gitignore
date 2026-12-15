@@ -5,3 +5,5 @@ firebase-debug.log
 design/map/osm_*.xml
 __pycache__/
 design/map/route.json
+HANDOVER.md
+generated_images/

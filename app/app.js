@@ -7,6 +7,7 @@ const T = {
     intro: 'Lima ilham terlepas ke kota. Tangkap semuanya.', ear: 'Sediakan earphone', icons: 'Lima jejak ilham untuk diburu:', start: 'MULA',
     penH1: 'NAMA PENA', penBody: 'Setiap penulis ada nama pena. Siapa dirimu hari ini?', penHelper: 'Nama ini akan terpapar di dinding DAG', suggest: 'Cadangkan nama', next: 'SETERUSNYA',
     errShort: 'Nama pena perlu 2 hingga 20 aksara.', errChars: 'Guna huruf, nombor, titik atau garis bawah sahaja.', errWord: 'Cuba nama lain.',
+    story: 'Ilham hadir tak secara linear. Ia datang tanpa diundang. Sebagai penulis kita tangkap dan simpan ilham ini sebelum dicurahkan ke dalam karya.', storyH1: 'CERITA',
     charH1: 'CIPTA WATAKMU', charSub: 'Watakmu akan berjalan di dinding DAG.', done: 'SELESAI', random: 'RAWAK', rotL: 'Pusing ke kiri', rotR: 'Pusing ke kanan', selPrev: 'Pilihan sebelum', selNext: 'Pilihan seterusnya',
     slots: { hair: 'RAMBUT', tudung: 'TUDUNG', hat: 'TOPI', extras: 'AKSESORI', skin: 'KULIT', top: 'BAJU', bottom: 'BAWAH', shoes: 'KASUT' },
     style: 'Gaya', colour: 'Warna', shoes: 'Kasut',
@@ -22,6 +23,7 @@ const T = {
     intro: 'Five inspirations have slipped loose into the city. Catch them all.', ear: 'Bring your earphones', icons: 'Five inspirations to catch', start: 'START',
     penH1: 'PEN NAME', penBody: 'Every writer has a pen name. What’s yours?', penHelper: 'This name will appear on the DAG walls.', suggest: 'Suggest a name', next: 'NEXT',
     errShort: 'Pen names need 2 to 20 characters.', errChars: 'Use letters, numbers, dots or underscores only.', errWord: 'Try another name.',
+    story: 'Inspiration does not arrive in a straight line. It comes uninvited. As writers, we catch it and keep it before pouring it into our work.', storyH1: 'STORY',
     charH1: 'SHAPE YOUR CHARACTER', charSub: 'It will walk the DAG walls.', done: 'DONE', random: 'RANDOM', rotL: 'Turn left', rotR: 'Turn right', selPrev: 'Previous option', selNext: 'Next option',
     slots: { hair: 'HAIR', tudung: 'TUDUNG', hat: 'HAT', extras: 'EXTRAS', skin: 'SKIN', top: 'TOP', bottom: 'BOTTOM', shoes: 'SHOES' },
     style: 'Style', colour: 'Colour', shoes: 'Shoes',
@@ -84,10 +86,10 @@ function applyLang() {
 
 // ---------- router ----------
 let current = null;
-const STEP = { welcome: ['LITERATUR', '19.12.2026'], penname: ['GRAFITI HATI', '1 / 2'], character: ['GRAFITI HATI', '2 / 2'], map: ['GRAFITI HATI', ''], station: ['GRAFITI HATI', ''], input: ['GRAFITI HATI', ''], caught: ['GRAFITI HATI', ''], complete: ['GRAFITI HATI', ''] };
+const STEP = { welcome: ['LITERATUR', '19.12.2026'], penname: ['GRAFITI HATI', '1 / 2'], character: ['GRAFITI HATI', '2 / 2'], story: ['GRAFITI HATI', ''], map: ['GRAFITI HATI', ''], station: ['GRAFITI HATI', ''], input: ['GRAFITI HATI', ''], caught: ['GRAFITI HATI', ''], complete: ['GRAFITI HATI', ''] };
 const WALK = ['map', 'station', 'input', 'caught', 'complete'];
 function show(name, push = true) {
-  if (name === 'character' && !S.penName) name = 'penname';
+  if ((name === 'character' || name === 'story') && !S.penName) name = 'penname';
   if (WALK.includes(name) && !S.penName) name = 'welcome';
   if (['station', 'input', 'caught'].includes(name) && !byYear(S.cur)) name = 'map';
   if (name === 'complete' && doneCount() < STATIONS.length) name = 'map';
@@ -225,22 +227,46 @@ function randomise() {
 }
 
 // ---------- wire up ----------
-// 16x13 pixel folder (UI kit board): tab, back, dithered yellow front
-const FOLDER = (() => {
+// Pixel folders (UI kit board). Locked: closed grey 16x13. Done: open yellow folder with a page (19x13).
+// Both sit in a 19x13 box so the row stays even.
+const K = '#16161D';
+const pxSvg = (r, dx = 0) => `<svg class="folder" viewBox="0 0 19 13" shape-rendering="crispEdges" aria-hidden="true"><g transform="translate(${dx} 0)">${r}</g></svg>`;
+const FOLDER_OFF = (() => {
   let r = '';
   const px = (x, y, f) => { r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${f}"/>`; };
   for (let y = 0; y < 13; y++) for (let x = 0; x < 16; x++) {
     let f = null;
-    if (y === 0) f = x >= 1 && x <= 5 ? '#16161D' : null;
-    else if (y === 1) f = x === 0 || x === 6 ? '#16161D' : x < 6 ? '#FFE14A' : null;
-    else if (y === 12 || x === 0 || x === 15 || (y === 2 && x >= 6) || y === 4) f = '#16161D';
-    else if (y <= 3) f = '#FFE14A';
-    else f = (x + y) % 2 ? '#FFE14A' : '#E0BE22';
+    if (y === 0) f = x >= 1 && x <= 5 ? K : null;
+    else if (y === 1) f = x === 0 || x === 6 ? K : x < 6 ? '#D4D2CB' : null;
+    else if (y === 12 || x === 0 || x === 15 || (y === 2 && x >= 6) || y === 4) f = K;
+    else if (y <= 3) f = '#D4D2CB';
+    else f = (x + y) % 2 ? '#D4D2CB' : '#A9A7A0';
     if (f) px(x, y, f);
   }
-  return `<svg class="folder" viewBox="0 0 16 13" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  return pxSvg(r, 1.5);
 })();
-$('#years').innerHTML = ['1850', '1900', '1994', '2010', '2026'].map(y => `<div class="year">${FOLDER}${y}</div>`).join('');
+const FOLDER_ON = (() => {
+  const g = {}, set = (x, y, f) => { g[x + ',' + y] = f; };
+  for (let x = 1; x <= 5; x++) set(x, 0, K);                                  // tab
+  for (let y = 1; y < 13; y++) for (let x = 0; x < 16; x++) {                   // back panel
+    if (y === 1 && x > 6) continue;
+    set(x, y, x === 0 || x === 15 || y === 12 || (y === 2 && x >= 6) || (y === 1 && x === 6) ? K : '#E0BE22');
+  }
+  for (let y = 1; y <= 8; y++) for (let x = 3; x <= 13; x++) set(x, y, x === 3 || x === 13 || y === 1 ? K : '#FBFAF6');   // page
+  for (let x = 5; x <= 11; x++) { set(x, 3, '#8E8C85'); set(x, 5, '#8E8C85'); }
+  for (let x = 5; x <= 9; x++) set(x, 7, '#8E8C85');
+  for (let y = 6; y <= 12; y++) {                                               // front flap, tipped forward
+    const left = Math.floor((12 - y) / 2) + 1, right = left + 16;
+    for (let x = left - 1; x < Math.min(right, 19); x++) set(x, y, x === left - 1 || x === right - 1 || y === 6 || y === 12 ? K : (x + y) % 2 ? '#FFE14A' : '#E0BE22');
+  }
+  return pxSvg(Object.entries(g).map(([k, f]) => { const [x, y] = k.split(','); return `<rect x="${x}" y="${y}" width="1" height="1" fill="${f}"/>`; }).join(''));
+})();
+function renderYears(el = $('#years')) {
+  el.innerHTML = STATIONS.map(s => S.done[s.year]
+    ? `<div class="year on">${FOLDER_ON}<span>${s.year}</span></div>`
+    : `<div class="year">${FOLDER_OFF}<span>${s.year}</span></div>`).join('');
+  el.setAttribute('aria-label', fill(t().progress, { n: doneCount() }));
+}
 $('#langBtn').addEventListener('click', () => { S.lang = S.lang === 'BM' ? 'EN' : 'BM'; persist(); applyLang(); });
 document.addEventListener('click', e => { const go = e.target.closest('[data-go]'); if (go) show(go.dataset.go); });
 
@@ -267,7 +293,7 @@ $('#charDone').addEventListener('click', async () => {
   const btn = $('#charDone');
   btn.disabled = true;
   $('#saveState').textContent = t().saving;
-  show(byYear(S.cur) && !S.done[S.cur] ? 'station' : 'map');
+  show('story');
   try {
     const r = await saveParticipant({ penName: S.penName, char: S.char, lang: S.lang });
     $('#saveState').textContent = r.mode === 'firebase' ? t().savedCloud : t().savedLocal;
@@ -276,6 +302,20 @@ $('#charDone').addEventListener('click', async () => {
     $('#saveState').textContent = t().saveErr;
   } finally { btn.disabled = false; }
 });
+
+// ---------- story page (RPG-style text box, types out; tap the box to skip) ----------
+let typeTimer = null;
+function renderStory() {
+  clearTimeout(typeTimer);
+  sprite($('#storyChar'), { ...S.char, view: 'S', anim: 'idle' });
+  $('#storyName').textContent = S.penName;
+  const full = t().story, el = $('#storyType');
+  let i = reduced ? full.length : 0;
+  const tick = () => { el.textContent = full.slice(0, i); if (i++ < full.length) typeTimer = setTimeout(tick, /[.,]/.test(full[i - 2]) ? 320 : 38); };
+  tick();
+  $('#storyBox').onclick = () => { clearTimeout(typeTimer); el.textContent = full; };
+}
+$('#storyNext').addEventListener('click', () => show(byYear(S.cur) && !S.done[S.cur] ? 'station' : 'map'));
 
 // ---------- screens 3 to 6: map, station, input, caught ----------
 const doneCount = () => STATIONS.filter(s => S.done[s.year]).length;
@@ -290,8 +330,9 @@ function renderMap() {
   $('#mapLabels').innerHTML = LABELS.map(([n, x, y, a]) => `<span class="map-label" style="left:${x}%;top:${y}%;transform:translate(${{ start: 0, middle: -50, end: -100 }[a]}%,-50%)">${n}</span>`).join('');
   const m = $('#mtnTag'); m.textContent = t().mtn; m.style.left = MTN_POS[0] + '%'; m.style.top = MTN_POS[1] + '%';
   const next = STATIONS.find(s => !S.done[s.year]);
-  $('#pins').innerHTML = STATIONS.map(s => `<span class="pin${S.done[s.year] ? ' done' : ''}${s === next ? ' next' : ''}" style="left:${s.pos[0]}%;top:${s.pos[1]}%">${S.done[s.year] ? '<b>✓</b>' : ''}${s.year}</span>`).join('');
+  $('#pins').innerHTML = STATIONS.map(s => `<span class="pin${S.done[s.year] ? ' done' : ''}${s === next ? ' next' : ''}" style="left:${s.pos[0]}%;top:${s.pos[1]}%">${s.year}</span>`).join('');
   progressBar($('#progress'));
+  renderYears($('#mapYears'));
   $('#mapName').textContent = S.penName;
   $('#mapHint').textContent = next ? fill(t().mapNext, { y: next.year }) : t().mapAll;
 }
@@ -395,7 +436,7 @@ au.addEventListener('timeupdate', () => {
   $('#playTime').textContent = mmss(au.currentTime);
   $('#playBar').style.width = (au.duration ? au.currentTime / au.duration * 100 : 0) + '%';
 });
-const RENDER = { map: renderMap, station: renderStation, input: () => renderInput(false), caught: renderCaught, complete: renderComplete };
+const RENDER = { welcome: renderYears, story: renderStory, map: renderMap, station: renderStation, input: () => renderInput(false), caught: renderCaught, complete: renderComplete };
 document.querySelector('[data-go="input"]').addEventListener('click', () => renderInput(true), true);
 
 // QR: each station QR opens https://grafiti-hati.vercel.app/?s=<code>; the code is also printed under it.
