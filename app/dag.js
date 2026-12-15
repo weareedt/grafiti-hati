@@ -213,7 +213,7 @@ function call(p, rush) {
   v.stop = [u - dir * 34, u + dir * 34].find(s => s > start + 24 && s < start + P - C - 24) ?? start + (P - C) / 2;
   const spot = spotFor(p, z, at(v, v.stop), found(p), rush);
   if (!spot) return false;
-  if (found(p)) for (const q of people.values()) if (q !== p && q.ride && !found(q) && meet(spot, q.ride.spot, 4)) drop(q);
+  if (found(p)) for (const q of people.values()) if (q !== p && q.ride && !found(q) && meet(spot, q.ride.spot, 4)) { if (q.ride.open) q.ride.until = 0; else drop(q); }
   const now = performance.now(), mine = [...vehicles].filter(o => sameLane(v, o));
   let bus = mine.find(o => o.call && Math.abs(o.stop - v.stop) < 60);   // neighbours share a bus
   if (!bus) bus = mine.filter(o => !o.call && traffic.buses.includes(o.kind) && (v.stop - o.u) * dir > 20 && (v.stop - o.u) * dir < 260).sort((x, y) => Math.abs(x.u - v.stop) - Math.abs(y.u - v.stop))[0];
@@ -227,6 +227,13 @@ function call(p, rush) {
   p.wait = false; p.waitFrom = 0; p.said = now;
   p.ride = { bus, spot, from: now, until: Infinity, open: false };
   return true;
+}
+// Tickets open and close one after another, never in step. Found people get a shorter wait.
+let moved = 0;
+function turn(p) {
+  const now = performance.now();
+  if (now - moved < (found(p) ? 800 : 1500)) return false;
+  moved = now; return true;
 }
 function drop(p) {
   const r = p.ride; if (!r) return;
@@ -261,7 +268,7 @@ function unfold(p) {
   for (const f of [one, two]) for (let px = 25; px > 11 && (f.scrollHeight > f.clientHeight || f.scrollWidth > f.clientWidth); px--) f.style.fontSize = px + 'px';   // long answers shrink to fit
   el.offsetWidth; el.classList.add('in');   // reading the size first makes the browser play the move
   const t0 = performance.now() + 1350, length = typed.reduce((n, l) => n + l.c.length, 0) * CHAR;
-  r.el = el; r.landed = t0 - 650; r.until = t0 + length + READ;
+  r.el = el; r.landed = t0 - 650; r.until = t0 + length + READ + rnd(0, 4000);
   if (found(p)) p.wave = r.until;
   r.timer = setInterval(() => {
     const now = performance.now(); let n = Math.floor((now - t0) / CHAR);
@@ -272,7 +279,7 @@ function unfold(p) {
       n -= l.c.length;
     }
     el.classList.toggle('found', p.wave > now);
-    if (now > r.until) drop(p);
+    if (now > r.until && turn(p)) drop(p);
   }, CHAR);
 }
 // Every second: found people first, then one more random person wherever a surface has room, whoever spoke longest ago.
@@ -298,7 +305,7 @@ function frame(now) {
   const all = [...people.values()];
   for (const p of all) {
     if (!p.ride) walk(p, dt);
-    else if (!p.ride.open && (Math.abs(p.ride.bus.u - p.ride.bus.stop) < 1.5 || now - p.ride.from > LATE)) unfold(p);
+    else if (!p.ride.open && (Math.abs(p.ride.bus.u - p.ride.bus.stop) < 1.5 || now - p.ride.from > LATE) && !all.some(q => q !== p && q.ride?.open && meet(p.ride.spot, q.ride.spot)) && turn(p)) unfold(p);
     if (p.ride && !p.ride.open && found(p)) p.wave = Math.max(p.wave, now + 2000);
   }
   const put = (img, x, y, ax, ay) => ctx.drawImage(img, Math.round(sx(x, y) - ax), Math.round(sy(x, y) - ay));
