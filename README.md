@@ -30,7 +30,7 @@ Open http://127.0.0.1:5173. Without a Firebase config the app saves to the phone
 
 ## Setup
 
-- GitHub: `edee-tee/grafiti-hati` (private). `main` is the live branch.
+- GitHub: `weareedt/grafiti-hati` (private). `main` is the live branch.
 - Vercel: project `grafiti-hati` in team `edt-projects`, root directory `app`. Live at https://grafiti-hati.vercel.app.
 - Firebase: project `mrc-photobooth`, Firestore database `graffiti-hati` (never touch the `(default)` database, it belongs to another client).
 
