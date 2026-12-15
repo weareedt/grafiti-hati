@@ -153,7 +153,22 @@
         </div>
       </div>
     </main>
-    <div class="cb-actions one"><button type="button" class="bv bv-y" id="scanBtn" data-t="scan"></button></div>
+    <div class="cb-actions one"><button type="button" class="bv bv-y" id="hereBtn"></button></div>
+  </section>
+
+  <!-- 4a · Artist profile -->
+  <section class="screen" data-screen="artist" hidden>
+    <main class="main top tight">
+      <div class="win">
+        <div class="win-title"><span id="arTitle"></span><span class="win-ctrl" aria-hidden="true"><span class="bv">_</span><span class="bv">□</span><span class="bv">×</span></span></div>
+        <div class="win-body">
+          <div class="ar-stage inset"><img id="arImg" alt=""></div>
+          <h1 class="h1 sm" id="arName"></h1>
+          <p class="ar-bio" id="arBio"></p>
+        </div>
+      </div>
+    </main>
+    <button type="button" class="primary" data-go="station" data-t="next"></button>
   </section>
 
   <!-- 4 · Station intro -->
@@ -234,29 +249,32 @@
         <div class="win-body done-body">
           <div class="progress inset" id="dProgress" role="img"></div>
           <h1 class="h1" data-t="doneH1"></h1>
-          <canvas id="doneChar" width="20" height="25" aria-hidden="true"></canvas>
+          <canvas id="doneChar" class="big-char" width="20" height="25" aria-hidden="true"></canvas>
           <p class="lead" data-t="doneBody"></p>
           <p class="en-sub" data-en="doneBody"></p>
           <p class="to-dag mono"><span aria-hidden="true">→ </span><span data-t="toDag"></span></p>
         </div>
       </div>
     </main>
+    <button type="button" class="primary" data-go="room" data-t="atDag"></button>
   </section>
 
-  <!-- scan sheet -->
-  <dialog class="win sheet" id="scanSheet" aria-labelledby="scanH">
-    <div class="win-title"><span id="scanH" data-t="scanTitle"></span><button type="button" class="bv x" id="scanClose" data-tl="close">×</button></div>
-    <div class="win-body">
-      <video id="scanVideo" class="inset" playsinline muted hidden></video>
-      <p class="helper" id="scanTip"></p>
-      <form id="codeForm" class="code-row" novalidate>
-        <label for="codeIn" class="sr-only" data-t="codeLabel"></label>
-        <input id="codeIn" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" data-tl="codeLabel">
-        <button type="submit" class="bv" data-t="ok"></button>
-      </form>
-      <p class="error" id="codeErr" role="alert"></p>
-    </div>
-  </dialog>
+  <!-- 8 · DAG room -->
+  <section class="screen" data-screen="room" hidden>
+    <main class="main center">
+      <div class="win">
+        <div class="win-title"><span>dag_room.exe</span><span class="win-ctrl" aria-hidden="true"><span class="bv">_</span><span class="bv">□</span><span class="bv">×</span></span></div>
+        <div class="win-body done-body">
+          <h1 class="h1" id="roomName"></h1>
+          <canvas id="roomChar" class="big-char" width="20" height="25" aria-hidden="true"></canvas>
+          <p class="lead" data-t="findSub"></p>
+          <p class="mono to-dag" id="findState" role="status"></p>
+        </div>
+      </div>
+    </main>
+    <button type="button" class="primary" id="findBtn" data-t="find"></button>
+  </section>
+
 </div>
 
 <script src="charengine.js"></script>

@@ -1,5 +1,5 @@
-import { saveParticipant, saveAnswer, mode } from './db.js';
-import { STATIONS, MTN_POS, LABELS, ROUTE, byYear, byCode } from './stations.js';
+import { saveParticipant, saveAnswer, findMe, flush, startSession, mode } from './db.js';
+import { STATIONS, MTN_POS, LABELS, ROUTE, byYear } from './stations.js';
 
 // ---------- copy (BM approved 9 Dec; builder option names are new, not yet audited) ----------
 const T = {
@@ -11,12 +11,12 @@ const T = {
     charH1: 'CIPTA WATAKMU', charSub: 'Watakmu akan berjalan di dinding DAG.', done: 'SELESAI', random: 'RAWAK', rotL: 'Pusing ke kiri', rotR: 'Pusing ke kanan', selPrev: 'Pilihan sebelum', selNext: 'Pilihan seterusnya',
     slots: { hair: 'RAMBUT', tudung: 'TUDUNG', hat: 'TOPI', extras: 'AKSESORI', skin: 'KULIT', top: 'BAJU', bottom: 'BAWAH', shoes: 'KASUT' },
     style: 'Gaya', colour: 'Warna', shoes: 'Kasut',
-    mapH1: 'PETA', mapSoon: 'Peta stesen akan menyusul.', savedCloud: 'Disimpan.', savedLocal: 'Disimpan dalam telefon ini (mod ujian).', saving: 'Menyimpan...', saveErr: 'Tak dapat simpan. Cuba lagi.',
-    scan: 'IMBAS KOD QR', scanTitle: 'imbas.exe', scanTip: 'Halakan kamera ke kod QR di stesen.', scanTipNoCam: 'Imbas kod QR dengan kamera telefon, atau taip kod yang tertulis di bawahnya.', codeLabel: 'Kod stesen', ok: 'OK', codeErr: 'Kod tak dikenali. Cuba lagi.', close: 'Tutup',
-    mapNext: 'Stesen seterusnya: {y}', mapAll: 'Kesemua ilham sudah ditangkap. Jumpa di DAG!', mtn: 'MULA · MTN', station: 'STESEN',
+    mapH1: 'PETA', savedCloud: 'Disimpan.', savedLocal: 'Disimpan dalam telefon ini (mod ujian).', saving: 'Menyimpan...', saveErr: 'Tak dapat simpan. Cuba lagi.',
+    here: 'AKU DI STESEN {y}',
+    mapLeft: 'Belum ditangkap: {y}', mapAll: 'Kesemua ilham sudah ditangkap. Jumpa di DAG!', mtn: 'MULA · MTN', station: 'STESEN',
     appears: 'ILHAM MENJELMA!', catchIt: 'TANGKAP ILHAM', play: '▶ MAIN', pause: '❚❚ JEDA', undo: 'Undur', clear: 'Padam semua', sketchOpt: 'Lakar rentak bunyi itu sambil mendengar', tagIt: 'CONTENG!',
     caught: 'ILHAM DITANGKAP!', caughtBody: 'Satu cebisan ilham kini dalam simpananmu.', backMap: 'TERUSKAN PERJALANAN', progress: '{n} / 5 ditemui',
-    doneH1: 'KELIMA-LIMA ILHAM DALAM GENGGAMAN', doneBody: 'Karyamu sudah bernyawa. Watakmu sedang menuju ke DAG; temui dia di sana.', toDag: 'IKUT PEMANDU KE DAG',
+    doneH1: 'KELIMA-LIMA ILHAM DALAM GENGGAMAN', doneBody: 'Karyamu sudah bernyawa. Watakmu sedang menuju ke DAG; temui dia di sana.', toDag: 'IKUT PEMANDU KE DAG', atDag: 'AKU SUDAH DI DAG', find: 'JEJAK WATAKMU', findSub: 'Watakmu akan melambai dan disuluh cahaya.', findSent: 'Lihat dinding. Watakmu sedang melambai!',
     errEmpty: 'Tulis sesuatu dulu.', errWords: 'Tidak lebih {n} patah perkataan.', errPick: 'Pilih satu dulu.', errLen: 'Tidak lebih {n} aksara.', errDraw: 'Lukis sesuatu dulu.', errBig: 'Lukisan terlalu besar. Padam sedikit.'
   },
   EN: {
@@ -27,12 +27,12 @@ const T = {
     charH1: 'SHAPE YOUR CHARACTER', charSub: 'It will walk the DAG walls.', done: 'DONE', random: 'RANDOM', rotL: 'Turn left', rotR: 'Turn right', selPrev: 'Previous option', selNext: 'Next option',
     slots: { hair: 'HAIR', tudung: 'TUDUNG', hat: 'HAT', extras: 'EXTRAS', skin: 'SKIN', top: 'TOP', bottom: 'BOTTOM', shoes: 'SHOES' },
     style: 'Style', colour: 'Colour', shoes: 'Shoes',
-    mapH1: 'MAP', mapSoon: 'The station map comes next.', savedCloud: 'Saved.', savedLocal: 'Saved on this phone (test mode).', saving: 'Saving...', saveErr: 'Could not save. Try again.',
-    scan: 'SCAN QR CODE', scanTitle: 'scan.exe', scanTip: 'Point your camera at the station QR code.', scanTipNoCam: 'Scan the QR code with your phone camera, or type the code printed under it.', codeLabel: 'Station code', ok: 'OK', codeErr: 'Code not recognised. Try again.', close: 'Close',
-    mapNext: 'Next station: {y}', mapAll: 'All inspirations caught. See you at DAG!', mtn: 'START · MTN', station: 'STATION',
+    mapH1: 'MAP', savedCloud: 'Saved.', savedLocal: 'Saved on this phone (test mode).', saving: 'Saving...', saveErr: 'Could not save. Try again.',
+    here: 'I’M AT STATION {y}',
+    mapLeft: 'Still to catch: {y}', mapAll: 'All inspirations caught. See you at DAG!', mtn: 'START · MTN', station: 'STATION',
     appears: 'INSPIRATION APPEARS!', catchIt: 'CATCH IT', play: '▶ PLAY', pause: '❚❚ PAUSE', undo: 'Undo', clear: 'Clear all', sketchOpt: 'Sketch the rhythm of the sound while you listen', tagIt: 'TAG IT!',
     caught: 'INSPIRATION CAUGHT!', caughtBody: 'A piece of inspiration is now in your keeping.', backMap: 'KEEP WALKING', progress: '{n} / 5 found',
-    doneH1: 'ALL FIVE INSPIRATIONS IN HAND', doneBody: 'Your work has come alive. Your character is heading to DAG; meet them there.', toDag: 'FOLLOW THE GUIDE TO DAG',
+    doneH1: 'ALL FIVE INSPIRATIONS IN HAND', doneBody: 'Your work has come alive. Your character is heading to DAG; meet them there.', toDag: 'FOLLOW THE GUIDE TO DAG', atDag: 'I’M AT DAG', find: 'FIND ME', findSub: 'Your character waves and steps into a spotlight.', findSent: 'Look at the walls. Your character is waving!',
     errEmpty: 'Write something first.', errWords: '{n} words max.', errPick: 'Pick one first.', errLen: '{n} characters max.', errDraw: 'Draw something first.', errBig: 'Drawing too big. Erase some.'
   }
 };
@@ -61,6 +61,8 @@ const GLITCH = {
 };
 
 // ---------- state (kept on the phone so a refresh does not lose progress) ----------
+// One QR at the start opens /?sesi=<name>. It tags every entry, so DAG can show that session's group.
+startSession(new URLSearchParams(location.search).get('sesi'));
 const saved = JSON.parse(localStorage.getItem('gh.state') || '{}');
 const S = Object.assign({
   lang: 'BM', penName: '', view: 0, slot: 'hair', done: {}, cur: null,
@@ -86,13 +88,13 @@ function applyLang() {
 
 // ---------- router ----------
 let current = null;
-const STEP = { welcome: ['LITERATUR', '19.12.2026'], penname: ['GRAFITI HATI', '1 / 2'], character: ['GRAFITI HATI', '2 / 2'], story: ['GRAFITI HATI', ''], map: ['GRAFITI HATI', ''], station: ['GRAFITI HATI', ''], input: ['GRAFITI HATI', ''], caught: ['GRAFITI HATI', ''], complete: ['GRAFITI HATI', ''] };
-const WALK = ['map', 'station', 'input', 'caught', 'complete'];
+const STEP = { welcome: ['LITERATUR', '19.12.2026'], penname: ['GRAFITI HATI', '1 / 2'], character: ['GRAFITI HATI', '2 / 2'], story: ['GRAFITI HATI', ''], map: ['GRAFITI HATI', ''], artist: ['GRAFITI HATI', ''], station: ['GRAFITI HATI', ''], input: ['GRAFITI HATI', ''], caught: ['GRAFITI HATI', ''], complete: ['GRAFITI HATI', ''], room: ['GRAFITI HATI', ''] };
+const WALK = ['map', 'artist', 'station', 'input', 'caught', 'complete', 'room'];
 function show(name, push = true) {
   if ((name === 'character' || name === 'story') && !S.penName) name = 'penname';
   if (WALK.includes(name) && !S.penName) name = 'welcome';
-  if (['station', 'input', 'caught'].includes(name) && !byYear(S.cur)) name = 'map';
-  if (name === 'complete' && doneCount() < STATIONS.length) name = 'map';
+  if (['artist', 'station', 'input', 'caught'].includes(name) && !byYear(S.cur)) name = 'map';
+  if (['complete', 'room'].includes(name) && doneCount() < STATIONS.length) name = 'map';
   if (name === current) return;
   document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== name; });
   const sc = $(`[data-screen="${name}"]`);
@@ -315,9 +317,11 @@ function renderStory() {
   tick();
   $('#storyBox').onclick = () => { clearTimeout(typeTimer); el.textContent = full; };
 }
-$('#storyNext').addEventListener('click', () => show(byYear(S.cur) && !S.done[S.cur] ? 'station' : 'map'));
+$('#storyNext').addEventListener('click', () => show('map'));
 
-// ---------- screens 3 to 6: map, station, input, caught ----------
+// ---------- screens 3 to 8: map, artist, station, input, caught, complete, room ----------
+let picked = null;   // station tapped on the map; otherwise the next one not caught yet
+const target = () => byYear(picked) || STATIONS.find(s => !S.done[s.year]);
 const doneCount = () => STATIONS.filter(s => S.done[s.year]).length;
 const fill = (str, o) => str.replace(/\{(\w)\}/g, (_, k) => o[k]);
 const st = () => byYear(S.cur);
@@ -329,12 +333,27 @@ function renderMap() {
   $('#route').setAttribute('points', ROUTE.map(p => p.join(',')).join(' '));
   $('#mapLabels').innerHTML = LABELS.map(([n, x, y, a]) => `<span class="map-label" style="left:${x}%;top:${y}%;transform:translate(${{ start: 0, middle: -50, end: -100 }[a]}%,-50%)">${n}</span>`).join('');
   const m = $('#mtnTag'); m.textContent = t().mtn; m.style.left = MTN_POS[0] + '%'; m.style.top = MTN_POS[1] + '%';
-  const next = STATIONS.find(s => !S.done[s.year]);
-  $('#pins').innerHTML = STATIONS.map(s => `<span class="pin${S.done[s.year] ? ' done' : ''}${s === next ? ' next' : ''}" style="left:${s.pos[0]}%;top:${s.pos[1]}%">${s.year}</span>`).join('');
+  const to = target(), left = STATIONS.filter(s => !S.done[s.year]);
+  $('#pins').innerHTML = STATIONS.map(s => `<button type="button" class="pin${S.done[s.year] ? ' done' : ''}${s === to ? ' next' : ''}" data-year="${s.year}" aria-pressed="${s === to}" aria-label="${t().station} ${s.year}, ${s.place}" style="left:${s.pos[0]}%;top:${s.pos[1]}%">${s.year}</button>`).join('');
   progressBar($('#progress'));
   renderYears($('#mapYears'));
   $('#mapName').textContent = S.penName;
-  $('#mapHint').textContent = next ? fill(t().mapNext, { y: next.year }) : t().mapAll;
+  $('#mapHint').textContent = left.length ? fill(t().mapLeft, { y: left.map(s => s.year).join(', ') }) : t().mapAll;
+  $('#hereBtn').textContent = to ? fill(t().here, { y: to.year }) : t().next;
+}
+$('#pins').addEventListener('click', e => { const b = e.target.closest('[data-year]'); if (!b) return; picked = b.dataset.year; renderMap(); $(`#pins [data-year="${picked}"]`).focus(); });
+// Self check-in: no QR at the stations. A station is only crossed off once its answer is in.
+$('#hereBtn').addEventListener('click', () => {
+  const to = target();
+  if (!to) return show('complete');
+  S.cur = to.year; picked = null; persist(); show('artist');
+});
+function renderArtist() {
+  const s = st();
+  $('#arTitle').innerHTML = `${s.year}.profil <span class="place">${s.place}</span>`;
+  $('#arImg').src = s.avatar;
+  $('#arName').textContent = s.writer;
+  $('#arBio').textContent = s.bio[S.lang];
 }
 function renderStation() {
   const s = st();
@@ -419,6 +438,17 @@ function renderCaught() {
   $('#cCount').textContent = fill(t().progress, { n: doneCount() });
   $('#cNext').dataset.go = doneCount() === STATIONS.length ? 'complete' : 'map';
 }
+function renderRoom() {
+  sprite($('#roomChar'), { ...S.char, view: 'S', anim: 'wave' });
+  $('#roomName').textContent = S.penName;
+  $('#findState').textContent = '';
+}
+$('#findBtn').addEventListener('click', async () => {
+  const b = $('#findBtn'); b.disabled = true;
+  try { await findMe(); $('#findState').textContent = t().findSent; }
+  catch (er) { console.error(er); $('#findState').textContent = t().saveErr; }
+  setTimeout(() => { b.disabled = false; }, 5000);   // one wave at a time
+});
 function renderComplete() {
   progressBar($('#dProgress'));
   sprite($('#doneChar'), { ...S.char, view: 'E', anim: 'walk' });   // walking off toward DAG
@@ -436,50 +466,13 @@ au.addEventListener('timeupdate', () => {
   $('#playTime').textContent = mmss(au.currentTime);
   $('#playBar').style.width = (au.duration ? au.currentTime / au.duration * 100 : 0) + '%';
 });
-const RENDER = { welcome: renderYears, story: renderStory, map: renderMap, station: renderStation, input: () => renderInput(false), caught: renderCaught, complete: renderComplete };
+const RENDER = { welcome: renderYears, story: renderStory, map: renderMap, artist: renderArtist, station: renderStation, input: () => renderInput(false), caught: renderCaught, complete: renderComplete, room: renderRoom };
 document.querySelector('[data-go="input"]').addEventListener('click', () => renderInput(true), true);
 
-// QR: each station QR opens https://grafiti-hati.vercel.app/?s=<code>; the code is also printed under it.
-function goStation(code) {
-  const s = byCode(String(code).trim().toLowerCase());
-  if (!s) return false;
-  S.cur = s.year; persist();
-  current = null; show(S.penName ? 'station' : 'welcome');
-  return true;
-}
-const sheet = $('#scanSheet'), video = $('#scanVideo');
-let stream = null, scanTimer = null;
-function stopCam() { clearTimeout(scanTimer); if (stream) stream.getTracks().forEach(tr => tr.stop()); stream = null; video.hidden = true; }
-function codeFrom(raw) { try { return new URL(raw).searchParams.get('s') || raw; } catch { return raw; } }
-$('#scanBtn').addEventListener('click', async () => {
-  $('#codeErr').textContent = ''; $('#codeIn').value = '';
-  $('#scanTip').textContent = t().scanTipNoCam;
-  sheet.showModal();
-  if (!('BarcodeDetector' in window) || !navigator.mediaDevices) return; // iPhone Safari: camera app + typed code
-  try {
-    const det = new BarcodeDetector({ formats: ['qr_code'] });
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    video.srcObject = stream; video.hidden = false; await video.play();
-    $('#scanTip').textContent = t().scanTip;
-    const tick = async () => {
-      const [hit] = await det.detect(video).catch(() => []);
-      if (hit && goStation(codeFrom(hit.rawValue))) { stopCam(); sheet.close(); return; }
-      if (stream) scanTimer = setTimeout(tick, 300);
-    };
-    tick();
-  } catch (er) { console.warn(er); stopCam(); }
-});
-$('#scanClose').addEventListener('click', () => sheet.close());
-sheet.addEventListener('close', stopCam);
-$('#codeForm').addEventListener('submit', e => {
-  e.preventDefault();
-  if (goStation($('#codeIn').value)) sheet.close(); else $('#codeErr').textContent = t().codeErr;
-});
-
 applyLang();
-const qr = new URLSearchParams(location.search).get('s');
-if (qr && byCode(qr.toLowerCase())) { S.cur = byCode(qr.toLowerCase()).year; persist(); history.replaceState(null, '', location.pathname); }
-const start = qr && byCode(qr.toLowerCase()) ? 'station' : location.hash.slice(1);
+const start = location.hash.slice(1);
 show(STEP[start] ? start : 'welcome', false);
-history.replaceState({ s: current }, '', '#' + current);
+history.replaceState({ s: current }, '', location.pathname + '#' + current);
+flush();   // send anything a past visit could not
+addEventListener('online', flush);
 console.info('Grafiti Hati data mode:', mode());

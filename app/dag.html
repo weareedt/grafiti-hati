@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grafiti Hati · DAG</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap">
+<style>
+/* Stage = the DAG mapping template: LEFT 498, CENTER 963, RIGHT 618, all 302 high; FLOOR 963 x 618 under the centre. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+#stage { position: absolute; left: 0; top: 0; width: 2079px; height: 920px; transform-origin: 0 0; background: #000; }
+#walls { position: absolute; left: 0; top: 0; width: 2080px; height: 302px; image-rendering: pixelated; }
+#floor { position: absolute; left: 498px; top: 302px; width: 963px; height: 618px; background: #070E24 url(assets/map.png) center / cover; image-rendering: pixelated; }
+#floor::after { content: ""; position: absolute; inset: 0; background: rgba(7, 14, 36, .72); }
+.bubble { position: absolute; width: 300px; padding: 4px 10px 6px; background: #FBFAF6; border: 3px solid #16161D; color: #16161D; font: 19px/17px VT323, monospace; opacity: 0; transition: opacity .4s steps(4); overflow-wrap: anywhere; }
+.bubble.on { opacity: 1; }
+.bubble b { display: block; font: 400 14px/19px Silkscreen, monospace; color: #1D4FB8; }
+.bubble p { margin: 0; }
+.bubble .by { color: #4A4F5E; text-align: right; }
+.bubble i { position: absolute; top: 100%; width: 12px; height: 12px; background: #FBFAF6; border: solid #16161D; border-width: 0 3px 3px 0; }
+.tag { position: absolute; transform: translateX(-50%); background: #FFE14A; color: #16161D; border: 3px solid #16161D; padding: 0 10px; font: 400 22px/28px Silkscreen, monospace; white-space: nowrap; }
+#show { position: absolute; inset: 0; background: #000; color: #FBFAF6; }
+#show video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+#show h1 { position: absolute; left: 498px; width: 963px; top: 110px; margin: 0; text-align: center; font: 400 48px/1.2 Silkscreen, monospace; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="walls" width="1040" height="151"></canvas>
+  <div id="floor"></div>
+  <div id="over"></div>
+  <div id="show" hidden></div>
+</div>
+<script src="charengine.js"></script>
+<script type="module" src="dag.js"></script>
+</body>
+</html>

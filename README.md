@@ -8,6 +8,8 @@ Phone web app for the Grafiti Hati show. Participants catch five inspirations ar
 app/       the deployable site (plain HTML/CSS/JS, no build step)
   index.html, style.css, app.js   pages, styles, flow and copy (BM + EN in app.js)
   charengine.js                   pixel character engine
+  stations.js                     the 5 stations in walking order: prompts, artist bios, map route
+  dag.html, dag.js                DAG room screen: city, characters, speech bubbles, showcase loop
   db.js, firebase-config.js       saves participants to Firestore; falls back to this phone only when no config
   firestore.rules, firebase.json  Firestore rules and config
   assets/                         images the site uses
@@ -15,6 +17,7 @@ design/    design work, not deployed
   avatars/, characters/           character art and sprite previews
   moodboard/                      moodboard PDF, pages and source images
   phone-pages/                    static phone screen mockups (BM and EN)
+  meeting-15-dec.md               decisions and questions for the 15 Dec meeting
   map/                            map builder from OpenStreetMap: make_map.py (app/assets/map.png, route), labels.py
                                   (osm_*.xml cache is git-ignored; refetch from api.openstreetmap.org/api/0.6/map in 4 tiles)
   figjam-english-pass.js          one-off FigJam script
@@ -26,7 +29,15 @@ design/    design work, not deployed
 python3 -m http.server 5173 --bind 127.0.0.1 --directory app
 ```
 
-Open http://127.0.0.1:5173. Without a Firebase config the app saves to the phone only (test mode).
+Open http://127.0.0.1:5173. Saves go to the live database, also from localhost. Open `/?ujian` to test with saves kept on the phone only.
+
+## Sessions and the DAG room
+
+- One QR at the start, one per session: `https://grafiti-hati.vercel.app/?sesi=sab-1`. The session name is stored with every entry. Stations have no QR; people check in on the map.
+- Unsent answers stay on the phone and are sent again when the signal returns or the page reopens.
+- Room laptop: open `/dag.html` full screen. It shows the newest 20 people, or one session with `?sesi=sab-1`. `?demo` shows 20 made-up people.
+- Keys on the room laptop: `1` to `5` hold a slot (`1` is Grafiti Hati), `0` goes back to the loop, `F` tests "find me".
+- The loop's order, times and video files are the `SLOTS` list at the top of `dag.js`.
 
 ## Setup
 
@@ -36,4 +47,4 @@ Open http://127.0.0.1:5173. Without a Firebase config the app saves to the phone
 
 ## Deploy
 
-Push to `main` deploys the live site; any other branch gets a Vercel preview link. Firestore rules deploy with the Firebase CLI from `app/`. Secrets live in `app/.env.local`, which is never committed.
+Push to `main` deploys the live site; any other branch gets a Vercel preview link. Firestore rules deploy with the Firebase CLI from `app/` (`firebase deploy --only firestore:rules --project mrc-photobooth`). When a change adds a field, deploy the rules before the site, or saves are refused. Secrets live in `app/.env.local`, which is never committed.

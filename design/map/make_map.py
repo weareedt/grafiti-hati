@@ -90,10 +90,9 @@ src = open('../../app/stations.js').read()
 pct = lambda la, lo: [round(v, 1) for v in ((lo - W) / (E - W) * 100, (N - la) / (N - S) * 100)]
 geo = lambda x, y: (N - float(y) / 100 * (N - S), W + float(x) / 100 * (E - W))
 mtn = re.search(r'MTN_POS = \[([\d.]+), ([\d.]+)\]', src).groups()
-stops = [geo(*mtn)] + [geo(x, y) for x, y in re.findall(r"pos: \[([\d.]+), ([\d.]+)\]", src)]
+stops = [geo(*mtn)] + [geo(x, y) for x, y in re.findall(r"pos: \[([\d.]+), ([\d.]+)\]", src)] + [geo(*mtn)]   # DAG is inside MTN, so the walk ends where it starts
 nodes = [nearest(*s) for s in stops]
-route = [nodes[0]]
-for a, b in zip(nodes, nodes[1:]): route += path(a, b)[1:]
+legs = [path(a, b) for a, b in zip(nodes, nodes[1:])]
 # drop points that sit on a straight line, to keep the array short
 def simplify(P, tol=.6):
     if len(P) < 3: return P
@@ -101,11 +100,9 @@ def simplify(P, tol=.6):
     d = [abs((x2 - x1) * (y1 - y) - (x1 - x) * (y2 - y1)) / L for x, y in P[1:-1]]
     i = max(range(len(d)), key=d.__getitem__)
     return simplify(P[:i + 2], tol)[:-1] + simplify(P[i + 1:], tol) if d[i] > tol else [P[0], P[-1]]
-R = [pct(*n) for n in route]
-keep = {tuple(pct(*n)) for n in nodes}
-R2 = []
-for seg in [R]:
-    R2 = simplify(R)
+R = [pct(*nodes[0])]; R2 = [pct(*nodes[0])]
+for leg in legs:   # leg by leg: every station stays a point, and a loop does not collapse to its start
+    pts = [pct(*n) for n in leg]; R += pts[1:]; R2 += simplify(pts)[1:]
 # street labels: middle of the longest visible run of each route street
 labels = []
 for name in ROUTE_STREETS:
@@ -118,5 +115,6 @@ for name in ROUTE_STREETS:
                     L = math.hypot(xb - xa, yb - ya)
                     if not best or L > best[0]: best = (L, round(mx, 1), round(my, 1))
     if best: labels.append([name, best[1], best[2]])
+open('../../app/stations.js', 'w').write(re.sub(r'export const ROUTE = .*;', f'export const ROUTE = {json.dumps(R2)};', src))
 json.dump({'route': R2, 'snapped': [pct(*n) for n in nodes], 'labels': labels}, open('route.json', 'w'))
 print(len(R), '->', len(R2), 'route points'); print('snapped', [pct(*n) for n in nodes]); print('labels', labels)

@@ -133,7 +133,8 @@ input[aria-invalid=true] { border-color: #A3241B; }
 .map-route { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-label { position: absolute; transform: translate(0, -50%); font-family: VT323, monospace; font-size: 13px; line-height: 1; color: #16306E; background: rgba(238,243,251,.85); padding: 0 3px; white-space: nowrap; }
 .map-mtn { position: absolute; transform: translate(-50%, 90%); font-family: VT323, monospace; font-size: 15px; line-height: 1; background: var(--ink); color: var(--paper); padding: 1px 5px; white-space: nowrap; }
-.pin { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 2px; font-family: VT323, monospace; font-size: 15px; line-height: 1; padding: 1px 3px; background: var(--paper); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); white-space: nowrap; }
+.pin { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 2px; font-family: VT323, monospace; font-size: 15px; line-height: 1; padding: 1px 3px; background: var(--paper); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); white-space: nowrap; color: var(--ink); }
+.pin::after { content: ""; position: absolute; inset: -12px -6px; }   /* finger-size tap area */
 .pin.done { background: var(--yellow); }
 .pin.next { outline: 3px solid var(--red); outline-offset: 1px; }
 .progress { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; padding: 3px; background: #fff; }
@@ -158,12 +159,6 @@ input[aria-invalid=true] { border-color: #A3241B; }
 .frag { font-size: 44px; line-height: 1; margin: 0; overflow-wrap: anywhere; }
 .badge { margin: 0; align-self: flex-start; background: var(--yellow); border: 2px solid var(--ink); padding: 2px 8px; font-family: VT323, monospace; font-size: 19px; }
 
-.sheet { padding: 0; width: min(92vw, 380px); color: var(--ink); }
-.sheet::backdrop { background: rgba(22,22,29,.55); }
-.sheet .win-title .x { width: 24px; height: 22px; padding: 0; font-size: 16px; line-height: 1; }
-#scanVideo { width: 100%; aspect-ratio: 1; object-fit: cover; background: #000; }
-.code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
-.code-row .bv { padding: 0 16px; font-family: Silkscreen, monospace; font-size: 14px; }
 
 .player { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .player .bv { padding: 6px 10px; font-family: Silkscreen, monospace; font-size: 12px; min-width: 92px; }
@@ -177,7 +172,7 @@ input[aria-invalid=true] { border-color: #A3241B; }
 
 .done-body { align-items: center; text-align: center; }
 .done-body .progress { align-self: stretch; }
-#doneChar { width: 120px; height: 150px; image-rendering: pixelated; }
+.big-char { width: 120px; height: 150px; image-rendering: pixelated; }
 .to-dag { margin: 0; color: var(--blue); }
 
 /* story page: typed RPG text box */
@@ -188,3 +183,9 @@ input[aria-invalid=true] { border-color: #A3241B; }
 @media (prefers-reduced-motion: reduce) { .story-cur { animation: none; } }
 .map-years .folder { width: 38px; height: 26px; }
 .map-years .year { font-size: 16px; gap: 2px; }
+
+/* artist profile */
+.ar-stage { height: 210px; background: var(--sky); display: flex; justify-content: center; align-items: flex-end; overflow: hidden; }
+.ar-stage img { height: 198px; width: auto; }
+.ar-bio { margin: 0; font-size: 15px; line-height: 1.5; }
+#roomName { overflow-wrap: anywhere; }
