@@ -94,9 +94,10 @@ function drive(v, dt) {
   const e = v.dir > 0 ? Math.ceil((nose - .5) / P) * P : Math.ceil((nose - .5 + C) / P) * P - C;
   if (e - nose < 30) {
     const k = v.dir > 0 ? e / P : -(e + C) / P, road = v.n * P;
-    const crossing = v.idle < 12 && [...vehicles].some(o => o.axis !== v.axis && o.n === k && o.u + o.kind.len / 2 > road && o.u - o.kind.len / 2 < road + C);
-    const walker = [...people.values()].some(p => { const [a, b] = v.axis === 'x' ? [p.x, p.y] : [p.y, p.x]; return a > k * P - 2 && a < k * P + C + 2 && b > road + S - 2 && b < road + S + R + 2; });
-    if (crossing || walker || (slow && room < e + C + v.kind.len + 4)) limit = Math.min(limit, e - half - 1);
+    if (v.idle > 6) v.pushTo = e;   // stuck too long: go through this junction anyway, so a jam always clears
+    const push = v.pushTo === e, crossing = !push && [...vehicles].some(o => o.axis !== v.axis && o.n === k && o.u + o.kind.len / 2 > road && o.u - o.kind.len / 2 < road + C);
+    const walker = [...people.values()].some(p => { if (p.held) return false; const [a, b] = v.axis === 'x' ? [p.x, p.y] : [p.y, p.x]; return a > k * P - 2 && a < k * P + C + 2 && b > road + S - 2 && b < road + S + R + 2; });
+    if (crossing || walker || (!push && slow && room < e + C + v.kind.len + 4)) limit = Math.min(limit, e - half - 1);
   }
   const left = Math.max(0, limit - q), top = Math.min(v.call ? 85 : v.max, left * 2.2 + (left > .5 ? 5 : 0));
   v.speed = Math.min(top, v.speed + 50 * dt);
@@ -135,7 +136,7 @@ function walk(p, dt) {
   p.held = false;
   if (inRoad(p, x, y) && !inRoad(p)) {   // look before crossing
     const axis = p.go[0] ? 'y' : 'x', along = p.go[0] ? p.y : p.x, road = Math.floor((p.go[0] ? x : y) / P);
-    for (const v of vehicles) if (v.axis === axis && v.n === road) { const m = (along - v.u) * v.dir, h = v.kind.len / 2; if (m > -h - 6 && m < h + (v.speed > 3 ? 36 : 6)) { p.held = true; return; } }
+    for (const v of vehicles) if (v.axis === axis && v.n === road) { const m = (along - v.u) * v.dir, h = v.kind.len / 2; if (m > -h - 4 && m < h + (v.speed > 3 ? 36 : 2)) { p.held = true; return; } }
   }
   p.x = x; p.y = y;
   if (d > n) return;
