@@ -28,6 +28,12 @@ python3 -m http.server 5173 --bind 127.0.0.1 --directory app
 
 Open http://127.0.0.1:5173. Without a Firebase config the app saves to the phone only (test mode).
 
+## Setup
+
+- GitHub: `edee-tee/grafiti-hati` (private). `main` is the live branch.
+- Vercel: project `grafiti-hati` in team `edt-projects`, root directory `app`. Live at https://grafiti-hati.vercel.app.
+- Firebase: project `mrc-photobooth`, Firestore database `graffiti-hati` (never touch the `(default)` database, it belongs to another client).
+
 ## Deploy
 
-`app/` deploys to Vercel. Firestore rules deploy with the Firebase CLI from `app/`. Secrets live in `app/.env.local`, which is never committed.
+Push to `main` deploys the live site; any other branch gets a Vercel preview link. Firestore rules deploy with the Firebase CLI from `app/`. Secrets live in `app/.env.local`, which is never committed.
