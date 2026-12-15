@@ -10,7 +10,8 @@ app/       the deployable site (plain HTML/CSS/JS, no build step)
   charengine.js                   pixel character engine
   stations.js                     the 5 stations in walking order: prompts, artist bios, map route
   ticket.js                       draws the final ticket picture (Tiket Sehala) on the phone
-  dag.html, dag.js                DAG room screen: city, characters, speech bubbles, showcase loop
+  dag.html, dag.js                DAG room screen: people, traffic, buses that bring tickets, showcase loop
+  city.js                         draws the isometric KL city on the DAG walls (street order from the real map)
   db.js, firebase-config.js       saves participants to Firestore; falls back to this phone only when no config
   firestore.rules, firebase.json  Firestore rules and config
   assets/                         images the site uses

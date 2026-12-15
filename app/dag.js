@@ -4,6 +4,7 @@
 // Keys: 1 to 5 hold that slot (1 = Grafiti Hati), 0 goes back to the loop, F finds a random person (to test).
 import { watchRoom, mode } from './db.js';
 import { endDot, waitingFor } from './stations.js';
+import { Z, W, H, WALLS, P, S, R, C, sx, sy, buildCity, buildTraffic } from './city.js';
 
 // ---------- the loop ----------
 // Placeholder times and works until Fariz confirms. src: a video made on the DAG template; empty shows a title card.
@@ -14,7 +15,7 @@ const SLOTS = [
   { title: 'ASWARA · Art 1 · Linocut', src: '', seconds: 60 },
   { title: 'ASWARA · Art 2', src: '', seconds: 60 }
 ];
-const MAX = 20, CHAR = 45, READ = 8000, WAVE = 10000;   // people on the walls; ms per typed letter; ms a bubble stays once typed; ms a "find me" lasts at least
+const MAX = 20, CHAR = 45, READ = 8000, WAVE = 10000, LATE = 12000;   // people in the city; ms per written letter; ms a ticket stays once written; ms a "find me" lasts at least; ms before a ticket opens without its bus
 
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -43,66 +44,105 @@ addEventListener('keydown', e => {
   else if (e.key === 'f' && people.size) wave([...people.values()][Math.floor(rnd(0, people.size))]);
 });
 
-// ---------- the city: streets around MTN at night. Art pixels, 2 screen pixels each ----------
-const W = 1040, H = 151, GROUND = 112, WALLS = [[0, 249], [249, 730], [730, 1040]];
-const ctx = $('#walls').getContext('2d');
-const bg = Object.assign(document.createElement('canvas'), { width: W, height: H });
-const stars = Array.from({ length: 90 }, () => [Math.floor(rnd(0, W)), Math.floor(rnd(0, 38)), rnd(0, 6)]);
-function paintCity() {
-  const c = bg.getContext('2d');
-  const r = (x, y, w, h, f) => { c.fillStyle = f; c.fillRect(Math.round(x), Math.round(y), w, h); };
-  const text = (s, x, y, f, size = 8) => { c.fillStyle = f; c.font = `${size}px Silkscreen, monospace`; c.textAlign = 'center'; c.fillText(s, x, y); };
-  const lights = (x, y, w, h, dx, dy, p, f = '#FFE14A') => { for (let j = y; j < y + h; j += dy) for (let i = x; i < x + w; i += dx) if (Math.random() < p) r(i, j, 2, 2, f); };
-  r(0, 0, W, H, '#070E24');
-  // far towers
-  for (let x = 0; x < W;) { const w = Math.floor(rnd(14, 34)), h = Math.floor(rnd(22, 58)); r(x, GROUND - h, w, h, '#0D1A42'); lights(x + 3, GROUND - h + 4, w - 5, h - 8, 5, 6, .14, '#6E6A3C'); x += w + Math.floor(rnd(0, 8)); }
-  // LEFT: Bukit Nanas and KL Tower
-  for (let x = 0; x < 150; x++) { const h = Math.round(34 * Math.sin(Math.PI * (x + 14) / 178)); for (let y = GROUND - h; y < GROUND; y++) r(x, y, 1, 1, (x * 3 + y * 5) % 7 < 2 ? '#1F4A3A' : '#15332F'); }
-  r(66, 22, 5, 60, '#8FA3CC'); r(68, 22, 2, 60, '#B9C7E6'); r(68, 2, 1, 14, '#B9C7E6'); r(61, 13, 15, 3, '#8FA3CC'); r(58, 16, 21, 5, '#B9C7E6'); r(60, 21, 17, 2, '#8FA3CC'); r(59, 18, 19, 1, '#FFE14A'); r(68, 1, 1, 1, '#D93A2F');
-  // shophouses with the five-foot way
-  const shop = (x, w, h, wall, trim) => {
-    const y = GROUND - h;
-    r(x, y, w, h, wall); r(x, y - 3, w, 3, trim); r(x + w / 2 - 5, y - 7, 10, 4, trim);
-    for (let i = 0; i < 3; i++) { const wx = x + 4 + i * ((w - 12) / 2); r(wx, y + 6, 5, 11, '#16161D'); r(wx, y + 6, 5, 2, trim); if (Math.random() < .6) r(wx + 1, y + 9, 3, 7, '#FFE14A'); }
-    r(x, GROUND - 19, w, 3, trim); r(x + 3, GROUND - 16, w - 6, 16, '#16161D'); r(x + 6, GROUND - 12, w - 12, 12, '#4A3B2A'); r(x, GROUND - 16, 3, 16, trim); r(x + w - 3, GROUND - 16, 3, 16, trim);
-  };
-  const paint = [['#9C5B4A', '#E6C9A8'], ['#4C7A80', '#CFE0DC'], ['#B08A45', '#F2E3B8'], ['#7A6A99', '#DAD2EA'], ['#5E7F5A', '#D8E4C8']];
-  const row = (x0, n) => { for (let i = 0; i < n; i++) shop(x0 + i * 32, 32, 42 + (i * 5) % 9, ...paint[(i + n) % 5]); };
-  row(150, 3); row(258, 4); row(606, 3);
-  const sign = (s, x) => { const w = s.length * 6 + 8; r(x - w / 2, GROUND - 30, w, 11, '#14532D'); text(s, x, GROUND - 22, '#FBFAF6'); r(x - 1, GROUND - 19, 2, 19, '#8E8C85'); };
-  // CENTRE: Menara Maybank behind Muzium Telekom
-  for (let i = 0; i < 34; i++) r(560 + i, 18 + Math.floor(i / 3), 1, GROUND - 18 - Math.floor(i / 3), i < 17 ? '#9FB0D6' : '#6F83B4');
-  lights(563, 34, 28, 70, 5, 5, .4, '#FFF3B0');
-  r(400, 62, 176, 50, '#E9DFC6'); r(396, 58, 184, 5, '#FBFAF6'); r(396, 63, 184, 1, '#A89C7C');
-  for (let i = 0; i < 18; i++) r(452 + i * 2, 57 - i, 72 - i * 4, 1, '#FBFAF6');   // pediment
-  for (let i = 0; i < 9; i++) { const x = 408 + i * 19; r(x, 72, 9, 14, '#2B3557'); r(x + 1, 73, 7, 12, i % 3 ? '#FFE9A0' : '#3D4A75'); r(x, 94, 9, 18, '#2B3557'); }
-  for (let i = 0; i < 6; i++) r(450 + i * 15, 64, 4, 48, '#FBFAF6');   // columns
-  r(436, 86, 104, 9, '#1D4FB8'); text('MUZIUM TELEKOM', 488, 93, '#FBFAF6');
-  sign('JLN HANG LEKIU', 322); sign('JLN RAJA CHULAN', 655);
-  // RIGHT: Merdeka 118, Puduraya and the school bus stop
-  for (let y = 6; y < GROUND; y++) { const w = y < 22 ? 1 : 6 + Math.floor((y - 22) / 5); r(992 - w / 2, y, w, 1, y % 4 ? '#7F93C4' : '#B9C7E6'); }
-  r(790, 66, 170, 46, '#B9A98A');
-  for (let i = 0; i < 4; i++) { r(790, 71 + i * 7, 170, 3, '#4A3B2A'); lights(794, 71 + i * 7, 162, 2, 7, 7, .45); }
-  r(826, 54, 98, 13, '#D93A2F'); text('PUDURAYA', 875, 64, '#FBFAF6', 11);
-  for (let i = 0; i < 5; i++) r(796 + i * 33, 100, 26, 12, '#16161D');
-  r(742, 88, 40, 3, '#3F7CC4'); r(744, 91, 2, 21, '#B9C7E6'); r(778, 91, 2, 21, '#B9C7E6'); r(750, 104, 24, 2, '#B08A45'); r(752, 78, 20, 10, '#FFE14A'); text('BAS', 762, 86, '#16161D');
-  // pavement and road
-  r(0, GROUND, W, 39, '#3A4058'); r(0, GROUND, W, 2, '#8E8C85');
-  for (let x = 0; x < W; x += 13) r(x, GROUND + 2, 1, 9, '#2C3147');
-  r(0, GROUND + 11, W, 28, '#1B2036'); for (let x = 4; x < W; x += 24) r(x, GROUND + 25, 12, 1, '#8E8C85');
+// ---------- the city ----------
+const ctx = $('#city').getContext('2d');
+let town = buildCity();
+document.fonts.load('8px Silkscreen').then(() => { town = buildCity(); covers.clear(); edges.clear(); });   // again once the sign font is in
+const traffic = buildTraffic();
+// Everything happens on the three walls. The floor is left plain until it is decided what goes there. slots: how many random tickets may be open on a wall at once.
+const ZONES = WALLS.map(([x0, x1], i) => ({ x0, x1, y0: 0, y1: H, slots: [2, 3, 2][i] }));
+const zoneAt = (a, b) => ZONES.find(z => a >= z.x0 + 12 && a <= z.x1 - 12 && b >= z.y0 + 29 && b <= z.y1 - 3);
+const depth = (x, y) => Math.floor(x / P) + Math.floor(y / P);
+// Is this spot on the street hidden behind a building?
+const covers = new Map();
+function hidden(x, y) {
+  const a = Math.round(sx(x, y)), b = Math.round(sy(x, y)), d = depth(x, y);
+  return town.blocks.some(k => {
+    if (k.d < d || a < k.x || a >= k.x + k.img.width) return false;
+    if (!covers.has(k)) covers.set(k, k.img.getContext('2d').getImageData(0, 0, k.img.width, k.img.height).data);
+    return [3, 20].some(up => { const v = b - up - k.y; return v >= 0 && v < k.img.height && covers.get(k)[(v * k.img.width + a - k.x) * 4 + 3] > 0; });
+  });
 }
-paintCity(); document.fonts.load('8px Silkscreen').then(paintCity);   // again once the sign font is in
 
-// 1990s pink mini bus
-function drawBus(now) {
-  const x = Math.floor((now / 22) % (W + 900)) - 60, y = GROUND - 11, r = (a, b, w, h, f) => { ctx.fillStyle = f; ctx.fillRect(x + a, y + b, w, h); };
-  if (x > W) return;
-  r(0, 0, 50, 19, '#E77BA0'); r(0, 11, 50, 2, '#FBFAF6'); for (let i = 0; i < 5; i++) r(3 + i * 8, 3, 6, 6, '#FFF3B0'); r(43, 3, 6, 8, '#CFE3FF'); r(49, 13, 1, 3, '#FFE14A');
-  r(7, 16, 7, 6, '#16161D'); r(35, 16, 7, 6, '#16161D');
+// ---------- traffic: keeps left, queues, gives way at junctions and to people crossing ----------
+const vehicles = new Set(), pick = a => a[Math.floor(Math.random() * a.length)];
+const LANE = { x1: 8.5, 'x-1': 25.5, 'y-1': 8.5, y1: 25.5 };   // where each heading drives within its road
+const at = (v, u = v.u) => { const c = v.n * P + S + LANE[v.axis + v.dir]; return v.axis === 'x' ? [u, c] : [c, u]; };
+const inView = (v, u, m = 0) => { const [x, y] = at(v, u), a = sx(x, y), b = sy(x, y); return ZONES.some(z => a > z.x0 - 36 - m && a < z.x1 + 36 + m && b > z.y0 - 22 - m && b < z.y1 + 40 + m); };
+const lanes = [];
+for (const axis of ['x', 'y']) for (const dir of [1, -1]) for (let n = -5; n <= 7; n++) {
+  const on = []; for (let u = -6 * P; u < 9 * P; u += 8) if (inView({ axis, dir, n }, u)) on.push(u);
+  if (on.length > 24) lanes.push({ axis, dir, n, from: on[0] - 30, to: on.at(-1) + 30 });
+}
+const kinds = () => (Math.random() < .5 ? pick(traffic.buses) : pick(traffic.cars));
+const sameLane = (v, o) => o !== v && o.axis === v.axis && o.dir === v.dir && o.n === v.n;
+const clear = v => ![...vehicles].some(o => sameLane(v, o) && Math.abs(o.u - v.u) < (o.kind.len + v.kind.len) / 2 + 8);
+function addTraffic(anywhere) {
+  const l = pick(lanes), v = { ...l, kind: kinds(), speed: 0, max: rnd(26, 38), idle: 0 };
+  v.u = anywhere ? rnd(l.from, l.to) : l.dir > 0 ? l.from : l.to;
+  if (((v.u % P) + P) % P < C + 24 && anywhere) return;
+  if (clear(v)) vehicles.add(v);
+}
+for (let i = 0; i < 40 && vehicles.size < 14; i++) addTraffic(true);
+
+function drive(v, dt) {
+  const q = v.u * v.dir, half = v.kind.len / 2, nose = q + half;
+  let limit = v.stop != null ? v.stop * v.dir : Infinity, room = Infinity, slow = false;
+  for (const o of vehicles) if (sameLane(v, o) && o.u * o.dir > q) { const r = o.u * o.dir - o.kind.len / 2; if (r < room) { room = r; slow = o.speed < 6; } }
+  limit = Math.min(limit, room - half - 7);
+  // the next junction: [kP, kP + C] along this road
+  const e = v.dir > 0 ? Math.ceil((nose - .5) / P) * P : Math.ceil((nose - .5 + C) / P) * P - C;
+  if (e - nose < 30) {
+    const k = v.dir > 0 ? e / P : -(e + C) / P, road = v.n * P;
+    const crossing = v.idle < 12 && [...vehicles].some(o => o.axis !== v.axis && o.n === k && o.u + o.kind.len / 2 > road && o.u - o.kind.len / 2 < road + C);
+    const walker = [...people.values()].some(p => { const [a, b] = v.axis === 'x' ? [p.x, p.y] : [p.y, p.x]; return a > k * P - 2 && a < k * P + C + 2 && b > road + S - 2 && b < road + S + R + 2; });
+    if (crossing || walker || (slow && room < e + C + v.kind.len + 4)) limit = Math.min(limit, e - half - 1);
+  }
+  const left = Math.max(0, limit - q), top = Math.min(v.call ? 85 : v.max, left * 2.2 + (left > .5 ? 5 : 0));
+  v.speed = Math.min(top, v.speed + 50 * dt);
+  v.u += Math.min(left, v.speed * dt) * v.dir;
+  v.idle = v.speed < 1 && !v.call ? v.idle + dt : 0;
+  if (v.dir > 0 ? v.u > v.to : v.u < v.from) vehicles.delete(v);
 }
 
 // ---------- people ----------
-const people = new Map(), sprites = new Map();
+const people = new Map(), sprites = new Map(), edges = new Map();
+// Pavements make a grid of lines, two per road. Between an odd line and the next even one is a block; the rest are zebra crossings.
+const line = n => Math.floor(n / 2) * P + (n & 1 ? C - S / 2 : S / 2);
+const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// Only pavements people can mostly see are used.
+function walkable(a, b, [i, j]) {
+  const c = a + i, d = b + j, key = [Math.min(a, c), Math.min(b, d), i ? 'x' : 'y'].join();
+  if (!edges.has(key)) {
+    let n = 0;
+    for (let t = .05; t < 1; t += .1) { const x = line(a) + (line(c) - line(a)) * t, y = line(b) + (line(d) - line(b)) * t; if (zoneAt(sx(x, y), sy(x, y)) && !hidden(x, y)) n++; }
+    edges.set(key, n >= 6);
+  }
+  return edges.get(key);
+}
+// New people are shared out between the walls.
+let nextZone = 0;
+function place() {
+  const z = ZONES[nextZone++ % ZONES.length], all = [];
+  for (let a = -9; a < 15; a++) for (let b = -9; b < 15; b++) { const u = sx(line(a), line(b)), v = sy(line(a), line(b)); if (u > z.x0 && u < z.x1 && v > z.y0 && v < z.y1) for (const go of STEPS) if (walkable(a, b, go)) all.push([a, b, go]); }
+  const [a, b, go] = pick(all.length ? all : [[2, 2, STEPS[0]]]), ox = rnd(-4, 4), oy = rnd(-4, 4), t = rnd(.1, .9);
+  return { a: a + go[0], b: b + go[1], go, ox, oy, x: line(a) + ox + (line(a + go[0]) - line(a)) * t, y: line(b) + oy + (line(b + go[1]) - line(b)) * t };
+}
+const inRoad = (p, x = p.x, y = p.y) => { const u = p.go[0] ? x : y, k = ((u % P) + P) % P; return k > S - 1 && k < S + R + 1; };
+function walk(p, dt) {
+  const tx = line(p.a) + p.ox, ty = line(p.b) + p.oy, d = Math.abs(tx - p.x) + Math.abs(ty - p.y), n = Math.min(d, p.v * (p.wait ? 3 : 1) * dt);
+  const x = p.x + p.go[0] * n, y = p.y + p.go[1] * n;
+  p.held = false;
+  if (inRoad(p, x, y) && !inRoad(p)) {   // look before crossing
+    const axis = p.go[0] ? 'y' : 'x', along = p.go[0] ? p.y : p.x, road = Math.floor((p.go[0] ? x : y) / P);
+    for (const v of vehicles) if (v.axis === axis && v.n === road) { const m = (along - v.u) * v.dir, h = v.kind.len / 2; if (m > -h - 6 && m < h + (v.speed > 3 ? 36 : 6)) { p.held = true; return; } }
+  }
+  p.x = x; p.y = y;
+  if (d > n) return;
+  p.x = tx; p.y = ty;
+  const on = STEPS.filter(g => !(g[0] === -p.go[0] && g[1] === -p.go[1]) && walkable(p.a, p.b, g));
+  p.go = on.length ? pick(on) : p.go.map(v => -v); p.a += p.go[0]; p.b += p.go[1];
+}
 function sprite(char, view, anim, glow) {
   const key = JSON.stringify([char, view, anim, glow]);
   if (!sprites.has(key)) {
@@ -119,66 +159,111 @@ function sprite(char, view, anim, glow) {
 }
 function sync(list) {
   const ids = new Set(list.map(p => p.id));
-  for (const [id, p] of people) if (!ids.has(id)) { p.bubble?.close(); p.tag?.remove(); people.delete(id); }
+  for (const [id, p] of people) if (!ids.has(id)) { drop(p); p.tag?.remove(); people.delete(id); }
   for (const d of list) {
-    const at = d.waveAt?.toMillis?.() ?? 0;
+    const waved = d.waveAt?.toMillis?.() ?? 0;
     const p = people.get(d.id);
-    if (!p) { people.set(d.id, { ...d, at, x: rnd(20, W - 20), y: Math.floor(rnd(GROUND + 8, H - 2)), v: rnd(5, 10) * (Math.random() < .5 ? -1 : 1), bubble: null, wave: 0, wait: false, said: 0 }); continue; }
+    if (!p) { people.set(d.id, { ...d, waved, ...place(), v: rnd(12, 20), ride: null, wave: 0, wait: false, said: -1e6 }); continue; }
     Object.assign(p, { penName: d.penName, char: d.char, answers: d.answers });
-    if (at > p.at) { p.at = at; wave(p); }
+    if (waved > p.waved) { p.waved = waved; wave(p); }
   }
 }
-// "Find me": wave, spotlight, and the bubble opens where the person stands. A bubble already open stays open.
-// During the student works, or when another found person's bubble is in the way, p.wait puts them first in line.
+// "Find me": wave and spotlight at once, and the next bus brings the ticket. A ticket already open stays open.
+// p.wait = still needs a bus: during the student works, in the middle of a road, or when another found person's ticket is in the way.
 function wave(p) {
   if (!SLOTS[slot].room) { p.wait = true; return; }
   const now = performance.now();
-  p.wait = false; p.wave = now + WAVE;
-  if (p.bubble) p.bubble.until = Math.max(p.bubble.until, p.wave);
-  else if (hasPiece(p)) { if (free(p)) openBubble(p); else p.wait = true; }
-  if (p.bubble) { p.wave = p.bubble.until; return; }
-  if (p.tag) return;
-  p.tag = Object.assign(document.createElement('div'), { className: 'tag', textContent: p.penName });
-  $('#over').append(p.tag);
+  p.wave = now + WAVE; p.wait = false;
+  if (p.ride?.open) p.ride.until = p.wave = Math.max(p.ride.until, p.wave);
+  else if (!p.ride && hasPiece(p)) { p.wait = true; p.waitFrom ||= now; call(p); }
 }
 
-// The small final piece, in walking order (title 1900, then 1850, 2026, 2010, 1994), from the Tiket Sehala frame lines (drafts until Fariz approves them).
-function piece(a) {
-  const out = [];
-  if (a['1850']) out.push(endDot(`Bawa ${a['1850']}`));
-  if (a['2026']) out.push(endDot(`Bunyi malam ini: ${a['2026']}`));
-  if (a['2010']) out.push(`Aku masih menunggu ${waitingFor(a['2010'])}`);
-  if (a['1994']) out.push(endDot(a['1994']));
-  return out;
-}
-const hasPiece = p => !!p.answers['1900'] || piece(p.answers).length > 0;
-const wallOf = p => Math.max(0, WALLS.findIndex(([, x1]) => p.x < x1));
-const leftOf = (p, w) => Math.max(WALLS[w][0] * 2 + 8, Math.min(p.x * 2 - 150, WALLS[w][1] * 2 - 308));
-const openOn = w => [...people.values()].filter(q => q.bubble?.w === w);
-const found = q => q.wave > performance.now();
-// A found person may push random bubbles off the wall, but never cover another found person's bubble.
-const free = p => { const w = wallOf(p), left = leftOf(p, w); return !openOn(w).some(q => found(q) && Math.abs(q.bubble.left - left) < 312); };
+const hasPiece = p => Object.values(p.answers || {}).some(Boolean);
+const found = q => q.wait || q.wave > performance.now();
 
-// The person stops where they are and the piece types itself out. The full text holds its space from the start, so the box never jumps.
-function openBubble(p) {
-  const w = wallOf(p), left = leftOf(p, w), t0 = performance.now(), typed = [];
-  openOn(w).filter(q => !found(q)).forEach(q => q.bubble.close());
-  const el = Object.assign(document.createElement('div'), { className: 'bubble' });
-  const add = (tag, text, cls = '') => {
-    const n = document.createElement(tag), on = document.createElement('span'), off = document.createElement('span');
-    n.className = cls; off.className = 'off'; off.textContent = text; n.append(on, off); el.append(n);
-    typed.push({ n, on, off, c: [...text] });
+// ---------- tickets: a bus pulls up, the ticket unfolds and writes itself ----------
+const TW = 340 / Z, TH = 156 / Z, SIZE = .75, NEAR = 8, MUSEUM = { x: 555, y: 30, w: 196, h: 116 };   // ticket in art pixels, and how big it is drawn
+const meet = (a, b, m = 0) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + m) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + m);
+const box = (x, y) => ({ x: x - 12, y: y - 30, w: 24, h: 33 });
+// A free place right beside the owner. rush: a found person has waited too long, so take the nearest place, even one that covers them a little.
+function spotFor(p, z, bus, any, rush) {
+  const me = box(sx(p.x, p.y), sy(p.x, p.y)), ride = { x: sx(...bus) - 30, y: sy(...bus) - 24, w: 60, h: 42 };
+  const others = [...people.values()].filter(q => q !== p && q.ride), keep = others.filter(q => !any || found(q)), taken = keep.map(q => q.ride.spot), crowd = [...people.values()].filter(q => q !== p && !q.ride).map(q => box(sx(q.x, q.y), sy(q.x, q.y))), faces = keep.map(q => box(sx(q.x, q.y), sy(q.x, q.y)));
+  const w = TW * SIZE, h = TH * SIZE;
+  let worst = null, best = null;
+  for (let x = z.x0 + 3; x + w <= z.x1 - 3; x += 6) for (let y = z.y0 + 3; y + h <= z.y1 - 3; y += 5) {
+    const t = { x, y, w, h }, own = meet(t, me);
+    const gap = Math.max(me.x - x - w, x - me.x - me.w, 0) + Math.max(me.y - y - h, y - me.y - me.h, 0);
+    if (gap > NEAR && !rush) continue;   // always right beside its owner
+    if (taken.some(o => meet(t, o, 4)) || faces.some(o => meet(t, o))) continue;
+    t.cost = own * 50 + meet(t, ride) * .6 + meet(t, MUSEUM) * .02 + crowd.reduce((n, o) => n + meet(t, o), 0) * .1 + gap * 8 + Math.hypot(x + w / 2 - me.x - 12, y + h / 2 - me.y - 16) * .3;
+    if (own) { if (!worst || t.cost < worst.cost) worst = t; } else if (!best || t.cost < best.cost) best = t;
+  }
+  if (best) return best;
+  return rush ? worst : null;
+}
+// Finds the kerb, the lane beside it and room for the ticket, then sends a bus. False when this is not a good place to stop.
+function call(p, rush) {
+  const a = sx(p.x, p.y), b = sy(p.x, p.y), z = zoneAt(a, b), axis = p.go[0] ? 'x' : 'y', u = axis === 'x' ? p.x : p.y, c = axis === 'x' ? p.y : p.x;
+  const n = Math.floor(c / P), far = c - n * P > C / 2, dir = (axis === 'x') !== far ? 1 : -1, k = ((u % P) + P) % P;
+  if (!z || inRoad(p) || (!rush && (k < C + 4 || hidden(p.x, p.y)))) return false;
+  const start = Math.floor(u / P) * P + C, v = { axis, dir, n, kind: pick(traffic.buses), speed: 60, max: 34, idle: 0, call: true, ...lanes.find(l => l.axis === axis && l.dir === dir && l.n === n) };
+  // stop just short of the person, or just past when the junction is too close
+  v.stop = [u - dir * 34, u + dir * 34].find(s => s > start + 24 && s < start + P - C - 24) ?? start + (P - C) / 2;
+  const spot = spotFor(p, z, at(v, v.stop), found(p), rush);
+  if (!spot) return false;
+  if (found(p)) for (const q of people.values()) if (q !== p && q.ride && !found(q) && meet(spot, q.ride.spot, 4)) drop(q);
+  const now = performance.now(), mine = [...vehicles].filter(o => sameLane(v, o));
+  let bus = mine.find(o => o.call && Math.abs(o.stop - v.stop) < 60);   // neighbours share a bus
+  if (!bus) bus = mine.filter(o => !o.call && traffic.buses.includes(o.kind) && (v.stop - o.u) * dir > 20 && (v.stop - o.u) * dir < 260).sort((x, y) => Math.abs(x.u - v.stop) - Math.abs(y.u - v.stop))[0];
+  if (bus) { if (!bus.call) { bus.call = true; bus.stop = v.stop; } }
+  else {
+    v.from ??= v.stop - 400; v.to ??= v.stop + 400;
+    v.u = v.stop - dir * 60;
+    for (let i = 0; i < 200 && (inView(v, v.u) || !clear(v)); i++) v.u -= dir * 4;
+    vehicles.add(bus = v);
+  }
+  p.wait = false; p.waitFrom = 0; p.said = now;
+  p.ride = { bus, spot, from: now, until: Infinity, open: false };
+  return true;
+}
+function drop(p) {
+  const r = p.ride; if (!r) return;
+  p.ride = null; clearInterval(r.timer);
+  const leave = () => { if (![...people.values()].some(q => q.ride?.bus === r.bus)) { r.bus.call = false; r.bus.stop = null; } };
+  if (!r.el) return leave();
+  r.el.classList.remove('in'); setTimeout(() => { r.el.remove(); leave(); }, 900);   // folds up and goes back to the bus, then the bus leaves
+}
+function unfold(p) {
+  const r = p.ride, { spot, bus } = r, el = document.createElement('div'), typed = [], a = p.answers, [bx, by] = at(bus);
+  r.open = true; el.className = 'ticket';
+  Object.assign(el.style, { left: spot.x * Z / SIZE + 'px', top: spot.y * Z / SIZE + 'px', zoom: SIZE });
+  el.style.setProperty('--dx', (sx(bx, by) - spot.x) * Z / SIZE + 'px'); el.style.setProperty('--dy', (sy(bx, by) - 14 - spot.y) * Z / SIZE + 'px');
+  const make = (tag, cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  const stub = make('section', 'stub'), one = make('section', 'fold one'), two = make('section', 'fold two');
+  const face = Object.assign(document.createElement('canvas'), { width: 24, height: 29 });
+  face.getContext('2d').drawImage(sprite(p.char, 'S', 'none', false).frames[0], 0, 0);
+  stub.append(make('b', '', 'SEHALA'), face, make('small', '', '1900 1850 2026 2010 1994'));
+  const write = (to, label, text, cls = '') => {
+    if (!text) return;
+    const l = make('p', cls), on = make('span', 'on'), off = make('span', 'off', text);
+    if (label) l.append(make('small', '', label));
+    l.append(on, off); to.append(l); typed.push({ n: l, on, off, c: [...text] });
   };
-  if (p.answers['1900']) add('b', p.answers['1900']);
-  piece(p.answers).forEach(l => add('p', l));
-  add('p', `oleh ${p.penName}`, 'by');
-  el.style.left = left + 'px'; el.style.bottom = 920 - (p.y - 27) * 2 + 12 + 'px';
-  const tail = document.createElement('i'); tail.style.left = Math.max(8, Math.min(p.x * 2 - left - 6, 272)) + 'px'; el.append(tail);
-  $('#over').append(el);
-  requestAnimationFrame(() => el.classList.add('on'));
-  const tick = () => {
-    const now = performance.now();
-    let n = Math.floor((now - t0) / CHAR);
+  write(one, 'KE · ', a['1900'], 'to');
+  write(one, 'Bawa ', a['1850'] && endDot(a['1850']));
+  write(one, 'Bunyi malam ini: ', a['2026'] && endDot(a['2026']));
+  write(two, 'Aku masih menunggu ', a['2010'] && waitingFor(a['2010']));
+  write(two, '', a['1994'] && endDot(a['1994']));
+  write(two, 'PEMEGANG TIKET ', p.penName, 'by');
+  el.append(stub, one, two); $('#over').append(el);
+  for (const f of [one, two]) for (let px = 25; px > 11 && (f.scrollHeight > f.clientHeight || f.scrollWidth > f.clientWidth); px--) f.style.fontSize = px + 'px';   // long answers shrink to fit
+  el.offsetWidth; el.classList.add('in');   // reading the size first makes the browser play the move
+  const t0 = performance.now() + 1350, length = typed.reduce((n, l) => n + l.c.length, 0) * CHAR;
+  r.el = el; r.landed = t0 - 650; r.until = t0 + length + READ;
+  if (found(p)) p.wave = r.until;
+  r.timer = setInterval(() => {
+    const now = performance.now(); let n = Math.floor((now - t0) / CHAR);
     for (const l of typed) {
       const k = Math.max(0, Math.min(n, l.c.length));
       l.n.classList.toggle('now', n >= 0 && n < l.c.length);
@@ -186,58 +271,76 @@ function openBubble(p) {
       n -= l.c.length;
     }
     el.classList.toggle('found', p.wave > now);
-    if (now > p.bubble.until) p.bubble.close();
-  };
-  const timer = setInterval(tick, CHAR);
-  p.said = t0;
-  p.bubble = {
-    w, left, until: t0 + typed.reduce((n, l) => n + l.c.length, 0) * CHAR + READ,
-    close() { clearInterval(timer); p.bubble = null; el.classList.remove('on'); setTimeout(() => el.remove(), 500); }
-  };
+    if (now > r.until) drop(p);
+  }, CHAR);
 }
-// Each wall opens one random bubble at a time. Found people still waiting go first, then whoever spoke longest ago.
-function talk(w) {
-  setTimeout(talk, rnd(1000, 2500), w);
+// Every second: found people first, then one more random person wherever a surface has room, whoever spoke longest ago.
+setInterval(() => {
   if (!SLOTS[slot].room) return;
-  const here = [...people.values()].filter(q => wallOf(q) === w && !q.bubble);
-  const next = here.find(q => q.wait && (!hasPiece(q) || free(q)));
-  if (next) { wave(next); return; }
-  if (openOn(w).length || here.some(q => q.wait || found(q))) return;
-  const [p] = here.filter(hasPiece).sort((a, b) => a.said - b.said);
-  if (p) openBubble(p);
-}
-WALLS.forEach((_, w) => setTimeout(talk, 1500 + w * 2500, w));
+  const now = performance.now(), all = [...people.values()];
+  for (const p of all) if (p.wait) { if (!hasPiece(p)) { p.wait = false; wave(p); continue; } p.waitFrom ||= now; p.wave = now + WAVE; if (!p.ride) call(p, now - p.waitFrom > LATE); }
+  for (const z of ZONES) {
+    const here = all.filter(p => zoneAt(sx(p.x, p.y), sy(p.x, p.y)) === z);
+    if (here.some(p => p.wait) || here.filter(p => p.ride).length >= z.slots || Math.random() < .4) continue;
+    here.filter(p => !p.ride && hasPiece(p) && now - p.said > 25000).sort((a, b) => a.said - b.said).some(p => call(p));
+  }
+}, 1000);
 
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  if (now - last < 80) return;   // 12 frames a second suits the pixel look
-  const dt = Math.min(now - last, 500) / 1000; last = now;
+  if (now - last < 55) return;   // 18 frames a second suits the pixel look
+  const dt = Math.min(now - last, 250) / 1000; last = now;
   if (!SLOTS[slot].room) return;
-  ctx.drawImage(bg, 0, 0);
-  for (const [x, y, d] of stars) if ((now / 900 + d) % 6 > 1) { ctx.fillStyle = 'rgba(232,238,249,.55)'; ctx.fillRect(x, y, 1, 1); }
-  drawBus(now);
-  const all = [...people.values()].sort((a, b) => a.y - b.y), lit = all.filter(p => p.wave > now);
-  const draw = p => {
-    const still = !!p.bubble, hi = p.wave > now;
-    if (!still && !hi) { p.x += p.v * dt; if (p.x < 12 || p.x > W - 12) { p.x = Math.max(12, Math.min(W - 12, p.x)); p.v *= -1; } }
-    const s = sprite(p.char, hi || still ? 'S' : p.v > 0 ? 'E' : 'W', hi ? 'wave' : still ? 'idle' : 'walk', hi);
-    ctx.drawImage(s.frames[Math.floor(now / 1000 * s.fps) % s.frames.length], Math.round(p.x) - 12, p.y - 27);
-  };
-  all.filter(p => p.wave <= now).forEach(draw);
-  if (lit.length) {
-    ctx.fillStyle = 'rgba(7,14,36,.6)'; ctx.fillRect(0, 0, W, H);
-    for (const p of lit) for (let y = 0; y < p.y; y++) { const w = 8 + Math.floor(y / 6); ctx.fillStyle = 'rgba(255,225,74,.28)'; ctx.fillRect(Math.round(p.x) - w, y, w * 2, 1); }
-    lit.forEach(draw);
+  if (vehicles.size < 14 && Math.random() < .1) addTraffic();
+  for (const v of vehicles) drive(v, dt);
+  const all = [...people.values()];
+  for (const p of all) {
+    if (!p.ride) walk(p, dt);
+    else if (!p.ride.open && (Math.abs(p.ride.bus.u - p.ride.bus.stop) < 1.5 || now - p.ride.from > LATE)) unfold(p);
+    if (p.ride && !p.ride.open && found(p)) p.wave = Math.max(p.wave, now + 2000);
   }
-  for (const p of all) if (p.tag) { if (p.wave > now && !p.bubble) { p.tag.style.left = Math.max(90, Math.min(p.x * 2, 1989)) + 'px'; p.tag.style.top = (p.y - 27) * 2 - 42 + 'px'; } else { p.tag.remove(); p.tag = null; } }
+  const put = (img, x, y, ax, ay) => ctx.drawImage(img, Math.round(sx(x, y) - ax), Math.round(sy(x, y) - ay));
+  const person = p => {
+    const hi = p.wave > now, [i, j] = p.go, view = hi || p.ride ? 'S' : i > 0 ? 'SE' : i < 0 ? 'NW' : j > 0 ? 'SW' : 'NE';
+    const s = sprite(p.char, view, p.ride || (hi && !p.wait) ? (hi || (now - p.ride.from) % 5000 < 3000 ? 'wave' : 'idle') : p.held ? 'idle' : 'walk', hi);
+    put(s.frames[Math.floor(now / 1000 * s.fps) % s.frames.length], p.x, p.y, 12, 27);
+  };
+  const vehicle = v => { const a = v.kind.views[v.axis + v.dir]; put(a.img, ...at(v), a.ax, a.ay); };
+  const items = [
+    ...town.props.map(o => ({ d: depth(o.x, o.y), k: o.x + o.y, f: () => put(o.img, o.x, o.y, o.ax, o.ay) })),
+    ...all.map(p => ({ d: depth(p.x, p.y), k: p.x + p.y, f: () => person(p) })),
+    ...[...vehicles].map(v => { const [x, y] = at(v), h = v.kind.len / 2; return { d: v.axis === 'x' ? depth(x - h, y) : depth(x, y - h), k: x + y, f: () => vehicle(v) }; })
+  ].sort((a, b) => a.d - b.d || a.k - b.k);
+  ctx.drawImage(town.ground, 0, 0);
+  let i = 0;
+  for (const b of town.blocks) { while (i < items.length && items[i].d <= b.d) items[i++].f(); ctx.drawImage(b.img, b.x, b.y); }
+  while (i < items.length) items[i++].f();
+  // found people: a spotlight falls on them, and they are drawn over everything else
+  const lit = all.filter(p => p.wave > now).sort((a, b) => a.x + a.y - b.x - b.y);
+  if (lit.length) {
+    for (const p of lit) {
+      const a = Math.round(sx(p.x, p.y)), b = Math.round(sy(p.x, p.y)), top = Math.max(0, b - 110);
+      for (let y = top; y < b + 7; y++) { const w = y < b ? 6 + Math.floor((y - top) / 7) : 20 - (y - b) * 3; ctx.fillStyle = 'rgba(255,225,74,.42)'; ctx.fillRect(a - w, y, w * 2, 1); }
+    }
+    lit.forEach(person);
+  }
+  // a dotted line joins each open ticket to its owner
+  for (const p of all) if (p.ride?.open && now > p.ride.landed) {
+    const s = p.ride.spot, a = sx(p.x, p.y), b = sy(p.x, p.y) - 29, x = Math.max(s.x + 4, Math.min(a, s.x + s.w - 4)), y = Math.max(s.y + 4, Math.min(b, s.y + s.h - 4)), n = Math.floor(Math.hypot(x - a, y - b) / 4);
+    ctx.fillStyle = p.wave > now ? '#FFE14A' : '#FBFAF6'; for (let i = 0; i < n; i++) ctx.fillRect(Math.round(a + (x - a) * i / n), Math.round(b + (y - b) * i / n), 2, 2);
+  }
+  for (const p of all) {
+    const show = p.wave > now && !p.ride?.open;
+    if (show && !p.tag) { p.tag = Object.assign(document.createElement('div'), { className: 'tag', textContent: p.penName }); $('#over').append(p.tag); }
+    if (show) { p.tag.style.left = Math.max(90, Math.min(sx(p.x, p.y) * Z, 1989)) + 'px'; p.tag.style.top = Math.max(2, (sy(p.x, p.y) - 27) * Z - 42) + 'px'; } else if (p.tag) { p.tag.remove(); p.tag = null; }
+  }
 }
 requestAnimationFrame(frame);
 play(0);
 
 // ---------- data ----------
 if (params.has('demo') || mode() === 'local') {
-  const pick = a => a[Math.floor(Math.random() * a.length)];
   const names = ['Anak Tangga', 'kucingoren', 'merpati', 'Mak_Su', 'kopioren', 'busakhir', 'surat.lama', 'hujanpetang', 'radiosenyap', 'lampukuning', 'gitarjauh', 'nanasmalam', 'menaralama', 'telefonbiru', 'kopilaju', 'bas13', 'rindu_kecil', 'payungmerah', 'tiketsehala', 'abangsayur'];
   const A = {
     '1900': ['Jalan Lampu Dapur', 'Lorong Pagi Raya', 'Jalan Rindu', 'Lorong Kedai Mak', 'Jalan Balik Lambat'], '1850': ['kunci rumah', 'periuk nenek', 'gambar ayah', 'lampu suluh', 'buku lama'],

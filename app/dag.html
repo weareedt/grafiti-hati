@@ -4,24 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grafiti Hati · DAG</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Mono&family=Reenie+Beanie&display=swap">
 <style>
 /* Stage = the DAG mapping template: LEFT 498, CENTER 963, RIGHT 618, all 302 high; FLOOR 963 x 618 under the centre. */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 #stage { position: absolute; left: 0; top: 0; width: 2079px; height: 920px; transform-origin: 0 0; background: #000; }
-#walls { position: absolute; left: 0; top: 0; width: 2080px; height: 302px; image-rendering: pixelated; }
+#city { position: absolute; left: 0; top: 0; width: 2079px; height: 301.5px; image-rendering: pixelated; }
 #floor { position: absolute; left: 498px; top: 302px; width: 963px; height: 618px; background: #070E24 url(assets/map.png) center / cover; image-rendering: pixelated; }
 #floor::after { content: ""; position: absolute; inset: 0; background: rgba(7, 14, 36, .72); }
-.bubble { position: absolute; width: 300px; padding: 4px 10px 6px; background: #FBFAF6; border: 3px solid #16161D; color: #16161D; font: 19px/17px VT323, monospace; opacity: 0; transition: opacity .4s steps(4); overflow-wrap: anywhere; }
-.bubble.on { opacity: 1; }
-.bubble.found { border-color: #FFE14A; outline: 3px solid #16161D; }
-.bubble .off { visibility: hidden; }
-.bubble .now span:first-child::after { content: ""; position: absolute; width: 8px; height: 13px; margin: 2px 0 0 1px; background: #1D4FB8; }
-.bubble b { display: block; font: 400 14px/19px Silkscreen, monospace; color: #1D4FB8; }
-.bubble p { margin: 0; }
-.bubble .by { color: #4A4F5E; text-align: right; }
-.bubble i { position: absolute; top: 100%; width: 12px; height: 12px; background: #FBFAF6; border: solid #16161D; border-width: 0 3px 3px 0; }
+/* The bus ticket: a stub and two folds that open together like a concertina. --o is how far each fold is turned away; the second fold is always moved to the edge of the first, so they never come apart. */
+@property --o { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+.ticket { position: absolute; display: flex; width: 340px; height: 156px; color: #5A1E2A; filter: drop-shadow(4px 4px 0 rgba(22, 22, 29, .7)); z-index: 1; --o: 89deg; transform: translate(var(--dx), var(--dy)) scale(.08); transition: --o .5s cubic-bezier(.5, 0, .6, 1), transform .5s .38s cubic-bezier(.5, 0, .8, .6); }
+.ticket.in { --o: 0deg; transform: none; transition: transform .7s cubic-bezier(.2, .7, .3, 1), --o .95s .4s cubic-bezier(.45, 0, .15, 1); }
+.ticket.found { filter: drop-shadow(0 0 0 #FFE14A) drop-shadow(3px 0 0 #FFE14A) drop-shadow(-3px 0 0 #FFE14A) drop-shadow(0 3px 0 #FFE14A) drop-shadow(0 -3px 0 #FFE14A); }
+.ticket section { height: 156px; background: #F1D3C2; overflow: hidden; }
+.stub { flex: 0 0 64px; padding: 8px 4px; text-align: center; border-right: 2px dashed #5A1E2A; }
+.stub b { display: block; font: 400 10px/12px Silkscreen, monospace; }
+.stub canvas { display: block; width: 48px; height: 58px; margin: 6px auto; image-rendering: pixelated; }
+.ticket small { font: 400 12px/14px "IBM Plex Mono", monospace; }
+.stub small { display: block; font-size: 10px; line-height: 12px; }
+.fold { flex: 1; min-width: 0; padding: 8px 8px 4px; font: 25px/.82 "Reenie Beanie", cursive; transform-origin: 0 0; position: relative; overflow-wrap: anywhere; }
+.one { transform: skewY(calc(var(--o) * .14)) scaleX(cos(var(--o))); }
+.two { border-left: 1px solid rgba(90, 30, 42, .3); transform: translate(calc((cos(var(--o)) - 1) * 138px), calc(tan(var(--o) * .14) * cos(var(--o)) * 138px)) skewY(calc(var(--o) * -.14)) scaleX(cos(var(--o))); }
+.fold::before { content: ""; position: absolute; inset: 0; background: #5A1E2A; opacity: calc(sin(var(--o)) * .35); }
+.one::before { background: #fff; }
+.fold p { margin: 0 0 6px; color: #1D3FA0; }
+.fold small { color: #5A1E2A; }
+.fold .off { visibility: hidden; }
+.fold .now .on::after { content: ""; position: absolute; width: 6px; height: 14px; margin: 3px 0 0 1px; background: #1D3FA0; }
 .tag { position: absolute; transform: translateX(-50%); background: #FFE14A; color: #16161D; border: 3px solid #16161D; padding: 0 10px; font: 400 22px/28px Silkscreen, monospace; white-space: nowrap; }
 #show { position: absolute; inset: 0; background: #000; color: #FBFAF6; }
 #show video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
@@ -31,7 +42,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 </head>
 <body>
 <div id="stage">
-  <canvas id="walls" width="1040" height="151"></canvas>
+  <canvas id="city" width="1386" height="201"></canvas>
   <div id="floor"></div>
   <div id="over"></div>
   <div id="show" hidden></div>
