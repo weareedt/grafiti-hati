@@ -134,14 +134,14 @@ function wave(p) {
   $('#over').append(p.tag);
 }
 
-// The small final piece, from the Tiket Sehala frame lines (drafts until Fariz approves them).
+// The small final piece, in walking order (title 1900, then 1850, 2026, 2010, 1994), from the Tiket Sehala frame lines (drafts until Fariz approves them).
 function piece(a) {
   const end = s => (/[.!?…]$/.test(s) ? s : s + '.');
   const out = [];
   if (a['1850']) out.push(end(`Bawa ${a['1850']}`));
-  if (a['1994']) out.push(end(a['1994']));
+  if (a['2026']) out.push(end(`Bunyi malam ini: ${a['2026']}`));
   if (a['2010']) out.push(end(`Aku masih menunggu ${a['2010'].replace(/^(aku )?masih menunggu[\s….]*/i, '')}`));
-  if (a['2026']) out.push(end(a['2026']));
+  if (a['1994']) out.push(end(a['1994']));
   return out;
 }
 // One bubble per wall at a time, so they never cover each other. Whoever spoke longest ago goes next.

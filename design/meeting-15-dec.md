@@ -2,7 +2,7 @@
 
 ## Must leave the meeting with an answer
 
-1. **1994 question.** Eff's story is now Laila, who phones her mother and lies that all is well. The app still asks for a lyric to someone who just got off the bus. Can we change it to finishing the phone call: "Mak, jangan risau. Aku…"?
+1. **1994 question.** Eff's story is now Laila, who phones her mother and lies that all is well. The app still asks for a lyric to someone who just got off the bus. Can we change it to finishing the phone call: "Mak, jangan risau. Aku…"? It is now the last line of the final piece, which follows the walking order.
 2. **Laila on the phone screen.** Her story includes drugs and sex work. How much goes on the participants' phones, and is there an age limit or a content note?
 3. **Session times.** How many sessions each day, what start times, and how long does each group's work stay up in DAG?
 4. **DAG loop.** What order, and how many minutes each, for Grafiti Hati, UiTM and Aswara? Does the loop pause while a tour group is inside?
@@ -18,7 +18,7 @@
 ## DAG room
 
 10. Speech bubbles on three walls: do they replace the big centre-wall reveal, or do we keep both?
-11. Who approves the fixed lines in the bubble ("Bawa…", "Aku masih menunggu…")?
+11. Who approves the fixed lines in the bubble ("Bawa…", "Bunyi malam ini: …", "Aku masih menunggu…")?
 12. Is the city background approved: KL Tower, shophouses, Muzium Telekom, Puduraya, Merdeka 118?
 13. Who hides a rude entry during the show, and who runs the room laptop?
 14. Is there reliable internet in DAG for the laptop?
