@@ -15,6 +15,9 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 #floor::after { content: ""; position: absolute; inset: 0; background: rgba(7, 14, 36, .72); }
 .bubble { position: absolute; width: 300px; padding: 4px 10px 6px; background: #FBFAF6; border: 3px solid #16161D; color: #16161D; font: 19px/17px VT323, monospace; opacity: 0; transition: opacity .4s steps(4); overflow-wrap: anywhere; }
 .bubble.on { opacity: 1; }
+.bubble.found { border-color: #FFE14A; outline: 3px solid #16161D; }
+.bubble .off { visibility: hidden; }
+.bubble .now span:first-child::after { content: ""; position: absolute; width: 8px; height: 13px; margin: 2px 0 0 1px; background: #1D4FB8; }
 .bubble b { display: block; font: 400 14px/19px Silkscreen, monospace; color: #1D4FB8; }
 .bubble p { margin: 0; }
 .bubble .by { color: #4A4F5E; text-align: right; }

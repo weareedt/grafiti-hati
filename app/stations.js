@@ -60,3 +60,7 @@ export const LABELS = [['JLN HANG LEKIU', 63.8, 35.3, 'end'], ['JLN RAJA CHULAN'
 // Walking route MTN > stations in STATIONS order > back to MTN for DAG, traced along OSM streets by design/map/make_map.py.
 export const ROUTE = [[77.6, 34.1], [70.0, 26.7], [68.9, 28.1], [56.4, 15.2], [55.4, 16.5], [58.3, 20.6], [50.1, 31.0], [50.9, 31.9], [37.2, 49.0], [23.5, 69.7], [23.8, 71.2], [29.8, 76.8], [31.9, 75.6], [38.7, 66.3], [39.3, 66.8], [41.0, 64.6], [42.0, 65.3], [48.2, 58.2], [49.0, 57.3], [55.1, 62.6], [66.3, 48.6], [79.7, 39.8], [91.4, 36.0], [84.7, 38.0], [80.4, 37.1], [77.6, 34.1]];
 export const byYear = y => STATIONS.find(s => s.year === y);
+
+// Poem-line helpers shared by the DAG bubbles and the ticket. People sometimes retype the printed opening, so it is dropped.
+export const endDot = s => (/[.!?…]["”']?$/.test(s) ? s : s + '.');
+export const waitingFor = s => endDot(s.replace(/^((aku )?masih menunggu|i.?a?m still waiting for)[\s….]*/i, '') || s);

@@ -1,4 +1,5 @@
 import { saveParticipant, saveAnswer, findMe, flush, startSession, mode } from './db.js';
+import { drawTicket } from './ticket.js';
 import { STATIONS, MTN_POS, LABELS, ROUTE, byYear } from './stations.js';
 
 // ---------- copy (BM approved 9 Dec; builder option names are new, not yet audited) ----------
@@ -16,7 +17,8 @@ const T = {
     mapLeft: 'Belum ditangkap: {y}', mapAll: 'Kesemua ilham sudah ditangkap. Jumpa di DAG!', mtn: 'MULA · MTN', station: 'STESEN',
     appears: 'ILHAM MENJELMA!', catchIt: 'TANGKAP ILHAM', play: '▶ MAIN', pause: '❚❚ JEDA', undo: 'Undur', clear: 'Padam semua', sketchOpt: 'Lakar rentak bunyi itu sambil mendengar', tagIt: 'CONTENG!',
     caught: 'ILHAM DITANGKAP!', caughtBody: 'Satu cebisan ilham kini dalam simpananmu.', backMap: 'TERUSKAN PERJALANAN', progress: '{n} / 5 ditemui',
-    doneH1: 'KELIMA-LIMA ILHAM DALAM GENGGAMAN', doneBody: 'Karyamu sudah bernyawa. Watakmu sedang menuju ke DAG; temui dia di sana.', toDag: 'IKUT PEMANDU KE DAG', atDag: 'AKU SUDAH DI DAG', find: 'JEJAK WATAKMU', findSub: 'Watakmu akan melambai dan disuluh cahaya.', findSent: 'Lihat dinding. Watakmu sedang melambai!',
+    doneH1: 'KELIMA-LIMA ILHAM DALAM GENGGAMAN', doneBody: 'Karyamu sudah bernyawa. Watakmu sedang menuju ke DAG; temui dia di sana.', toDag: 'IKUT PEMANDU KE DAG', atDag: 'AKU SUDAH DI DAG', find: 'JEJAK WATAKMU', findSub: 'Watakmu akan melambai dan disuluh cahaya.', findSent: 'Lihat dinding. Watakmu sedang melambai! Jika karya lain sedang ditayangkan, dia muncul selepas itu.',
+    ticketH1: 'KARYAMU', seeTicket: 'LIHAT KARYAMU', saveTicket: 'SIMPAN KARYA', back: 'KEMBALI', ticketWait: 'Mencetak tiket...', ticketErr: 'Tiket tak dapat dicetak. Kembali dan cuba lagi.',
     errEmpty: 'Tulis sesuatu dulu.', errWords: 'Tidak lebih {n} patah perkataan.', errPick: 'Pilih satu dulu.', errLen: 'Tidak lebih {n} aksara.', errDraw: 'Lukis sesuatu dulu.', errBig: 'Lukisan terlalu besar. Padam sedikit.'
   },
   EN: {
@@ -32,7 +34,8 @@ const T = {
     mapLeft: 'Still to catch: {y}', mapAll: 'All inspirations caught. See you at DAG!', mtn: 'START · MTN', station: 'STATION',
     appears: 'INSPIRATION APPEARS!', catchIt: 'CATCH IT', play: '▶ PLAY', pause: '❚❚ PAUSE', undo: 'Undo', clear: 'Clear all', sketchOpt: 'Sketch the rhythm of the sound while you listen', tagIt: 'TAG IT!',
     caught: 'INSPIRATION CAUGHT!', caughtBody: 'A piece of inspiration is now in your keeping.', backMap: 'KEEP WALKING', progress: '{n} / 5 found',
-    doneH1: 'ALL FIVE INSPIRATIONS IN HAND', doneBody: 'Your work has come alive. Your character is heading to DAG; meet them there.', toDag: 'FOLLOW THE GUIDE TO DAG', atDag: 'I’M AT DAG', find: 'FIND ME', findSub: 'Your character waves and steps into a spotlight.', findSent: 'Look at the walls. Your character is waving!',
+    doneH1: 'ALL FIVE INSPIRATIONS IN HAND', doneBody: 'Your work has come alive. Your character is heading to DAG; meet them there.', toDag: 'FOLLOW THE GUIDE TO DAG', atDag: 'I’M AT DAG', find: 'FIND ME', findSub: 'Your character waves and steps into a spotlight.', findSent: 'Look at the walls. Your character is waving! If another work is playing, it appears right after.',
+    ticketH1: 'YOUR PIECE', seeTicket: 'SEE YOUR PIECE', saveTicket: 'SAVE IMAGE', back: 'BACK', ticketWait: 'Printing your ticket...', ticketErr: 'Could not print the ticket. Go back and try again.',
     errEmpty: 'Write something first.', errWords: '{n} words max.', errPick: 'Pick one first.', errLen: '{n} characters max.', errDraw: 'Draw something first.', errBig: 'Drawing too big. Erase some.'
   }
 };
@@ -65,11 +68,11 @@ const GLITCH = {
 startSession(new URLSearchParams(location.search).get('sesi'));
 const saved = JSON.parse(localStorage.getItem('gh.state') || '{}');
 const S = Object.assign({
-  lang: 'BM', penName: '', view: 0, slot: 'hair', done: {}, cur: null,
+  lang: 'BM', penName: '', view: 0, slot: 'hair', done: {}, extra: {}, cur: null,
   char: { hairStyle: 'short', hair: COL.hair[0], hijab: COL.hijab[0], hat: COL.hat[0], skin: COL.skin[1], topType: 'tee', top: COL.top[1], bottomType: 'pants', bottom: COL.bottom[0], shoes: 'sneakers', acc: 'none' }
 }, saved);
 if (!['hair', 'tudung', 'hat', 'extras', 'skin', 'top', 'bottom', 'shoes'].includes(S.slot)) S.slot = 'hair';
-const persist = () => localStorage.setItem('gh.state', JSON.stringify({ lang: S.lang, penName: S.penName, char: S.char, done: S.done, cur: S.cur }));
+const persist = () => localStorage.setItem('gh.state', JSON.stringify({ lang: S.lang, penName: S.penName, char: S.char, done: S.done, extra: S.extra, cur: S.cur }));
 const t = () => T[S.lang];
 const $ = (s, el = document) => el.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -88,13 +91,13 @@ function applyLang() {
 
 // ---------- router ----------
 let current = null;
-const STEP = { welcome: ['LITERATUR', '19.12.2026'], penname: ['GRAFITI HATI', '1 / 2'], character: ['GRAFITI HATI', '2 / 2'], story: ['GRAFITI HATI', ''], map: ['GRAFITI HATI', ''], artist: ['GRAFITI HATI', ''], station: ['GRAFITI HATI', ''], input: ['GRAFITI HATI', ''], caught: ['GRAFITI HATI', ''], complete: ['GRAFITI HATI', ''], room: ['GRAFITI HATI', ''] };
-const WALK = ['map', 'artist', 'station', 'input', 'caught', 'complete', 'room'];
+const STEP = { welcome: ['LITERATUR', '19.12.2026'], penname: ['GRAFITI HATI', '1 / 2'], character: ['GRAFITI HATI', '2 / 2'], story: ['GRAFITI HATI', ''], map: ['GRAFITI HATI', ''], artist: ['GRAFITI HATI', ''], station: ['GRAFITI HATI', ''], input: ['GRAFITI HATI', ''], caught: ['GRAFITI HATI', ''], complete: ['GRAFITI HATI', ''], room: ['GRAFITI HATI', ''], ticket: ['GRAFITI HATI', ''] };
+const WALK = ['map', 'artist', 'station', 'input', 'caught', 'complete', 'room', 'ticket'];
 function show(name, push = true) {
   if ((name === 'character' || name === 'story') && !S.penName) name = 'penname';
   if (WALK.includes(name) && !S.penName) name = 'welcome';
   if (['artist', 'station', 'input', 'caught'].includes(name) && !byYear(S.cur)) name = 'map';
-  if (['complete', 'room'].includes(name) && doneCount() < STATIONS.length) name = 'map';
+  if (['complete', 'room', 'ticket'].includes(name) && doneCount() < STATIONS.length) name = 'map';
   if (name === current) return;
   document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== name; });
   const sc = $(`[data-screen="${name}"]`);
@@ -423,7 +426,7 @@ $('#inForm').addEventListener('submit', async e => {
   if (!err && strokes.length) { answer.drawing = dc.toDataURL('image/png'); if (answer.drawing.length > 150000) err = t().errBig; }
   $('#inErr').textContent = err;
   if (err) { $('#inText').focus(); return; }
-  S.done[s.year] = text; persist();
+  S.done[s.year] = text; S.extra[s.year] = { choice: answer.choice, drawing: answer.drawing }; persist();
   show('caught');
   try {
     const r = await saveAnswer(s.year, answer);
@@ -453,6 +456,29 @@ function renderComplete() {
   progressBar($('#dProgress'));
   sprite($('#doneChar'), { ...S.char, view: 'E', anim: 'walk' });   // walking off toward DAG
 }
+// the final piece: drawn once per visit, shown as a picture (long-press also saves it) and shared or downloaded
+let ticket = null;
+async function renderTicket() {
+  const img = $('#ticketImg'), btn = $('#saveTicket');
+  btn.disabled = true; img.hidden = true; $('#ticketState').textContent = t().ticketWait;
+  const run = renderTicket.run = {};   // a language switch while drawing starts a newer one
+  try {
+    const blob = await drawTicket(S);
+    if (renderTicket.run !== run) return;
+    ticket = new File([blob], `tiket-sehala-${S.penName}.png`, { type: 'image/png' });
+    URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob);
+    img.alt = `${t().ticketH1}: ${STATIONS.map(s => S.done[s.year]).join(' / ')}`;
+    img.hidden = false; btn.disabled = false; $('#ticketState').textContent = '';
+  } catch (er) { console.error(er); if (renderTicket.run === run) $('#ticketState').textContent = t().ticketErr; }
+}
+$('#saveTicket').addEventListener('click', async () => {
+  if (navigator.canShare?.({ files: [ticket] })) {
+    try { await navigator.share({ files: [ticket] }); return; }
+    catch (er) { if (er.name === 'AbortError') return; }
+  }
+  Object.assign(document.createElement('a'), { href: $('#ticketImg').src, download: ticket.name }).click();
+});
+$('#ticketBack').addEventListener('click', () => show('room'));
 // 2026 listen station audio
 const au = $('#bunyi');
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -466,7 +492,7 @@ au.addEventListener('timeupdate', () => {
   $('#playTime').textContent = mmss(au.currentTime);
   $('#playBar').style.width = (au.duration ? au.currentTime / au.duration * 100 : 0) + '%';
 });
-const RENDER = { welcome: renderYears, story: renderStory, map: renderMap, artist: renderArtist, station: renderStation, input: () => renderInput(false), caught: renderCaught, complete: renderComplete, room: renderRoom };
+const RENDER = { welcome: renderYears, story: renderStory, map: renderMap, artist: renderArtist, station: renderStation, input: () => renderInput(false), caught: renderCaught, complete: renderComplete, room: renderRoom, ticket: renderTicket };
 document.querySelector('[data-go="input"]').addEventListener('click', () => renderInput(true), true);
 
 applyLang();

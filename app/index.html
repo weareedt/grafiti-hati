@@ -7,7 +7,7 @@
 <title>Grafiti Hati · LiteraTUR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Sans:ital,wght@0,400;0,600;0,700;1,400&family=VT323&family=Sedgwick+Ave+Display&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Sans:ital,wght@0,400;0,600;0,700;1,400&family=VT323&family=Sedgwick+Ave+Display&family=IBM+Plex+Mono&family=Reenie+Beanie&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -253,6 +253,7 @@
           <p class="lead" data-t="doneBody"></p>
           <p class="en-sub" data-en="doneBody"></p>
           <p class="to-dag mono"><span aria-hidden="true">→ </span><span data-t="toDag"></span></p>
+          <button type="button" class="secondary mid" data-go="ticket" data-t="seeTicket"></button>
         </div>
       </div>
     </main>
@@ -269,10 +270,24 @@
           <canvas id="roomChar" class="big-char" width="20" height="25" aria-hidden="true"></canvas>
           <p class="lead" data-t="findSub"></p>
           <p class="mono to-dag" id="findState" role="status"></p>
+          <button type="button" class="secondary mid" data-go="ticket" data-t="seeTicket"></button>
         </div>
       </div>
     </main>
     <button type="button" class="primary" id="findBtn" data-t="find"></button>
+  </section>
+
+  <!-- 9 · The final piece: Tiket Sehala -->
+  <section class="screen" data-screen="ticket" hidden>
+    <main class="main ticket-main">
+      <h1 class="sr" data-t="ticketH1"></h1>
+      <p class="mono" id="ticketState" role="status"></p>
+      <img id="ticketImg" class="ticket-img" alt="" hidden>
+    </main>
+    <div class="ticket-btns">
+      <button type="button" class="secondary" id="ticketBack" data-t="back"></button>
+      <button type="button" class="primary" id="saveTicket" data-t="saveTicket" disabled></button>
+    </div>
   </section>
 
 </div>

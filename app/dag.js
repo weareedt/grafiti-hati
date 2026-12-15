@@ -3,6 +3,7 @@
 //   dag.html?demo        20 made-up people, nothing read from the database
 // Keys: 1 to 5 hold that slot (1 = Grafiti Hati), 0 goes back to the loop, F finds a random person (to test).
 import { watchRoom, mode } from './db.js';
+import { endDot, waitingFor } from './stations.js';
 
 // ---------- the loop ----------
 // Placeholder times and works until Fariz confirms. src: a video made on the DAG template; empty shows a title card.
@@ -13,7 +14,7 @@ const SLOTS = [
   { title: 'ASWARA · Art 1 · Linocut', src: '', seconds: 60 },
   { title: 'ASWARA · Art 2', src: '', seconds: 60 }
 ];
-const MAX = 20, TALK = 12000, WAVE = 10000;   // people on the walls; ms a bubble stays; ms a "find me" lasts
+const MAX = 20, CHAR = 45, READ = 8000, WAVE = 10000;   // people on the walls; ms per typed letter; ms a bubble stays once typed; ms a "find me" lasts at least
 
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -118,17 +119,24 @@ function sprite(char, view, anim, glow) {
 }
 function sync(list) {
   const ids = new Set(list.map(p => p.id));
-  for (const [id, p] of people) if (!ids.has(id)) { p.gone = true; p.tag?.remove(); people.delete(id); }
+  for (const [id, p] of people) if (!ids.has(id)) { p.bubble?.close(); p.tag?.remove(); people.delete(id); }
   for (const d of list) {
     const at = d.waveAt?.toMillis?.() ?? 0;
     const p = people.get(d.id);
-    if (!p) { people.set(d.id, { ...d, at, x: rnd(20, W - 20), y: Math.floor(rnd(GROUND + 8, H - 2)), v: rnd(5, 10) * (Math.random() < .5 ? -1 : 1), talk: 0, wave: 0, said: 0 }); continue; }
+    if (!p) { people.set(d.id, { ...d, at, x: rnd(20, W - 20), y: Math.floor(rnd(GROUND + 8, H - 2)), v: rnd(5, 10) * (Math.random() < .5 ? -1 : 1), bubble: null, wave: 0, wait: false, said: 0 }); continue; }
     Object.assign(p, { penName: d.penName, char: d.char, answers: d.answers });
     if (at > p.at) { p.at = at; wave(p); }
   }
 }
+// "Find me": wave, spotlight, and the bubble opens where the person stands. A bubble already open stays open.
+// During the student works, or when another found person's bubble is in the way, p.wait puts them first in line.
 function wave(p) {
-  p.wave = performance.now() + WAVE;
+  if (!SLOTS[slot].room) { p.wait = true; return; }
+  const now = performance.now();
+  p.wait = false; p.wave = now + WAVE;
+  if (p.bubble) p.bubble.until = Math.max(p.bubble.until, p.wave);
+  else if (hasPiece(p)) { if (free(p)) openBubble(p); else p.wait = true; }
+  if (p.bubble) { p.wave = p.bubble.until; return; }
   if (p.tag) return;
   p.tag = Object.assign(document.createElement('div'), { className: 'tag', textContent: p.penName });
   $('#over').append(p.tag);
@@ -136,33 +144,67 @@ function wave(p) {
 
 // The small final piece, in walking order (title 1900, then 1850, 2026, 2010, 1994), from the Tiket Sehala frame lines (drafts until Fariz approves them).
 function piece(a) {
-  const end = s => (/[.!?…]$/.test(s) ? s : s + '.');
   const out = [];
-  if (a['1850']) out.push(end(`Bawa ${a['1850']}`));
-  if (a['2026']) out.push(end(`Bunyi malam ini: ${a['2026']}`));
-  if (a['2010']) out.push(end(`Aku masih menunggu ${a['2010'].replace(/^(aku )?masih menunggu[\s….]*/i, '')}`));
-  if (a['1994']) out.push(end(a['1994']));
+  if (a['1850']) out.push(endDot(`Bawa ${a['1850']}`));
+  if (a['2026']) out.push(endDot(`Bunyi malam ini: ${a['2026']}`));
+  if (a['2010']) out.push(`Aku masih menunggu ${waitingFor(a['2010'])}`);
+  if (a['1994']) out.push(endDot(a['1994']));
   return out;
 }
-// One bubble per wall at a time, so they never cover each other. Whoever spoke longest ago goes next.
-const finding = w => [...people.values()].some(q => q.wave > performance.now() && q.x > WALLS[w][0] && q.x < WALLS[w][1]);   // a "find me" clears its wall of bubbles
-function talk(w) {
-  const [x0, x1] = WALLS[w], now = performance.now();
-  const p = [...people.values()].filter(q => q.x > x0 + 12 && q.x < x1 - 12 && now > q.talk && now > q.wave && (q.answers['1900'] || piece(q.answers).length)).sort((a, b) => a.said - b.said)[0];
-  if (!p || !SLOTS[slot].room || finding(w)) { setTimeout(talk, 2000, w); return; }
-  p.said = now; p.talk = now + TALK;
+const hasPiece = p => !!p.answers['1900'] || piece(p.answers).length > 0;
+const wallOf = p => Math.max(0, WALLS.findIndex(([, x1]) => p.x < x1));
+const leftOf = (p, w) => Math.max(WALLS[w][0] * 2 + 8, Math.min(p.x * 2 - 150, WALLS[w][1] * 2 - 308));
+const openOn = w => [...people.values()].filter(q => q.bubble?.w === w);
+const found = q => q.wave > performance.now();
+// A found person may push random bubbles off the wall, but never cover another found person's bubble.
+const free = p => { const w = wallOf(p), left = leftOf(p, w); return !openOn(w).some(q => found(q) && Math.abs(q.bubble.left - left) < 312); };
+
+// The person stops where they are and the piece types itself out. The full text holds its space from the start, so the box never jumps.
+function openBubble(p) {
+  const w = wallOf(p), left = leftOf(p, w), t0 = performance.now(), typed = [];
+  openOn(w).filter(q => !found(q)).forEach(q => q.bubble.close());
   const el = Object.assign(document.createElement('div'), { className: 'bubble' });
-  const add = (tag, text, cls = '') => { const n = document.createElement(tag); n.textContent = text; n.className = cls; el.append(n); return n; };
+  const add = (tag, text, cls = '') => {
+    const n = document.createElement(tag), on = document.createElement('span'), off = document.createElement('span');
+    n.className = cls; off.className = 'off'; off.textContent = text; n.append(on, off); el.append(n);
+    typed.push({ n, on, off, c: [...text] });
+  };
   if (p.answers['1900']) add('b', p.answers['1900']);
   piece(p.answers).forEach(l => add('p', l));
   add('p', `oleh ${p.penName}`, 'by');
-  const left = Math.max(x0 * 2 + 8, Math.min(p.x * 2 - 150, x1 * 2 - 308));
   el.style.left = left + 'px'; el.style.bottom = 920 - (p.y - 27) * 2 + 12 + 'px';
-  add('i', '').style.left = Math.max(8, Math.min(p.x * 2 - left - 6, 272)) + 'px';
+  const tail = document.createElement('i'); tail.style.left = Math.max(8, Math.min(p.x * 2 - left - 6, 272)) + 'px'; el.append(tail);
   $('#over').append(el);
   requestAnimationFrame(() => el.classList.add('on'));
-  const done = () => { clearInterval(watch); p.talk = 0; el.classList.remove('on'); setTimeout(() => el.remove(), 500); setTimeout(talk, rnd(1200, 3000), w); };
-  const watch = setInterval(() => { if (p.gone || performance.now() > p.talk || finding(w)) done(); }, 200);
+  const tick = () => {
+    const now = performance.now();
+    let n = Math.floor((now - t0) / CHAR);
+    for (const l of typed) {
+      const k = Math.max(0, Math.min(n, l.c.length));
+      l.n.classList.toggle('now', n >= 0 && n < l.c.length);
+      if (l.k !== k) { l.k = k; l.on.textContent = l.c.slice(0, k).join(''); l.off.textContent = l.c.slice(k).join(''); }
+      n -= l.c.length;
+    }
+    el.classList.toggle('found', p.wave > now);
+    if (now > p.bubble.until) p.bubble.close();
+  };
+  const timer = setInterval(tick, CHAR);
+  p.said = t0;
+  p.bubble = {
+    w, left, until: t0 + typed.reduce((n, l) => n + l.c.length, 0) * CHAR + READ,
+    close() { clearInterval(timer); p.bubble = null; el.classList.remove('on'); setTimeout(() => el.remove(), 500); }
+  };
+}
+// Each wall opens one random bubble at a time. Found people still waiting go first, then whoever spoke longest ago.
+function talk(w) {
+  setTimeout(talk, rnd(1000, 2500), w);
+  if (!SLOTS[slot].room) return;
+  const here = [...people.values()].filter(q => wallOf(q) === w && !q.bubble);
+  const next = here.find(q => q.wait && (!hasPiece(q) || free(q)));
+  if (next) { wave(next); return; }
+  if (openOn(w).length || here.some(q => q.wait || found(q))) return;
+  const [p] = here.filter(hasPiece).sort((a, b) => a.said - b.said);
+  if (p) openBubble(p);
 }
 WALLS.forEach((_, w) => setTimeout(talk, 1500 + w * 2500, w));
 
@@ -175,20 +217,20 @@ function frame(now) {
   ctx.drawImage(bg, 0, 0);
   for (const [x, y, d] of stars) if ((now / 900 + d) % 6 > 1) { ctx.fillStyle = 'rgba(232,238,249,.55)'; ctx.fillRect(x, y, 1, 1); }
   drawBus(now);
-  const all = [...people.values()].sort((a, b) => a.y - b.y), found = all.filter(p => p.wave > now);
+  const all = [...people.values()].sort((a, b) => a.y - b.y), lit = all.filter(p => p.wave > now);
   const draw = p => {
-    const still = p.talk > now, hi = p.wave > now;
+    const still = !!p.bubble, hi = p.wave > now;
     if (!still && !hi) { p.x += p.v * dt; if (p.x < 12 || p.x > W - 12) { p.x = Math.max(12, Math.min(W - 12, p.x)); p.v *= -1; } }
     const s = sprite(p.char, hi || still ? 'S' : p.v > 0 ? 'E' : 'W', hi ? 'wave' : still ? 'idle' : 'walk', hi);
     ctx.drawImage(s.frames[Math.floor(now / 1000 * s.fps) % s.frames.length], Math.round(p.x) - 12, p.y - 27);
   };
   all.filter(p => p.wave <= now).forEach(draw);
-  if (found.length) {
+  if (lit.length) {
     ctx.fillStyle = 'rgba(7,14,36,.6)'; ctx.fillRect(0, 0, W, H);
-    for (const p of found) for (let y = 0; y < p.y; y++) { const w = 8 + Math.floor(y / 6); ctx.fillStyle = 'rgba(255,225,74,.28)'; ctx.fillRect(Math.round(p.x) - w, y, w * 2, 1); }
-    found.forEach(draw);
+    for (const p of lit) for (let y = 0; y < p.y; y++) { const w = 8 + Math.floor(y / 6); ctx.fillStyle = 'rgba(255,225,74,.28)'; ctx.fillRect(Math.round(p.x) - w, y, w * 2, 1); }
+    lit.forEach(draw);
   }
-  for (const p of all) if (p.tag) { if (p.wave > now) { p.tag.style.left = Math.max(90, Math.min(p.x * 2, 1989)) + 'px'; p.tag.style.top = (p.y - 27) * 2 - 42 + 'px'; } else { p.tag.remove(); p.tag = null; } }
+  for (const p of all) if (p.tag) { if (p.wave > now && !p.bubble) { p.tag.style.left = Math.max(90, Math.min(p.x * 2, 1989)) + 'px'; p.tag.style.top = (p.y - 27) * 2 - 42 + 'px'; } else { p.tag.remove(); p.tag = null; } }
 }
 requestAnimationFrame(frame);
 play(0);

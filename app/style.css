@@ -189,3 +189,14 @@ input[aria-invalid=true] { border-color: #A3241B; }
 .ar-stage img { height: 198px; width: auto; }
 .ar-bio { margin: 0; font-size: 15px; line-height: 1.5; }
 #roomName { overflow-wrap: anywhere; }
+
+/* 9 · Tiket Sehala */
+.secondary.mid { align-self: center; min-height: 44px; }
+.ticket-main { align-items: center; justify-content: center; padding: 12px 12px 14px; gap: 0; }
+.ticket-main p { margin: 0; }
+.ticket-main p:empty { display: none; }
+.ticket-img { min-height: 0; max-width: 100%; max-height: 100%; border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+.ticket-btns { display: flex; gap: 10px; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
+.ticket-btns .secondary { align-self: stretch; }
+.ticket-btns .primary { flex: 1; margin: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
