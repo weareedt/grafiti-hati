@@ -2,8 +2,10 @@
 //   dag.html             newest 20 people        dag.html?sesi=sab-1   only that session's people
 //   dag.html?demo        20 made-up people, nothing read from the database
 // Keys: 1 to 5 hold that slot (1 = Grafiti Hati), 0 goes back to the loop, F finds a random person (to test).
+// Double-click a ticket to take that person off this wall; U brings the last one back.
 import { watchRoom, mode } from './db.js';
-import { endDot, waitingFor } from './stations.js';
+import { STATIONS, endDot, waitingFor } from './stations.js';
+import { STAIN, serial, strokes } from './ticket.js';
 import { Z, W, H, WALLS, P, S, R, C, sx, sy, buildCity, buildTraffic } from './city.js';
 
 // ---------- the loop ----------
@@ -41,6 +43,7 @@ function play(i, hold = false) {
 addEventListener('keydown', e => {
   if (e.key === '0') play(slot);
   else if (SLOTS[e.key - 1]) play(e.key - 1, true);
+  else if (e.key === 'u') { off.pop(); localStorage.setItem('gh.off', JSON.stringify(off)); sync(feed); }
   else if (e.key === 'f' && people.size) wave([...people.values()][Math.floor(rnd(0, people.size))]);
 });
 
@@ -96,10 +99,10 @@ function drive(v, dt) {
     const k = v.dir > 0 ? e / P : -(e + C) / P, road = v.n * P;
     if (v.idle > 6) v.pushTo = e;   // stuck too long: go through this junction anyway, so a jam always clears
     const push = v.pushTo === e, crossing = !push && [...vehicles].some(o => o.axis !== v.axis && o.n === k && o.u + o.kind.len / 2 > road && o.u - o.kind.len / 2 < road + C);
-    const walker = [...people.values()].some(p => { if (p.held) return false; const [a, b] = v.axis === 'x' ? [p.x, p.y] : [p.y, p.x]; return a > k * P - 2 && a < k * P + C + 2 && b > road + S - 2 && b < road + S + R + 2; });
+    const walker = [...people.values()].some(p => { if (p.held || p.gone) return false; const [a, b] = v.axis === 'x' ? [p.x, p.y] : [p.y, p.x]; return a > k * P - 2 && a < k * P + C + 2 && b > road + S - 2 && b < road + S + R + 2; });
     if (crossing || walker || (!push && slow && room < e + C + v.kind.len + 4)) limit = Math.min(limit, e - half - 1);
   }
-  const left = Math.max(0, limit - q), top = Math.min(v.call ? 85 : v.max, left * 2.2 + (left > .5 ? 5 : 0));
+  const left = Math.max(0, limit - q), top = Math.min(v.call && !v.easy ? 85 : v.max, left * 2.2 + (left > .5 ? 5 : 0));
   v.speed = Math.min(top, v.speed + 50 * dt);
   v.u += Math.min(left, v.speed * dt) * v.dir;
   v.idle = v.speed < 1 && !v.call ? v.idle + dt : 0;
@@ -158,14 +161,20 @@ function sprite(char, view, anim, glow) {
   }
   return sprites.get(key);
 }
-function sync(list) {
+// People taken off this wall by hand. Kept on this computer only; `hidden` in the database hides someone everywhere.
+const off = JSON.parse(localStorage.getItem('gh.off') || '[]');
+let feed = [];
+function hide(p) { off.push(p.id); localStorage.setItem('gh.off', JSON.stringify(off)); sync(feed); }
+function sync(all) {
+  feed = all;
+  const list = all.filter(p => !off.includes(p.id));
   const ids = new Set(list.map(p => p.id));
-  for (const [id, p] of people) if (!ids.has(id)) { drop(p); p.tag?.remove(); people.delete(id); }
+  for (const [id, p] of people) if (!ids.has(id)) { const bus = p.ride?.bus || p.board?.bus || p.off; drop(p); p.tag?.remove(); people.delete(id); if (bus) release(bus); }
   for (const d of list) {
     const waved = d.waveAt?.toMillis?.() ?? 0;
     const p = people.get(d.id);
     if (!p) { people.set(d.id, { ...d, waved, ...place(), v: rnd(12, 20), ride: null, wave: 0, wait: false, said: -1e6 }); continue; }
-    Object.assign(p, { penName: d.penName, char: d.char, answers: d.answers });
+    Object.assign(p, { penName: d.penName, char: d.char, answers: d.answers, extra: d.extra });
     if (waved > p.waved) { p.waved = waved; wave(p); }
   }
 }
@@ -173,6 +182,8 @@ function sync(list) {
 // p.wait = still needs a bus: during the student works, in the middle of a road, or when another found person's ticket is in the way.
 function wave(p) {
   if (!SLOTS[slot].room) { p.wait = true; return; }
+  if (p.board) { p.wait = true; return; }   // stepping onto the bus: found as soon as they are aboard
+  if (p.gone) back(p, place());
   const now = performance.now();
   p.wave = now + WAVE; p.wait = false;
   if (p.ride?.open) p.ride.until = p.wave = Math.max(p.ride.until, p.wave);
@@ -183,13 +194,13 @@ const hasPiece = p => Object.values(p.answers || {}).some(Boolean);
 const found = q => q.wait || q.wave > performance.now();
 
 // ---------- tickets: a bus pulls up, the ticket unfolds and writes itself ----------
-const TW = 340 / Z, TH = 156 / Z, SIZE = .75, NEAR = 8, MUSEUM = { x: 555, y: 30, w: 196, h: 116 };   // ticket in art pixels, and how big it is drawn
+const TW = 356 / Z, TH = 178 / Z, SIZE = .8, NEAR = 8, MUSEUM = { x: 555, y: 30, w: 196, h: 116 };   // ticket in art pixels, and how big it is drawn
 const meet = (a, b, m = 0) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + m) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + m);
 const box = (x, y) => ({ x: x - 12, y: y - 30, w: 24, h: 33 });
 // A free place right beside the owner. rush: a found person has waited too long, so take the nearest place, even one that covers them a little.
 function spotFor(p, z, bus, any, rush) {
   const me = box(sx(p.x, p.y), sy(p.x, p.y)), ride = { x: sx(...bus) - 30, y: sy(...bus) - 24, w: 60, h: 42 };
-  const others = [...people.values()].filter(q => q !== p && q.ride), keep = others.filter(q => !any || found(q)), taken = keep.map(q => q.ride.spot), crowd = [...people.values()].filter(q => q !== p && !q.ride).map(q => box(sx(q.x, q.y), sy(q.x, q.y))), faces = keep.map(q => box(sx(q.x, q.y), sy(q.x, q.y)));
+  const others = [...people.values()].filter(q => q !== p && q.ride), keep = others.filter(q => !any || found(q)), taken = keep.map(q => q.ride.spot), crowd = [...people.values()].filter(q => q !== p && !q.ride && !q.gone).map(q => box(sx(q.x, q.y), sy(q.x, q.y))), faces = keep.map(q => box(sx(q.x, q.y), sy(q.x, q.y)));
   const w = TW * SIZE, h = TH * SIZE;
   let worst = null, best = null;
   for (let x = z.x0 + 3; x + w <= z.x1 - 3; x += 6) for (let y = z.y0 + 3; y + h <= z.y1 - 3; y += 5) {
@@ -217,7 +228,7 @@ function call(p, rush) {
   const now = performance.now(), mine = [...vehicles].filter(o => sameLane(v, o));
   let bus = mine.find(o => o.call && Math.abs(o.stop - v.stop) < 60);   // neighbours share a bus
   if (!bus) bus = mine.filter(o => !o.call && traffic.buses.includes(o.kind) && (v.stop - o.u) * dir > 20 && (v.stop - o.u) * dir < 260).sort((x, y) => Math.abs(x.u - v.stop) - Math.abs(y.u - v.stop))[0];
-  if (bus) { if (!bus.call) { bus.call = true; bus.stop = v.stop; } }
+  if (bus) { if (!bus.call) { bus.call = true; bus.easy = false; bus.stop = v.stop; } }
   else {
     v.from ??= v.stop - 400; v.to ??= v.stop + 400;
     v.u = v.stop - dir * 60;
@@ -235,40 +246,92 @@ function turn(p) {
   if (now - moved < (found(p) ? 800 : 1500)) return false;
   moved = now; return true;
 }
+// A bus drives on once nobody is waiting for it, boarding it or getting off it.
+function release(bus) {
+  if (![...people.values()].some(q => q.ride?.bus === bus || q.board?.bus === bus || q.off === bus)) { bus.call = bus.easy = false; bus.stop = null; }
+}
+// The ticket folds up, then its owner gets on the bus.
 function drop(p) {
   const r = p.ride; if (!r) return;
   p.ride = null; clearInterval(r.timer);
-  const leave = () => { if (![...people.values()].some(q => q.ride?.bus === r.bus)) { r.bus.call = false; r.bus.stop = null; } };
-  if (!r.el) return leave();
-  r.el.classList.remove('in'); setTimeout(() => { r.el.remove(); leave(); }, 900);   // folds up and goes back to the bus, then the bus leaves
+  if (!r.el) return release(r.bus);
+  r.el.classList.remove('in'); setTimeout(() => r.el.remove(), 900);
+  if (vehicles.has(r.bus) && Math.abs(r.bus.u - r.bus.stop) < 2) p.board = { bus: r.bus, from: performance.now() + 900 }; else release(r.bus);
 }
+function board(p, dt, now) {
+  const { bus, from } = p.board, [x, y] = at(bus), side = bus.axis === 'x' ? [0, Math.sign(p.y - y) * 9] : [Math.sign(p.x - x) * 9, 0];
+  if (now < from) return;
+  const dx = x + side[0] - p.x, dy = y + side[1] - p.y, d = Math.hypot(dx, dy), n = Math.min(d, 26 * dt);
+  if (d > 1) { p.x += dx / d * n; p.y += dy / d * n; p.go = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]; return; }
+  p.board = null; p.gone = now; p.last = bus; release(bus);
+  if (p.wait) wave(p);
+}
+function back(p, where) { const bus = p.off; Object.assign(p, where); p.gone = p.off = p.last = null; if (bus) release(bus); }
+// Riders get off at a later stop: from their own bus, or from another one when theirs has left the walls.
+function ashore(p, now) {
+  if (p.off) {
+    const v = p.off;
+    if (vehicles.has(v) && Math.abs(v.u - v.stop) < 1.5) return back(p, kerb(v, v.stop) || place());
+    if (!vehicles.has(v)) p.off = null;
+  }
+  if (now - p.gone > 25000) return back(p, place());
+  if (p.off || now - p.gone < 3000) return;
+  const free = [...vehicles].filter(v => !v.call && traffic.buses.includes(v.kind)), own = free.includes(p.last);
+  for (const v of own ? [p.last] : vehicles.has(p.last) ? [] : free) for (let d = own ? 130 : 40; d < 400; d += 8) {
+    const u = v.u + v.dir * d, k = ((u % P) + P) % P;
+    if (k < C + 28 || k > P - 28 || !kerb(v, u)) continue;
+    v.call = v.easy = true; v.stop = u; p.off = v; return;
+  }
+  if (own) p.last = null;   // no more stops on this road
+}
+// The pavement beside a bus at u, or null when people cannot see or use it.
+function kerb(v, u) {
+  const n = v.n * 2 + ((v.axis === 'x') === (v.dir > 0) ? 0 : 1), m = Math.floor(u / P) * 2 + 1, s = Math.random() < .5 ? 1 : -1, to = s > 0 ? m + 1 : m, x = v.axis === 'x';
+  const [a, b] = x ? [u, line(n)] : [line(n), u];
+  if (!(x ? walkable(m, n, [1, 0]) : walkable(n, m, [0, 1])) || !zoneAt(sx(a, b), sy(a, b)) || hidden(a, b)) return null;
+  return { x: a, y: b, ox: 0, oy: 0, go: x ? [s, 0] : [0, s], a: x ? to : n, b: x ? n : to };
+}
+// Tiket Sehala on its side, with every part of the phone ticket: punched holes, flavour stain, serial number and their own drawing as the stamp.
 function unfold(p) {
-  const r = p.ride, { spot, bus } = r, el = document.createElement('div'), typed = [], a = p.answers, [bx, by] = at(bus);
+  const r = p.ride, { spot } = r, el = document.createElement('div'), typed = [], a = p.answers, extra = p.extra || {};
   r.open = true; el.className = 'ticket';
   Object.assign(el.style, { left: spot.x * Z / SIZE + 'px', top: spot.y * Z / SIZE + 'px', zoom: SIZE });
-  el.style.setProperty('--dx', (sx(bx, by) - spot.x) * Z / SIZE + 'px'); el.style.setProperty('--dy', (sy(bx, by) - 14 - spot.y) * Z / SIZE + 'px');
+  // it comes out of their hand and goes back there
+  el.style.setProperty('--dx', (sx(p.x, p.y) - spot.x) * Z / SIZE + 'px'); el.style.setProperty('--dy', (sy(p.x, p.y) - 14 - spot.y) * Z / SIZE + 'px');
   const make = (tag, cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
   const stub = make('section', 'stub'), one = make('section', 'fold one'), two = make('section', 'fold two');
-  const face = Object.assign(document.createElement('canvas'), { width: 24, height: 29 });
-  face.getContext('2d').drawImage(sprite(p.char, 'S', 'none', false).frames[0], 0, 0);
-  stub.append(make('b', '', 'SEHALA'), face, make('small', '', '1900 1850 2026 2010 1994'));
+  stub.append(...STATIONS.map(s => make('span', '', s.year)));
   const write = (to, label, text, cls = '') => {
     if (!text) return;
-    const l = make('p', cls), on = make('span', 'on'), off = make('span', 'off', text);
+    const l = make('p', cls), on = make('span', 'on'), rest = make('span', 'off', text);
     if (label) l.append(make('small', '', label));
-    l.append(on, off); to.append(l); typed.push({ n: l, on, off, c: [...text] });
+    l.append(on, rest); to.append(l); typed.push({ n: l, on, off: rest, c: [...text] });
   };
-  write(one, 'KE · ', a['1900'], 'to');
+  const street = (a['1900'] || '').replace(/^\S+/, w => w[0] + w.slice(1).toLowerCase());
+  one.append(make('h2', '', 'SYARIKAT BAS GRAFITI HATI BHD.'));
+  write(one, 'KE · ', street, 'to');
   write(one, 'Bawa ', a['1850'] && endDot(a['1850']));
   write(one, 'Bunyi malam ini: ', a['2026'] && endDot(a['2026']));
-  write(two, 'Aku masih menunggu ', a['2010'] && waitingFor(a['2010']));
-  write(two, '', a['1994'] && endDot(a['1994']));
-  write(two, 'PEMEGANG TIKET ', p.penName, 'by');
+  write(one, 'Aku masih menunggu ', a['2010'] && waitingFor(a['2010']));
+  write(one, '', a['1994'] && endDot(a['1994']));
+  const tones = STAIN[extra['2010']?.choice] || [];
+  one.style.backgroundImage = tones.map((c, i) => `radial-gradient(circle ${tones.length > 1 ? 32 : 46}px at ${tones.length > 1 ? 112 + i * 34 : 150}px ${116 + [0, 10, -4][i]}px, ${c}8C, ${c}30 75%, ${c}00)`).join();
+  const stamp = make('div', 'stamp'), pic = extra['1850']?.drawing;
+  stamp.append(make('em', '', a['1850'] || ''), make('small', '', 'BUKIT NANAS 1850'));
+  if (typeof pic === 'string' && pic.startsWith('data:image/png;')) strokes(pic).then(s => {
+    if (!s) return;
+    const z = Math.min(62 / s.w, 44 / s.h), k = Object.assign(document.createElement('canvas'), { width: Math.ceil(s.w * z * 2), height: Math.ceil(s.h * z * 2) });
+    k.getContext('2d').drawImage(s.k, s.x, s.y, s.w, s.h, 0, 0, k.width, k.height);
+    k.style.width = k.width / 2 + 'px'; stamp.firstChild.replaceWith(k);
+  }).catch(er => console.warn('No stamp picture', er));
+  two.append(make('b', '', serial(p.penName, street)), make('h2', '', 'SEHALA'), stamp, make('small', 'holder', 'PEMEGANG TIKET'));
+  write(two, '', p.penName, 'by');
   el.append(stub, one, two); $('#over').append(el);
-  for (const f of [one, two]) for (let px = 25; px > 11 && (f.scrollHeight > f.clientHeight || f.scrollWidth > f.clientWidth); px--) f.style.fontSize = px + 'px';   // long answers shrink to fit
+  el.ondblclick = () => hide(p);
+  for (const [box, f, from] of [[one, one, 24], [two.lastChild, two.lastChild, 25]]) for (let px = from; px > 6 && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth); px--) f.style.fontSize = px + 'px';   // long answers shrink to fit
   el.offsetWidth; el.classList.add('in');   // reading the size first makes the browser play the move
-  const t0 = performance.now() + 1350, length = typed.reduce((n, l) => n + l.c.length, 0) * CHAR;
-  r.el = el; r.landed = t0 - 650; r.until = t0 + length + READ + rnd(0, 4000);
+  const t0 = performance.now() + 1350, end = t0 + typed.reduce((n, l) => n + l.c.length, 0) * CHAR + 250;
+  r.el = el; r.landed = t0 - 650; r.until = end + READ + rnd(0, 4000);
   if (found(p)) p.wave = r.until;
   r.timer = setInterval(() => {
     const now = performance.now(); let n = Math.floor((now - t0) / CHAR);
@@ -278,6 +341,7 @@ function unfold(p) {
       if (l.k !== k) { l.k = k; l.on.textContent = l.c.slice(0, k).join(''); l.off.textContent = l.c.slice(k).join(''); }
       n -= l.c.length;
     }
+    if (now > end) stamp.classList.add('down');   // the stamp comes last
     el.classList.toggle('found', p.wave > now);
     if (now > r.until && turn(p)) drop(p);
   }, CHAR);
@@ -285,7 +349,7 @@ function unfold(p) {
 // Every second: found people first, then one more random person wherever a surface has room, whoever spoke longest ago.
 setInterval(() => {
   if (!SLOTS[slot].room) return;
-  const now = performance.now(), all = [...people.values()];
+  const now = performance.now(), all = [...people.values()].filter(p => !p.gone && !p.board);
   for (const p of all) if (p.wait) { if (!hasPiece(p)) { p.wait = false; wave(p); continue; } p.waitFrom ||= now; p.wave = now + WAVE; if (!p.ride) call(p, now - p.waitFrom > LATE); }
   for (const z of ZONES) {
     const here = all.filter(p => zoneAt(sx(p.x, p.y), sy(p.x, p.y)) === z);
@@ -302,16 +366,18 @@ function frame(now) {
   if (!SLOTS[slot].room) return;
   if (vehicles.size < 14 && Math.random() < .1) addTraffic();
   for (const v of vehicles) drive(v, dt);
-  const all = [...people.values()];
+  for (const p of people.values()) if (p.board) board(p, dt, now); else if (p.gone) ashore(p, now);
+  const all = [...people.values()].filter(p => !p.gone);
   for (const p of all) {
+    if (p.board) continue;
     if (!p.ride) walk(p, dt);
     else if (!p.ride.open && (Math.abs(p.ride.bus.u - p.ride.bus.stop) < 1.5 || now - p.ride.from > LATE) && !all.some(q => q !== p && q.ride?.open && meet(p.ride.spot, q.ride.spot)) && turn(p)) unfold(p);
     if (p.ride && !p.ride.open && found(p)) p.wave = Math.max(p.wave, now + 2000);
   }
   const put = (img, x, y, ax, ay) => ctx.drawImage(img, Math.round(sx(x, y) - ax), Math.round(sy(x, y) - ay));
   const person = p => {
-    const hi = p.wave > now, [i, j] = p.go, view = hi || p.ride ? 'S' : i > 0 ? 'SE' : i < 0 ? 'NW' : j > 0 ? 'SW' : 'NE';
-    const s = sprite(p.char, view, p.ride || (hi && !p.wait) ? (hi || (now - p.ride.from) % 5000 < 3000 ? 'wave' : 'idle') : p.held ? 'idle' : 'walk', hi);
+    const hi = p.wave > now, [i, j] = p.go, still = p.ride || (p.board && now < p.board.from), view = hi || still ? 'S' : i > 0 ? 'SE' : i < 0 ? 'NW' : j > 0 ? 'SW' : 'NE';
+    const s = sprite(p.char, view, still || (hi && !p.wait) ? (hi || (p.ride && (now - p.ride.from) % 5000 < 3000) ? 'wave' : 'idle') : p.held ? 'idle' : 'walk', hi);
     put(s.frames[Math.floor(now / 1000 * s.fps) % s.frames.length], p.x, p.y, 12, 27);
   };
   const vehicle = v => { const a = v.kind.views[v.axis + v.dir]; put(a.img, ...at(v), a.ax, a.ay); };
@@ -355,6 +421,11 @@ if (params.has('demo') || mode() === 'local') {
     '1994': ['Kalau sesat, telefon Mak', 'Jangan pulang sebelum namamu dipanggil', 'Gitar ini saja yang tahu jalan', 'Esok kita cuba lagi'], '2010': ['bas yang lalu depan rumah lama', 'kawan yang janji datang', 'loceng terakhir', 'hujan berhenti'], '2026': ['Brek bas', 'Hon teksi', 'Azan dari jauh', 'Kipas siling']
   };
   const look = { hairStyle: ['short', 'fringe', 'long', 'bun', 'curly', 'hijab', 'hijab2', 'cap', 'songkok', 'bucket'], topType: ['tee', 'long', 'kemeja', 'jacket', 'hoodie', 'kurung', 'baju'], bottomType: ['pants', 'shorts', 'skirt', 'kain'], shoes: ['sneakers', 'sandals', 'dark'], acc: ['none', 'glasses', 'earphones', 'tote', 'sling'], hair: ['#2a1a14', '#5a3220', '#8a5a2a', '#3a2a6e'], hijab: ['#8a6e5a', '#d9a5a0', '#9aa88a', '#efe6d6'], hat: ['#1D4FB8', '#FFE14A', '#c9b48a'], skin: ['#f3cfa8', '#e0a878', '#c98a5a', '#8a5a3a'], top: ['#FBFAF6', '#FF2E6E', '#FFE14A', '#2c8a4b', '#1D4FB8', '#f3a6c0'], bottom: ['#3b5bb5', '#16161D', '#c9b48a', '#8a1c2b'] };
+  // made-up stamps: key, pineapple, umbrella, lamp
+  const sketches = ['M90 110a35 35 0 1 1 0 1M125 110L240 110M215 110L215 145M240 110L240 140', 'M110 100Q95 190 150 195Q205 190 190 100Q150 80 110 100M120 120L180 175M180 120L120 175M150 90L150 30M150 85Q120 60 105 30M150 85Q180 60 195 30', 'M60 120Q150 10 240 120ZM150 120L150 190Q150 210 130 205M105 120Q150 60 195 120', 'M100 110L130 40L170 40L200 110ZM150 110L150 180M110 185L190 185'].map(d => {
+    const k = Object.assign(document.createElement('canvas'), { width: 300, height: 220 }), c = k.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, 300, 220); c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.stroke(new Path2D(d)); return k.toDataURL();
+  });
   const some = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, pick(v)]));
-  sync(names.map(n => ({ id: n, penName: n, char: some(look), answers: some(A) })));
+  sync(names.map(n => ({ id: n, penName: n, char: some(look), answers: some(A), extra: { '1850': { drawing: pick([...sketches, undefined]) }, '2010': { choice: pick(Object.keys(STAIN)) } } })));
 } else watchRoom(params.get('sesi'), MAX, sync).catch(er => console.error('Could not open the room feed', er));

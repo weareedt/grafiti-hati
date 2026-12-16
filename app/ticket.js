@@ -6,7 +6,7 @@ const PRINT = {
   BM: { co: 'SYARIKAT BAS', from: 'DARI · PUDURAYA', to: 'KE ·', type: 'JENIS · SEHALA    TAMBANG · 5 ILHAM', bring: 'Bawa', sound: 'Bunyi malam ini:', wait: 'Aku masih menunggu', holder: 'PEMEGANG TIKET', keep: 'Simpan tiket ini untuk pemeriksaan.' },
   EN: { co: 'BUS COMPANY', from: 'FROM · PUDURAYA', to: 'TO ·', type: 'TYPE · ONE-WAY    FARE · 5 IDEAS', bring: 'Bring', sound: 'Tonight’s sound:', wait: 'I am still waiting for', holder: 'TICKET HOLDER', keep: 'Keep this ticket for inspection.' }
 };
-const STAIN = { neapolitan: ['#F2A1B3', '#FFFAEC', '#6B4A2E'], keladi: ['#9B7BB8'], kacangmerah: ['#8A2E3B'], jagung: ['#F4D35E'], durian: ['#D8C778'] };
+export const STAIN = { neapolitan: ['#F2A1B3', '#FFFAEC', '#6B4A2E'], keladi: ['#9B7BB8'], kacangmerah: ['#8A2E3B'], jagung: ['#F4D35E'], durian: ['#D8C778'] };
 const INK = '#5A1E2A', PEN = '#1D3FA0', STAMP = '#1D4FB8';
 const W = 1080, H = 1920, BAR = 84;
 const mono = (px, w = 400) => `${w} ${px}px "IBM Plex Mono", monospace`, hand = px => `${px}px "Reenie Beanie", cursive`, sans = px => `${px}px Silkscreen, monospace`, crt = px => `${px}px VT323, monospace`;
@@ -30,7 +30,7 @@ function written(c, text, max, lines, px) {
   for (; ; px -= 1) { c.font = hand(px); const l = wrap(c, text, max); if (l.length <= lines || px <= 12) return { l, px, h: l.length * px * .95 }; }
 }
 // The sketch was saved as black on white: keep only its strokes, in stamp blue, cropped to what was drawn.
-async function strokes(url) {
+export async function strokes(url) {
   const img = await load(url), k = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }), c = k.getContext('2d');
   c.drawImage(img, 0, 0);
   const d = c.getImageData(0, 0, k.width, k.height), box = [k.width, k.height, 0, 0];
@@ -42,6 +42,9 @@ async function strokes(url) {
   c.putImageData(d, 0, 0);
   return box[2] > box[0] ? { k, x: box[0], y: box[1], w: box[2] - box[0], h: box[3] - box[1] } : null;
 }
+
+// The red serial number: the same person gets the same number on the phone and on the DAG wall.
+export const serial = (penName, street) => 'Nº 0' + String([...penName + street].reduce((n, ch) => (n * 31 + ch.codePointAt(0)) % 100000, 7)).padStart(5, '0');
 
 // a: { penName, char, lang, done: {year: text}, extra: {year: {choice, drawing}} }. Resolves to a PNG blob.
 export async function drawTicket(a) {
@@ -87,8 +90,7 @@ export async function drawTicket(a) {
   const say = (t, x, y, font, fill, right) => { c.font = font; c.fillStyle = fill; c.textAlign = right ? 'right' : 'left'; c.fillText(t, x, y); };
   const rule = (y, dash) => { c.strokeStyle = INK; c.lineWidth = dash ? 1 : 2; c.setLineDash(dash ? [3, 3] : []); c.beginPath(); c.moveTo(0, y); c.lineTo(300, y); c.stroke(); c.setLineDash([]); };
   say(P.co, 16, 28, sans(11), INK); say('GRAFITI HATI BHD.', 16, 42, sans(11), INK);
-  const no = [...a.penName + street].reduce((n, ch) => (n * 31 + ch.codePointAt(0)) % 100000, 7);
-  say('Nº 0' + String(no).padStart(5, '0'), 285, 34, crt(22), '#B3261E', true);
+  say(serial(a.penName, street), 285, 34, crt(22), '#B3261E', true);
   rule(TOP);
   say(P.from, 16, 76, mono(10.5), INK);
   say(P.to, 16, 102, mono(12), INK); say(to.l.join(' '), 52, 103, hand(to.px), PEN);

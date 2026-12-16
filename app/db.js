@@ -99,15 +99,15 @@ export async function watchRoom(session, max, onChange) {
   const { db, fs } = await open();
   const col = fs.collection(db, 'participants'), people = new Map();
   const q = session ? fs.query(col, fs.where('session', '==', session)) : fs.query(col, fs.orderBy('createdAt', 'desc'), fs.limit(max));
-  const emit = () => onChange([...people.values()].map(p => ({ id: p.id, ...p.data, answers: p.answers })));
+  const emit = () => onChange([...people.values()].map(p => ({ id: p.id, ...p.data, answers: p.answers, extra: p.extra })));
   fs.onSnapshot(q, snap => {
     const keep = snap.docs.map(d => ({ id: d.id, data: d.data() })).filter(d => !d.data.hidden)
       .sort((a, b) => (b.data.createdAt?.toMillis() ?? Infinity) - (a.data.createdAt?.toMillis() ?? Infinity)).slice(0, max);
     for (const [id, p] of people) if (!keep.some(k => k.id === id)) { p.stop(); people.delete(id); }
     for (const { id, data } of keep) {
       if (people.has(id)) { people.get(id).data = data; continue; }
-      const p = { id, data, answers: {} };
-      p.stop = fs.onSnapshot(fs.collection(db, 'participants', id, 'answers'), s => { p.answers = Object.fromEntries(s.docs.map(d => [d.id, d.id === '1900' ? `${d.data().choice} ${d.data().text}` : d.data().text])); emit(); });
+      const p = { id, data, answers: {}, extra: {} };
+      p.stop = fs.onSnapshot(fs.collection(db, 'participants', id, 'answers'), s => { p.answers = Object.fromEntries(s.docs.map(d => [d.id, d.id === '1900' ? `${d.data().choice} ${d.data().text}` : d.data().text])); p.extra = Object.fromEntries(s.docs.map(d => [d.id, { choice: d.data().choice, drawing: d.data().drawing }])); emit(); });
       people.set(id, p);
     }
     emit();

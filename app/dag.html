@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grafiti Hati · DAG</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Mono&family=Reenie+Beanie&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&family=IBM+Plex+Mono&family=Reenie+Beanie&display=swap">
 <style>
 /* Stage = the DAG mapping template: LEFT 498, CENTER 963, RIGHT 618, all 302 high; FLOOR 963 x 618 under the centre. */
 * { box-sizing: border-box; }
@@ -15,21 +15,31 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 #floor::after { content: ""; position: absolute; inset: 0; background: rgba(7, 14, 36, .72); }
 /* The bus ticket: a stub and two folds that open together like a concertina. --o is how far each fold is turned away; the second fold is always moved to the edge of the first, so they never come apart. */
 @property --o { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
-.ticket { position: absolute; display: flex; width: 340px; height: 156px; color: #5A1E2A; filter: drop-shadow(4px 4px 0 rgba(22, 22, 29, .7)); z-index: 1; --o: 89deg; transform: translate(var(--dx), var(--dy)) scale(.08); transition: --o .5s cubic-bezier(.5, 0, .6, 1), transform .5s .38s cubic-bezier(.5, 0, .8, .6); }
+.ticket { position: absolute; display: flex; width: 356px; height: 178px; color: #5A1E2A; filter: drop-shadow(4px 4px 0 rgba(22, 22, 29, .7)); z-index: 1; --o: 89deg; transform: translate(var(--dx), var(--dy)) scale(.08); transition: --o .5s cubic-bezier(.5, 0, .6, 1), transform .5s .38s cubic-bezier(.5, 0, .8, .6); }
 .ticket.in { --o: 0deg; transform: none; transition: transform .7s cubic-bezier(.2, .7, .3, 1), --o .95s .4s cubic-bezier(.45, 0, .15, 1); }
 .ticket.found { filter: drop-shadow(0 0 0 #FFE14A) drop-shadow(3px 0 0 #FFE14A) drop-shadow(-3px 0 0 #FFE14A) drop-shadow(0 3px 0 #FFE14A) drop-shadow(0 -3px 0 #FFE14A); }
-.ticket section { height: 156px; background: #F1D3C2; overflow: hidden; }
-.stub { flex: 0 0 64px; padding: 8px 4px; text-align: center; border-right: 2px dashed #5A1E2A; }
-.stub b { display: block; font: 400 10px/12px Silkscreen, monospace; }
-.stub canvas { display: block; width: 48px; height: 58px; margin: 6px auto; image-rendering: pixelated; }
-.ticket small { font: 400 12px/14px "IBM Plex Mono", monospace; }
-.stub small { display: block; font-size: 10px; line-height: 12px; }
-.fold { flex: 1; min-width: 0; padding: 8px 8px 4px; font: 25px/.82 "Reenie Beanie", cursive; transform-origin: 0 0; position: relative; overflow-wrap: anywhere; }
-.one { transform: skewY(calc(var(--o) * .14)) scaleX(cos(var(--o))); }
-.two { border-left: 1px solid rgba(90, 30, 42, .3); transform: translate(calc((cos(var(--o)) - 1) * 138px), calc(tan(var(--o) * .14) * cos(var(--o)) * 138px)) skewY(calc(var(--o) * -.14)) scaleX(cos(var(--o))); }
+.ticket section { height: 178px; background: #F1D3C2; overflow: hidden; }
+.stub { flex: 0 0 42px; display: flex; flex-direction: column; justify-content: space-between; padding: 8px 0 4px 3px; text-align: center; font: 14px/14px VT323, monospace; border-right: 1px dashed #5A1E2A; mask: radial-gradient(circle 3px at 0 5px, #0000 95%, #000) 0 0 / 100% 10px; }
+.stub span::before { content: ""; display: block; width: 12px; height: 12px; margin: 0 auto 1px; border-radius: 50%; background: #16306F; }
+.ticket small { font: 400 11.5px/14px "IBM Plex Mono", monospace; }
+.ticket h2 { margin: 0; font: 400 8px/19px Silkscreen, monospace; }
+.fold { padding: 0 8px; font: 24px/.84 "Reenie Beanie", cursive; transform-origin: 0 0; position: relative; overflow-wrap: anywhere; }
+.one { flex: 0 0 222px; transform: skewY(calc(var(--o) * .14)) scaleX(cos(var(--o))); }
+.two { flex: 0 0 92px; padding: 0 4px; text-align: center; border-left: 1px dashed #5A1E2A; transform: translate(calc((cos(var(--o)) - 1) * 222px), calc(tan(var(--o) * .14) * cos(var(--o)) * 222px)) skewY(calc(var(--o) * -.14)) scaleX(cos(var(--o))); }
 .fold::before { content: ""; position: absolute; inset: 0; background: #5A1E2A; opacity: calc(sin(var(--o)) * .35); }
 .one::before { background: #fff; }
-.fold p { margin: 0 0 6px; color: #1D3FA0; }
+.fold p { margin: 0 0 5px; color: #1D3FA0; }
+.one h2 { border-bottom: 2px solid #5A1E2A; margin: 0 -8px; padding-left: 8px; }
+.fold .to { margin: 0 -8px 5px; padding: 3px 8px 1px; border-bottom: 1px dashed #5A1E2A; }
+.two b { display: block; font: 400 18px/22px VT323, monospace; color: #B3261E; }
+.two h2 { line-height: 10px; }
+.two .holder { display: block; margin: 8px -4px 0; border-top: 1px dashed #5A1E2A; font-size: 8.5px; line-height: 16px; }
+.two .by { margin: 0; height: 27px; line-height: 27px; white-space: nowrap; overflow: hidden; font-size: 25px; }
+/* The stamp waits above the paper and thumps down when the writing is done. */
+.stamp { display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 76px; height: 66px; margin: 7px auto 0; padding: 5px 3px 3px; border: 2px solid #1D4FB8; border-radius: 5px; color: #1D4FB8; opacity: 0; transform: rotate(-6deg) scale(1.9); transition: transform .16s cubic-bezier(.6, 0, .9, .5), opacity .08s; }
+.stamp.down { opacity: .85; transform: rotate(7deg); }
+.stamp em { display: flex; align-items: center; height: 44px; font: 400 9px/11px Silkscreen, monospace; overflow: hidden; overflow-wrap: anywhere; }
+.ticket .stamp small { font: 400 6px/8px Silkscreen, monospace; color: #1D4FB8; white-space: nowrap; }
 .fold small { color: #5A1E2A; }
 .fold .off { visibility: hidden; }
 .fold .now .on::after { content: ""; position: absolute; width: 6px; height: 14px; margin: 3px 0 0 1px; background: #1D3FA0; }
