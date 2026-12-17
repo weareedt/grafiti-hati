@@ -10,12 +10,14 @@ app/       the deployable site (plain HTML/CSS/JS, no build step)
   charengine.js                   pixel character engine
   stations.js                     the 5 stations in walking order: prompts, artist bios, map route
   ticket.js                       draws the final ticket picture (Tiket Sehala) on the phone
-  dag.html, dag.js                DAG room screen: people who show their ticket and board a bus, traffic, showcase loop
+  dag.html, dag.js                DAG room screen: people who show their ticket and board a bus, traffic
   city.js                         draws the isometric KL city: shoplots, landmarks, LRT, streets (landmarks are real, their positions are approximate)
   floor.js                        the DAG floor: the wall's streets carried on, with the five-year walk painted on the road
   checks.js                       checks on every text, drawing and character (used by the phone and the wall); word lists
   control.html, control.js        staff control board, any device: links and QR, what the DAG laptop shows, live entries, approve drawings, test run
   slots.js                        what plays in the DAG room, and for how long
+  cats.js                         street cats in the DAG city
+  light.js                        sun, shadows and street lamps over the DAG city, one day in 5 minutes (`dag.html?cahaya=0.72` holds one moment, 0 to 1)
   check.html                      backup for the control board: works only on the DAG laptop, no sign-in
   db.js, firebase-config.js       saves participants to Firestore; falls back to this phone only when no config
   firestore.rules, firebase.json  Firestore rules and config
@@ -45,13 +47,14 @@ Open http://127.0.0.1:5173. Saves go to the live database, also from localhost. 
 - One QR at the start, one per session: `https://grafiti-hati.vercel.app/?sesi=sab-1`. The session name is stored with every entry. Stations have no QR; people check in on the map.
 - Unsent answers stay on the phone and are sent again when the signal returns or the page reopens.
 - Control board: `/control.html`, staff sign in with Google. Allowed emails are the list in `staff()` in `firestore.rules`; deploy the rules after changing it.
-- Room laptop: open `/dag.html` full screen. It follows the control board (which session, which work) and shows at most the newest 20 people. `?sesi=sab-1` fixes one session, `&tahan` stays on Grafiti Hati, `?demo` shows 20 made-up people.
+- Room laptop: open `/dag.html` full screen. It follows the control board (which session, which work) and shows at most the newest 20 people. `?sesi=sab-1` fixes one session, `&tahan` stays on Grafiti Hati, `?demo` shows 60 made-up people (`?demo=20` for another number).
 - Drawings stay off the wall until staff approve them on the control board. Until then the stamp shows the person's 1850 word.
 - Hide an entry on every screen on the control board. On this laptop only: double-click its ticket; `U` brings the last one back.
 - If the control board cannot be used, open `/check.html` in a second window of the same browser on the room laptop.
 - Tests: use the session `cuba`. The control board can delete everyone in it.
-- Keys on the room laptop: `1` to `5` hold a slot (`1` is Grafiti Hati), `0` goes back to the loop, `F` tests "find me".
-- The loop's order, times and video files are the list in `slots.js`.
+- Sharp picture: the DAG page is 3840 x 1700 real pixels. Set the laptop's output to 3840 wide, browser zoom 100%, full screen, then press `T`: it says SHARP, or what to change. `T` again closes it.
+- Keys on the room laptop: `F` tests "find me", `T` checks if the projector picture is sharp, `U` brings back the last person taken off.
+- The wall plays Grafiti Hati only. Other videos can be added to the list in `slots.js`.
 
 ## Setup
 

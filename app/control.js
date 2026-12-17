@@ -65,12 +65,11 @@ $('#sesi').addEventListener('change', () => { session = $('#sesi').value; localS
 // ---------- the DAG laptop ----------
 function buttons() {
   const held = SLOTS[wall.slot], on = wall.session || '';
-  $('#now').textContent = `People: ${on || 'newest 20 from every session'}. Screen: ${held ? `staying on ${held.title}` : 'playing the loop'}.`;
+  $('#now').textContent = `People: ${on || 'newest 20 from every session'}.${SLOTS.length > 1 ? ` Screen: ${held ? `staying on ${held.title}` : 'playing the loop'}.` : ''}`;
   const b = (text, data, pressed) => make('button', { type: 'button', textContent: text, ariaPressed: String(pressed), onclick: () => act(desk.wall(data)) });
   $('#slots').replaceChildren(
     b(session ? `Show people from ${session}` : 'Show people from every session', { session }, on === session),
-    b('Play the loop', { slot: null }, !held),
-    ...SLOTS.map((s, i) => b(`Stay on ${s.title}`, { slot: i }, wall.slot === i)));
+    ...SLOTS.length > 1 ? [b('Play the loop', { slot: null }, !held), ...SLOTS.map((s, i) => b(`Stay on ${s.title}`, { slot: i }, wall.slot === i))] : []);
 }
 
 // ---------- people ----------
