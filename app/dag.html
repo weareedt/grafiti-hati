@@ -10,7 +10,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 #stage { position: absolute; left: 0; top: 0; width: 2079px; height: 920px; transform-origin: 0 0; background: #000; }
-#city { position: absolute; left: 0; top: 0; width: 2079px; height: 301.5px; image-rendering: pixelated; }
+#city { position: absolute; left: 0; top: 0; width: 2079px; height: 302px; image-rendering: pixelated; }
 #floor { position: absolute; left: 498px; top: 302px; width: 963px; height: 618px; image-rendering: pixelated; }
 /* Tickets and name tags live in here. It ends where the walls end, so nothing can reach the floor. */
 #over { position: absolute; left: 0; top: 0; width: 2079px; height: 302px; overflow: hidden; }
@@ -18,10 +18,12 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 @property --o { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
 .ticket { position: absolute; display: flex; width: 356px; height: 178px; color: #5A1E2A; filter: drop-shadow(4px 4px 0 rgba(22, 22, 29, .7)); z-index: 1; --o: 89deg; transform: translate(var(--dx), var(--dy)) scale(.08); transition: --o .5s cubic-bezier(.5, 0, .6, 1), transform .5s .38s cubic-bezier(.5, 0, .8, .6); }
 .ticket.in { --o: 0deg; transform: none; transition: transform .7s cubic-bezier(.2, .7, .3, 1), --o .95s .4s cubic-bezier(.45, 0, .15, 1); }
-.ticket.found { filter: drop-shadow(0 0 0 #FFE14A) drop-shadow(3px 0 0 #FFE14A) drop-shadow(-3px 0 0 #FFE14A) drop-shadow(0 3px 0 #FFE14A) drop-shadow(0 -3px 0 #FFE14A); }
+.ticket::after { content: ""; position: absolute; inset: -5px; border: 5px solid #FFE14A; opacity: 0; }
+.ticket.in.found::after { opacity: 1; transition: opacity .2s 1.3s; }   /* a frame, not a glow: a glow would fill the holes */
 .ticket section { height: 178px; background: #F1D3C2; overflow: hidden; }
-.stub { flex: 0 0 42px; display: flex; flex-direction: column; justify-content: space-between; padding: 8px 0 4px 3px; text-align: center; font: 14px/14px VT323, monospace; border-right: 1px dashed #5A1E2A; mask: radial-gradient(circle 3px at 0 5px, #0000 95%, #000) 0 0 / 100% 10px, radial-gradient(circle 6.5px at 22px 14px, #0000 95%, #000) 0 0 / 100% 34.75px; mask-composite: intersect; }   /* torn edge, and five real holes the city shows through */
-.stub span::before { content: ""; display: block; width: 16px; height: 16px; margin: -2px auto -1px; border-radius: 50%; border: 2px solid rgba(90, 30, 42, .55); }
+.stub { flex: 0 0 42px; padding: 8px 0 0 3px; text-align: center; font: 14px/14px VT323, monospace; border-right: 1px dashed #5A1E2A; mask: radial-gradient(circle 3px at 0 5px, #0000 95%, #000) 0 0 / 100% 10px, radial-gradient(circle 6.5px at 22px 14px, #0000 95%, #000) 0 0 / 100% 35px; mask-composite: intersect; }   /* torn edge, and five real holes the city shows through */
+.ticket .stub { background: radial-gradient(circle at 22px 14px, #0000 6.5px, #A9787A 7px 8.5px, #0000 9px) 0 0 / 100% 35px #F1D3C2; }   /* the ring uses the same pattern as the hole, so they always line up */
+.stub span { display: block; height: 35px; padding-top: 13px; }
 .ticket small { font: 400 11.5px/14px "IBM Plex Mono", monospace; }
 .ticket h2 { margin: 0; font: 400 8px/19px Silkscreen, monospace; }
 .fold { padding: 0 8px; font: 24px/.84 "Reenie Beanie", cursive; transform-origin: 0 0; position: relative; overflow-wrap: anywhere; }
@@ -36,15 +38,16 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 .two h2 { line-height: 10px; }
 .two .holder { display: block; margin: 8px -4px 0; border-top: 1px dashed #5A1E2A; font-size: 8.5px; line-height: 16px; }
 .two .by { margin: 0; height: 27px; line-height: 27px; white-space: nowrap; overflow: hidden; font-size: 25px; }
-/* The stamp waits above the paper and thumps down when the writing is done. */
-.stamp { display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 76px; height: 66px; margin: 7px auto 0; padding: 5px 3px 3px; border: 2px solid #1D4FB8; border-radius: 5px; color: #1D4FB8; opacity: 0; transform: rotate(-6deg) scale(1.9); transition: transform .16s cubic-bezier(.6, 0, .9, .5), opacity .08s; }
-.stamp.down { opacity: .85; transform: rotate(7deg); }
+/* The stamp is ink, not a sticker: it never moves. Once the writing is done it darkens in place, patchy where the rubber missed. */
+.stamp { display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 76px; height: 66px; margin: 7px auto 0; padding: 5px 3px 3px; border: 1.5px solid #2A4590; border-radius: 2px; color: #2A4590; opacity: 0; transform: rotate(4deg); mix-blend-mode: multiply; transition: opacity 1.4s ease-out;
+  mask: radial-gradient(ellipse 60% 46% at 24% 78%, rgb(0 0 0 / .45), #000 90%), radial-gradient(ellipse 34% 40% at 86% 18%, rgb(0 0 0 / .35), #000); mask-composite: intersect; }
+.stamp.down { opacity: .82; }
 .stamp em { display: flex; align-items: center; height: 44px; font: 400 9px/11px Silkscreen, monospace; overflow: hidden; overflow-wrap: anywhere; }
-.ticket .stamp small { font: 400 6px/8px Silkscreen, monospace; color: #1D4FB8; white-space: nowrap; }
+.ticket .stamp small { font: 400 6px/8px Silkscreen, monospace; color: #2A4590; white-space: nowrap; }
 .fold small { color: #5A1E2A; }
 .fold .off { visibility: hidden; }
 .fold .now .on::after { content: ""; position: absolute; width: 6px; height: 14px; margin: 3px 0 0 1px; background: #1D3FA0; }
-.tag { position: absolute; transform: translateX(-50%); background: #FFE14A; color: #16161D; border: 3px solid #16161D; padding: 0 10px; font: 400 22px/28px Silkscreen, monospace; white-space: nowrap; }
+.tag { position: absolute; transform: translateX(-50%); background: #FFE14A; color: #16161D; border: 2px solid #16161D; padding: 0 7px; font: 400 14px/19px Silkscreen, monospace; white-space: nowrap; }
 #show { position: absolute; inset: 0; background: #000; color: #FBFAF6; }
 #show video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
 #show h1 { position: absolute; left: 498px; width: 963px; top: 110px; margin: 0; text-align: center; font: 400 48px/1.2 Silkscreen, monospace; }
@@ -53,8 +56,8 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 </head>
 <body>
 <div id="stage">
-  <canvas id="city" width="1386" height="201"></canvas>
-  <canvas id="floor" width="321" height="206"></canvas>
+  <canvas id="city" width="3840" height="558"></canvas>
+  <canvas id="floor" width="1779" height="1142"></canvas>
   <div id="over"></div>
   <div id="show" hidden></div>
 </div>

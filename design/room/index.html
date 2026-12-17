@@ -65,8 +65,8 @@ function draw() {
   const cm = u => (u * unit * 100 < 100 ? Math.round(u * unit * 100) + ' cm' : (u * unit).toFixed(2) + ' m'), far = u => (u * unit * 200).toFixed(0) + ' m';
   const rows = [
     ['Room (centre wall × floor depth)', `${cm(C)} × ${cm(D)}`, ''], ['Left wall, right wall', `${cm(L)}, ${cm(R)} long`, ''],
-    ['Character, head to shoes', cm(36), ''], ['Bus', `${cm(91)} long`, ''], ['Ticket', `${cm(285)} wide × ${cm(142)} high`, ''],
-    ['Handwritten answers (small letters)', cm(6), far(6)], ['Printed labels: "Bawa"', cm(6.4), far(6.4)], ['Smallest print: "BUKIT NANAS 1850"', cm(3.1), far(3.1)], ['Years on the floor', cm(30), far(30)]
+    ['Character, head to shoes', cm(13), ''], ['Bus', `${cm(33)} long`, ''], ['Ticket', `${cm(171)} wide × ${cm(85)} high`, ''],
+    ['Handwritten answers (small letters)', cm(3.6), far(3.6)], ['Printed labels: "Bawa"', cm(3.8), far(3.8)], ['Smallest print: "BUKIT NANAS 1850"', cm(1.8), far(1.8)], ['Years on the floor', cm(12), far(12)]
   ];
   $('#t').innerHTML = rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 }

@@ -1,61 +1,46 @@
-// The DAG floor: the walking map, with the route people have just walked drawing itself from station to station.
-// No people, buses or tickets come here; those stay on the walls.
-import { STATIONS, ROUTE, MTN_POS } from './stations.js';
+// The DAG floor: the streets of the wall carry on over it at the same size, so wall and floor read as one city.
+// The only thing that moves is the walk people have just done: painted on the road, five years joined by a yellow line.
+// It is left open, so people standing on it are not lost in detail. No people, buses, trains or tickets come here; those stay on the walls.
+import { P, S, R, buildFloor } from './city.js';
+import { STATIONS } from './stations.js';
 
-const W = 321, H = 206, MAP = 290, TOP = -38;   // art pixels, 3 stage pixels each; the map is taller than the floor, so its top and bottom are cut
-const at = ([x, y]) => [x / 100 * W, TOP + y / 100 * MAP];
-const DRAW = 50000, HOLD = 12000, FADE = 3000;   // ms to draw the route, keep it, fade it
+const DRAW = 50000, HOLD = 12000, FADE = 3000;   // ms to draw the line, keep it, fade it
+// The walk in road junctions [i, j]. It leaves the wall below Muzium Telekom and comes back to it.
+// The order of the stations is real, the streets are the wall's simplified grid.
+const WALK = [[2, 3], [2, 4], [2, 5], [3, 5], [3, 6], [4, 6], [4, 7], [5, 7], [6, 7], [7, 7], [8, 7], [8, 6], [8, 5], [8, 4], [8, 3], [7, 3], [7, 2], [6, 2], [6, 1], [5, 1], [4, 1]];
+const YEARS = [2, 6, 8, 12, 17];   // the leg of the walk each year is painted on, in STATIONS order
+const mid = k => k * P + S + R / 2;
 
-const LABEL = { 1850: [-36, 0], 1900: [8, -17], 2026: [0, -17] };   // where a year sits beside its dot, when below would cover something
-
-// The route as evenly spaced dots, so the line grows at walking pace.
-const path = [];
-ROUTE.map(at).forEach((b, i, all) => {
-  if (!i) return;
-  const a = all[i - 1], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
-  for (let k = 0; k < n; k++) path.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
-});
-// How far along the route each station is, searched in walking order.
-let from = 0;
-const stops = STATIONS.map(s => {
-  const p = at(s.pos); let best = from;
-  for (let i = from; i < path.length; i++) if (Math.hypot(path[i][0] - p[0], path[i][1] - p[1]) < Math.hypot(path[best][0] - p[0], path[best][1] - p[1]) - .01) best = i;
-  from = best;
-  return { year: s.year, p, i: best };
+const dots = [], signs = [];
+WALK.slice(1).forEach(([i, j], n) => {
+  const [a, b] = WALK[n], dx = i - a, dy = j - b, st = YEARS.indexOf(n);
+  if (st >= 0) signs.push({ year: STATIONS[st].year, x: mid(a) + dx * 80, y: mid(b) + dy * 80, dx, from: dots.length + P / 4 });
+  for (let k = 0; k < P; k += 2) dots.push({ x: mid(a) + dx * k, y: mid(b) + dy * k, dx, off: k % 16 > 9 || (st >= 0 && Math.abs(k - 80) < 54) });
 });
 
 export function startFloor(canvas) {
-  const c = canvas.getContext('2d'), map = new Image(), t0 = performance.now();
-  map.src = 'assets/map.png';
-  c.imageSmoothingEnabled = false;
-  const dot = (x, y, r, f) => { c.fillStyle = f; for (let j = -r; j <= r; j++) { const w = Math.floor(Math.sqrt(r * r - j * j)); c.fillRect(Math.round(x) - w, Math.round(y) + j, w * 2 + 1, 1); } };
-  const ring = (x, y, r, f) => { c.fillStyle = f; for (let a = 0, n = Math.ceil(r * 7); a < n; a++) c.fillRect(Math.round(x + Math.cos(a / n * 6.283) * r), Math.round(y + Math.sin(a / n * 6.283) * r), 1, 1); };
-  const sign = (text, x, y, bg, fg) => {
-    c.font = '16px Silkscreen, monospace'; c.textBaseline = 'middle'; c.textAlign = 'center';
-    const w = Math.ceil(c.measureText(text).width) + 8, cx = Math.max(w / 2 + 3, Math.min(x, W - w / 2 - 3));
-    c.fillStyle = '#16161D'; c.fillRect(Math.round(cx - w / 2) - 1, y - 9, w + 2, 18); c.fillStyle = bg; c.fillRect(Math.round(cx - w / 2), y - 8, w, 16);
-    c.fillStyle = fg; c.fillText(text, Math.round(cx), y + 1);
-  };
+  const c = canvas.getContext('2d'), t0 = performance.now(), w = canvas.width, h = canvas.height, { img, over, at } = buildFloor(w, h);
+  // full brightness where it meets the centre wall, darker toward the open side and the two side walls
+  const g = img.getContext('2d'), r = over.getContext('2d'), down = g.createLinearGradient(0, 0, 0, h), side = g.createLinearGradient(0, 0, w, 0);
+  down.addColorStop(0, 'rgba(7,14,36,0)'); down.addColorStop(.25, 'rgba(7,14,36,.12)'); down.addColorStop(1, 'rgba(7,14,36,.62)');
+  side.addColorStop(0, 'rgba(7,14,36,.45)'); side.addColorStop(.12, 'rgba(7,14,36,0)'); side.addColorStop(.88, 'rgba(7,14,36,0)'); side.addColorStop(1, 'rgba(7,14,36,.45)');
+  for (const f of [down, side]) { g.fillStyle = r.fillStyle = f; g.fillRect(0, 0, w, h); r.globalCompositeOperation = 'source-atop'; r.fillRect(0, 0, w, h); }
+  // paint lying on the road: right follows the street, and the years read upright from the open side
+  const onRoad = (x, y, alongX) => { const [a, b] = at(x, y); if (alongX) c.setTransform(1, .5, -1, .5, a, b); else c.setTransform(1, -.5, 1, .5, a, b); };
   const draw = () => {
-    const now = performance.now() - t0, t = now % (DRAW + HOLD + FADE), n = Math.min(path.length, Math.floor(t / DRAW * path.length)), seen = t > DRAW + HOLD ? 1 - (t - DRAW - HOLD) / FADE : 1;
-    c.fillStyle = '#070E24'; c.fillRect(0, 0, W, H);
-    if (map.complete && map.naturalWidth) c.drawImage(map, 0, TOP, W, MAP);
-    c.fillStyle = 'rgba(7, 14, 36, .5)'; c.fillRect(0, 0, W, H);   // darker than the walls, so eyes go up
-    c.globalAlpha = seen;
-    for (let i = 0; i < n; i++) if (i % 8 < 5) { c.fillStyle = '#FFE14A'; c.fillRect(Math.round(path[i][0]) - 1, Math.round(path[i][1]) - 1, 3, 3); }
-    c.globalAlpha = 1;
-    const [mx, my] = at(MTN_POS);
-    dot(mx, my, 5, '#D93A2F');
-    stops.forEach(({ year, p: [x, y], i }) => {
-      const on = n >= i && seen > .5, age = t / DRAW * path.length - i;
-      if (on && age < 60) for (const d of [0, 16, 32]) if (age > d) { c.globalAlpha = Math.max(0, 1 - (age - d) / 28); ring(x, y, 6 + (age - d) * .9, '#FFE14A'); c.globalAlpha = 1; }
-      dot(x, y, 5, '#16161D'); dot(x, y, 4, on ? '#FFE14A' : '#8FA3C8');
-      const [lx, ly] = LABEL[year] || [0, 17];
-      sign(year, x + lx, Math.round(y) + ly, on ? '#FFE14A' : '#33466F', on ? '#16161D' : '#FBFAF6');
-    });
-    sign('MTN', mx + 25, Math.round(my) - 16, '#D93A2F', '#FFFFFF');
-    if (n && n < path.length) { const [x, y] = path[n - 1]; dot(x, y, 4, '#FBFAF6'); dot(x, y, 2, '#FFE14A'); }
+    const t = (performance.now() - t0) % (DRAW + HOLD + FADE), n = Math.min(1, t / DRAW) * dots.length, seen = t > DRAW + HOLD ? 1 - (t - DRAW - HOLD) / FADE : 1;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(img, 0, 0);
+    c.fillStyle = '#FFE14A'; c.globalAlpha = .95 * seen;
+    for (let i = 0; i < n; i++) if (!dots[i].off) { onRoad(dots[i].x, dots[i].y, dots[i].dx); c.fillRect(-1, -3, 2, 6); }
+    c.font = '32px Silkscreen, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const s of signs) {
+      const on = Math.max(0, Math.min(1, (n - s.from) / 8)) * seen;   // each year lights up as the line reaches it
+      onRoad(s.x, s.y, s.dx);
+      c.fillStyle = '#B9BDCC'; c.globalAlpha = .45 * (1 - on); c.fillText(s.year, 0, 1);
+      c.fillStyle = '#FFE14A'; c.globalAlpha = .95 * on; c.fillText(s.year, 0, 1);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(over, 0, 0);
   };
-  document.fonts.load('16px Silkscreen').then(draw);
-  setInterval(draw, 80);
+  document.fonts.load('32px Silkscreen').then(draw);
+  setInterval(draw, 100);
 }

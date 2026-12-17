@@ -11,8 +11,8 @@ app/       the deployable site (plain HTML/CSS/JS, no build step)
   stations.js                     the 5 stations in walking order: prompts, artist bios, map route
   ticket.js                       draws the final ticket picture (Tiket Sehala) on the phone
   dag.html, dag.js                DAG room screen: people who show their ticket and board a bus, traffic, showcase loop
-  city.js                         draws the isometric KL city on the DAG walls (street order from the real map)
-  floor.js                        the DAG floor: the walking map with the route drawing itself
+  city.js                         draws the isometric KL city: shoplots, landmarks, LRT, streets (landmarks are real, their positions are approximate)
+  floor.js                        the DAG floor: the wall's streets carried on, with the five-year walk painted on the road
   checks.js                       checks on every text, drawing and character (used by the phone and the wall); word lists
   check.html                      staff page beside the wall: approve drawings, hide people
   db.js, firebase-config.js       saves participants to Firestore; falls back to this phone only when no config

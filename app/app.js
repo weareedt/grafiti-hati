@@ -10,13 +10,13 @@ const T = {
     penH1: 'NAMA PENA', penBody: 'Setiap penulis ada nama pena. Siapa dirimu hari ini?', penHelper: 'Nama ini akan terpapar di dinding DAG', suggest: 'Cadangkan nama', next: 'SETERUSNYA',
     errShort: 'Nama pena perlu 2 hingga 20 aksara.', errChars: 'Guna huruf, nombor, titik atau garis bawah sahaja.', errWord: 'Cuba nama lain.', errText: 'Cuba ayat lain.', errContact: 'Jangan tulis pautan, akaun atau nombor telefon.',
     story: 'Ilham hadir tak secara linear. Ia datang tanpa diundang. Sebagai penulis kita tangkap dan simpan ilham ini sebelum dicurahkan ke dalam karya.', storyH1: 'CERITA',
-    charH1: 'CIPTA WATAKMU', charSub: 'Watakmu akan berjalan di dinding DAG.', done: 'SELESAI', random: 'RAWAK', rotL: 'Pusing ke kiri', rotR: 'Pusing ke kanan', selPrev: 'Pilihan sebelum', selNext: 'Pilihan seterusnya',
+    charH1: 'CIPTA WATAKMU', yourChar: 'Watakmu', charSub: 'Watakmu akan berjalan di dinding DAG.', done: 'SELESAI', random: 'RAWAK', rotL: 'Pusing ke kiri', rotR: 'Pusing ke kanan', selPrev: 'Pilihan sebelum', selNext: 'Pilihan seterusnya',
     slots: { hair: 'RAMBUT', tudung: 'TUDUNG', hat: 'TOPI', extras: 'AKSESORI', skin: 'KULIT', top: 'BAJU', bottom: 'BAWAH', shoes: 'KASUT' },
     style: 'Gaya', colour: 'Warna', shoes: 'Kasut',
     mapH1: 'PETA', savedCloud: 'Disimpan.', savedLocal: 'Disimpan dalam telefon ini (mod ujian).', saving: 'Menyimpan...', saveErr: 'Tak dapat simpan. Cuba lagi.',
     here: 'AKU DI STESEN {y}',
     mapAll: 'Kesemua ilham sudah ditangkap. Jumpa di DAG!', mtn: 'MULA · MTN', station: 'STESEN',
-    appears: 'ILHAM MENJELMA!', catchIt: 'TANGKAP ILHAM', play: '▶ MAIN', pause: '❚❚ JEDA', loading: 'MEMUAT...', playErr: 'Audio tak dapat dimainkan. Semak talian dan cuba lagi.', more: 'BACA LAGI', undo: 'Undur', clear: 'Padam semua', sketchOpt: 'Lakar rentak bunyi itu sambil mendengar', tagIt: 'CONTENG!',
+    appears: 'ILHAM MENJELMA!', catchIt: 'TANGKAP ILHAM', play: '▶ MAIN', pause: '❚❚ JEDA', loading: 'MEMUAT...', playErr: 'Audio tak dapat dimainkan. Semak talian dan cuba lagi.', more: 'BACA LAGI', drawArea: 'Ruang melukis', undo: 'Undur', clear: 'Padam semua', sketchOpt: 'Lakar rentak bunyi itu sambil mendengar', tagIt: 'CONTENG!',
     caught: 'ILHAM DITANGKAP!', backMap: 'TERUSKAN PERJALANAN', progress: '{n} / 5 ditemui',
     doneH1: 'KELIMA-LIMA ILHAM DALAM GENGGAMAN', doneBody: 'Karyamu sudah bernyawa. Watakmu sedang menuju ke DAG; temui dia di sana.', toDag: 'IKUT PEMANDU KE DAG', atDag: 'AKU SUDAH DI DAG', find: 'JEJAK WATAKMU', findSub: 'Watakmu akan melambai dan disuluh cahaya.', findSent: 'Lihat dinding. Watakmu sedang melambai! Jika karya lain sedang ditayangkan, dia muncul selepas itu.',
     ticketH1: 'KARYAMU', seeTicket: 'LIHAT KARYAMU', saveTicket: 'SIMPAN KARYA', back: 'KEMBALI', ticketWait: 'Mencetak tiket...', ticketErr: 'Tiket tak dapat dicetak. Kembali dan cuba lagi.',
@@ -27,13 +27,13 @@ const T = {
     penH1: 'PEN NAME', penBody: 'Every writer has a pen name. What’s yours?', penHelper: 'This name will appear on the DAG walls.', suggest: 'Suggest a name', next: 'NEXT',
     errShort: 'Pen names need 2 to 20 characters.', errChars: 'Use letters, numbers, dots or underscores only.', errWord: 'Try another name.', errText: 'Try other words.', errContact: 'No links, accounts or phone numbers.',
     story: 'Inspiration does not arrive in a straight line. It comes uninvited. As writers, we catch it and keep it before pouring it into our work.', storyH1: 'STORY',
-    charH1: 'SHAPE YOUR CHARACTER', charSub: 'It will walk the DAG walls.', done: 'DONE', random: 'RANDOM', rotL: 'Turn left', rotR: 'Turn right', selPrev: 'Previous option', selNext: 'Next option',
+    charH1: 'SHAPE YOUR CHARACTER', yourChar: 'Your character', charSub: 'It will walk the DAG walls.', done: 'DONE', random: 'RANDOM', rotL: 'Turn left', rotR: 'Turn right', selPrev: 'Previous option', selNext: 'Next option',
     slots: { hair: 'HAIR', tudung: 'TUDUNG', hat: 'HAT', extras: 'EXTRAS', skin: 'SKIN', top: 'TOP', bottom: 'BOTTOM', shoes: 'SHOES' },
     style: 'Style', colour: 'Colour', shoes: 'Shoes',
     mapH1: 'MAP', savedCloud: 'Saved.', savedLocal: 'Saved on this phone (test mode).', saving: 'Saving...', saveErr: 'Could not save. Try again.',
     here: 'I’M AT STATION {y}',
     mapAll: 'All inspirations caught. See you at DAG!', mtn: 'START · MTN', station: 'STATION',
-    appears: 'INSPIRATION APPEARS!', catchIt: 'CATCH IT', play: '▶ PLAY', pause: '❚❚ PAUSE', loading: 'LOADING...', playErr: 'Could not play the audio. Check your signal and try again.', more: 'READ MORE', undo: 'Undo', clear: 'Clear all', sketchOpt: 'Sketch the rhythm of the sound while you listen', tagIt: 'TAG IT!',
+    appears: 'INSPIRATION APPEARS!', catchIt: 'CATCH IT', play: '▶ PLAY', pause: '❚❚ PAUSE', loading: 'LOADING...', playErr: 'Could not play the audio. Check your signal and try again.', more: 'READ MORE', drawArea: 'Drawing area', undo: 'Undo', clear: 'Clear all', sketchOpt: 'Sketch the rhythm of the sound while you listen', tagIt: 'TAG IT!',
     caught: 'INSPIRATION CAUGHT!', backMap: 'KEEP WALKING', progress: '{n} / 5 found',
     doneH1: 'ALL FIVE INSPIRATIONS IN HAND', doneBody: 'Your work has come alive. Your character is heading to DAG; meet them there.', toDag: 'FOLLOW THE GUIDE TO DAG', atDag: 'I’M AT DAG', find: 'FIND ME', findSub: 'Your character waves and steps into a spotlight.', findSent: 'Look at the walls. Your character is waving! If another work is playing, it appears right after.',
     ticketH1: 'YOUR PIECE', seeTicket: 'SEE YOUR PIECE', saveTicket: 'SAVE IMAGE', back: 'BACK', ticketWait: 'Printing your ticket...', ticketErr: 'Could not print the ticket. Go back and try again.',
@@ -56,6 +56,7 @@ const S = Object.assign({
   lang: 'BM', penName: '', view: 0, slot: 'hair', done: {}, extra: {}, cur: null,
   char: { hairStyle: 'short', hair: COL.hair[0], hijab: COL.hijab[0], hat: COL.hat[0], skin: COL.skin[1], topType: 'tee', top: COL.top[1], bottomType: 'pants', bottom: COL.bottom[0], shoes: 'sneakers', acc: 'none' }
 }, saved);
+if (['', '#welcome'].includes(location.hash)) S.lang = 'BM';   // every start is in BM; a refresh mid-journey keeps the visitor's choice
 if (!['hair', 'tudung', 'hat', 'extras', 'skin', 'top', 'bottom', 'shoes'].includes(S.slot)) S.slot = 'hair';
 const persist = () => localStorage.setItem('gh.state', JSON.stringify({ lang: S.lang, penName: S.penName, char: S.char, done: S.done, extra: S.extra, cur: S.cur }));
 const t = () => T[S.lang];
@@ -71,7 +72,11 @@ function applyLang() {
   document.querySelectorAll('[data-tl]').forEach(el => el.setAttribute('aria-label', t()[el.dataset.tl]));
   if (current === 'character') renderBuilder();
   if (RENDER[current]) RENDER[current]();
+  SAYS.forEach((key, el) => { el.textContent = typeof key === 'function' ? key() : t()[key]; });
 }
+// Messages (errors, saving, find me) remember which line they show, so a language switch translates them too.
+const SAYS = new Map();
+const say = (sel, key = '') => { const el = $(sel); if (key) SAYS.set(el, key); else SAYS.delete(el); el.textContent = typeof key === 'function' ? key() : key && t()[key]; };
 
 // ---------- router ----------
 let current = null;
@@ -98,6 +103,7 @@ function show(name, push = true) {
   if (name === 'map') sprite($('#mapChar'), { ...S.char, view: 'S', anim: 'wave' });
   if (RENDER[name]) RENDER[name]();
   if (name !== 'input') $('#bunyi').pause();
+  if (name === 'room') say('#findState');
   const h = sc.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
 addEventListener('popstate', e => show((e.state && e.state.s) || 'welcome', false));
@@ -120,9 +126,9 @@ function sprite(canvas, opts) {
 
 // ---------- screen 1: pen name ----------
 function checkName(n) {
-  if (n.length < 2 || n.length > 20) return t().errShort;
-  if (!/^[\p{L}\p{N}_.]+$/u.test(n)) return t().errChars;
-  if (rude(n) || contact(n)) return t().errWord;
+  if (n.length < 2 || n.length > 20) return 'errShort';
+  if (!/^[\p{L}\p{N}_.]+$/u.test(n)) return 'errChars';
+  if (rude(n) || contact(n)) return 'errWord';
   return '';
 }
 const A = ['kucing', 'merpati', 'bas', 'lampu', 'menara', 'kopi', 'hujan', 'radio', 'telefon', 'surat', 'nanas', 'gitar'];
@@ -258,12 +264,12 @@ function renderYears(el = $('#years')) {
 $('#langBtn').addEventListener('click', () => { S.lang = S.lang === 'BM' ? 'EN' : 'BM'; persist(); applyLang(); });
 document.addEventListener('click', e => { const go = e.target.closest('[data-go]'); if (go) show(go.dataset.go); });
 
-$('#suggestBtn').addEventListener('click', () => { const n = pick(A) + pick(B); $('#penname').value = n; $('#penname').removeAttribute('aria-invalid'); $('#penErr').textContent = ''; });
+$('#suggestBtn').addEventListener('click', () => { const n = pick(A) + pick(B); $('#penname').value = n; $('#penname').removeAttribute('aria-invalid'); say('#penErr'); });
 $('#penForm').addEventListener('submit', e => {
   e.preventDefault();
   const n = $('#penname').value.trim();
   const err = checkName(n);
-  $('#penErr').textContent = err;
+  say('#penErr', err);
   if (err) { $('#penname').setAttribute('aria-invalid', 'true'); $('#penname').focus(); return; }
   $('#penname').removeAttribute('aria-invalid');
   S.penName = n; persist(); show('character');
@@ -280,14 +286,14 @@ $('#rndBtn').addEventListener('click', () => { randomise(); persist(); renderBui
 $('#charDone').addEventListener('click', async () => {
   const btn = $('#charDone');
   btn.disabled = true;
-  $('#saveState').textContent = t().saving;
+  say('#saveState', 'saving');
   show('story');
   try {
     const r = await saveParticipant({ penName: S.penName, char: S.char, lang: S.lang });
-    $('#saveState').textContent = r.mode === 'firebase' ? t().savedCloud : t().savedLocal;
+    say('#saveState', r.mode === 'firebase' ? 'savedCloud' : 'savedLocal');
   } catch (err) {
     console.error(err);
-    $('#saveState').textContent = t().saveErr;
+    say('#saveState', 'saveErr');
   } finally { btn.disabled = false; }
 });
 
@@ -299,7 +305,7 @@ function renderStory() {
   sprite($('#storyChar'), { ...S.char, view: 'S', anim: 'idle' });
   $('#storyName').textContent = S.penName;
   const full = t().story, el = $('#storyType');
-  let i = reduced ? full.length : 0;
+  let i = reduced || el.textContent ? full.length : 0;   // types once; a language switch shows the whole text
   const tick = () => { el.textContent = full.slice(0, i); if (i++ < full.length) typeTimer = setTimeout(tick, /[.,]/.test(full[i - 2]) ? 320 : 38); };
   tick();
   $('#storyBox').onclick = () => { clearTimeout(typeTimer); el.textContent = full; };
@@ -356,7 +362,7 @@ function renderArtist() {
   const img = $('#arImg');
   if (img.getAttribute('src') !== s.avatar) { img.hidden = true; img.onload = () => { img.hidden = false; }; img.src = s.avatar; }   // never show the previous artist while this one loads
   $('#arName').textContent = s.writer;
-  brief($('#arBio'), s.bio[S.lang]);
+  $('#arBio').textContent = s.bio[S.lang];
 }
 function renderStation() {
   const s = st();
@@ -392,7 +398,7 @@ function renderInput(reset) {
   $('#inSign').hidden = s.kind !== 'sign';
   $('#inFlavours').hidden = s.kind !== 'pick';
   $('#inPrefix').hidden = s.kind !== 'sign';
-  if (reset) { choice = null; prefix = s.prefixes ? s.prefixes[0] : null; strokes = []; $('#inText').value = ''; $('#inErr').textContent = ''; }
+  if (reset) { choice = null; prefix = s.prefixes ? s.prefixes[0] : null; strokes = []; $('#inText').value = ''; say('#inErr'); say('#playErr'); }
   $('#inText').maxLength = s.maxChars || 80;
   $('#inText').placeholder = L.ph || '';
   $('#inFlavours').classList.toggle('wide', !!s.options && !s.options[0][3]);
@@ -414,26 +420,26 @@ $('#inForm').addEventListener('submit', async e => {
   const s = st(), text = tidy($('#inText').value);
   const words = text ? text.split(' ').length : 0;
   let err = '';
-  if (!text) err = t().errEmpty;
-  else if (s.maxWords && words > s.maxWords) err = fill(t().errWords, { n: s.maxWords });
-  else if (s.maxChars && text.length > s.maxChars) err = fill(t().errLen, { n: s.maxChars });
-  else if (text.length > 80) err = fill(t().errLen, { n: 80 });
-  else if (rude(text)) err = t().errText;
-  else if (contact(text)) err = t().errContact;
-  else if (s.kind === 'pick' && !choice) err = t().errPick;
-  else if (s.kind === 'draw' && inked() < 60) err = t().errDraw;
+  if (!text) err = 'errEmpty';
+  else if (s.maxWords && words > s.maxWords) err = () => fill(t().errWords, { n: s.maxWords });
+  else if (s.maxChars && text.length > s.maxChars) err = () => fill(t().errLen, { n: s.maxChars });
+  else if (text.length > 80) err = () => fill(t().errLen, { n: 80 });
+  else if (rude(text)) err = 'errText';
+  else if (contact(text)) err = 'errContact';
+  else if (s.kind === 'pick' && !choice) err = 'errPick';
+  else if (s.kind === 'draw' && inked() < 60) err = 'errDraw';
   const answer = { kind: s.kind, text, lang: S.lang };
   if (s.kind === 'pick') answer.choice = choice;
   if (s.kind === 'sign') answer.choice = prefix;
-  if (!err && strokes.length) { answer.drawing = dc.toDataURL('image/png'); if (answer.drawing.length > 150000) err = t().errBig; }
-  $('#inErr').textContent = err;
+  if (!err && strokes.length) { answer.drawing = dc.toDataURL('image/png'); if (answer.drawing.length > 150000) err = 'errBig'; }
+  say('#inErr', err);
   if (err) { $('#inText').focus(); return; }
   S.done[s.year] = text; S.extra[s.year] = { choice: answer.choice, drawing: answer.drawing }; persist();
   show('caught');
   try {
     const r = await saveAnswer(s.year, answer);
-    $('#saveState').textContent = r.mode === 'firebase' ? t().savedCloud : t().savedLocal;
-  } catch (er) { console.error(er); $('#saveState').textContent = t().saveErr; }
+    say('#saveState', r.mode === 'firebase' ? 'savedCloud' : 'savedLocal');
+  } catch (er) { console.error(er); say('#saveState', 'saveErr'); }
 });
 function renderCaught() {
   const s = st();
@@ -446,12 +452,11 @@ function renderCaught() {
 function renderRoom() {
   sprite($('#roomChar'), { ...S.char, view: 'S', anim: 'wave' });
   $('#roomName').textContent = S.penName;
-  $('#findState').textContent = '';
 }
 $('#findBtn').addEventListener('click', async () => {
   const b = $('#findBtn'); b.disabled = true;
-  try { await findMe(); $('#findState').textContent = t().findSent; }
-  catch (er) { console.error(er); $('#findState').textContent = t().saveErr; }
+  try { await findMe(); say('#findState', 'findSent'); }
+  catch (er) { console.error(er); say('#findState', 'saveErr'); }
   setTimeout(() => { b.disabled = false; }, 5000);   // one wave at a time
 });
 function renderComplete() {
@@ -492,10 +497,10 @@ const syncPlay = () => {
 };
 $('#playBtn').addEventListener('click', async () => {
   if (!au.paused) return au.pause();
-  $('#playErr').textContent = '';
+  say('#playErr');
   if (au.error) au.load();
   try { await au.play(); }
-  catch (er) { if (er.name !== 'AbortError') { console.error(er); waiting = false; syncPlay(); $('#playErr').textContent = t().playErr; } }
+  catch (er) { if (er.name !== 'AbortError') { console.error(er); waiting = false; syncPlay(); say('#playErr', 'playErr'); } }
 });
 ['play', 'waiting'].forEach(ev => au.addEventListener(ev, () => { waiting = au.readyState < 3; syncPlay(); }));
 ['playing', 'pause', 'ended', 'loadedmetadata'].forEach(ev => au.addEventListener(ev, () => { waiting = false; syncPlay(); }));

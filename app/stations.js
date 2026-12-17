@@ -1,12 +1,12 @@
 // The 5 stations, in walking order (15 Dec, by location, not by year).
-// Prompts follow the writers' notes (10 Dec). Stories and window bars from Dayang (10 Dec). Bios: BM is the curators' text from FigJam, EN is a translation.
+// Prompts follow the writers' notes (10 Dec). Stories and window bars from Dayang (10 Dec). Bios: one line each, cut from the curators' BM text on FigJam (17 Dec); EN is a translation.
 // Map positions are % of assets/map.png, snapped to OSM street nodes (design/map/make_map.py).
 export const STATIONS = [
   {
     year: '1900', place: 'Jalan Hang Lekiu', kind: 'sign', pos: [68.9, 28.1], maxWords: 3, prefixes: ['JALAN', 'LORONG'], writer: 'Petak Daud', avatar: 'assets/avatars/petak-daud.webp',
     bio: {
-      BM: 'Petak Daud, seorang peminat seni yang lahir dan membesar di Kuala Lumpur. Sesekali menulis, melukis, dan menjerit. Terlibat dengan kumpulan muzik/seni; P-RM, Merafak, Awas Penyeluk Saku, dan Orkes Jahanam. Menguruskan Studio Baru—separuh ruang latihan muzik, separuh ruang distro. Turut menerbitkan beberapa tulisan sendiri melalui kolektif seni, Fagiyu.',
-      EN: 'Petak Daud is an art lover, born and raised in Kuala Lumpur, who sometimes writes, draws and screams. Part of the music and art groups P-RM, Merafak, Awas Penyeluk Saku and Orkes Jahanam. Runs Studio Baru, half music rehearsal room, half distro, and has self-published writing through the art collective Fagiyu.'
+      BM: 'Lahir dan membesar di Kuala Lumpur. Sesekali menulis, melukis, dan menjerit.',
+      EN: 'Born and raised in Kuala Lumpur. Sometimes writes, draws and screams.'
     },
     keepsake: { BM: 'PAPAN TANDA', EN: 'STREET SIGN' },
     BM: { story: 'Dari Kline Street ke Jalan Hang Lekiu, kota ini gemar bersalin nama. Namun jejak langkah lama masih bersarang di kaki lima.', status: 'TULIS', prompt: 'Jalan ini pernah memakai nama lain. Namakan semula, ikut ingatanmu sendiri.', label: 'Tidak lebih 3 patah perkataan' },
@@ -15,8 +15,8 @@ export const STATIONS = [
   {
     year: '1850', place: 'Bukit Nanas', kind: 'draw', pos: [58.3, 20.6], maxWords: 2, writer: 'Tharwa Wajihah', avatar: 'assets/avatars/tharwa-wajihah.webp',
     bio: {
-      BM: 'Tharwa Wajihah (lahir 1992) penggiat seni persembahan multidisiplin dengan Ijazah Sarjana Muda dalam Pengajian Skrin (2015) dan latar belakang dalam tarian tradisional Melayu. Beliau menceburi bidang teater pada 2018, dalam produksi seperti IQ.Rock, Head in the Clouds, Saturn Return, Shakespeare Demystified Series, Keretapi Sarong, Ouroboros. Portfolionya merangkumi lakonan, koreografi, dan karya berasaskan pergerakan serta rekaan set bagi pementasan Much Ado About Nothing terbitan KLSP serta mengarahkan teater Susan pada 2026.',
-      EN: 'Tharwa Wajihah (born 1992) is a multidisciplinary performing artist with a degree in Screen Studies (2015) and a background in traditional Malay dance. In theatre since 2018, with productions including IQ.Rock, Head in the Clouds, Saturn Return, Shakespeare Demystified Series, Keretapi Sarong and Ouroboros. Work spans acting, choreography and movement, set design for KLSP’s Much Ado About Nothing, and directing the play Susan in 2026.'
+      BM: 'Penggiat seni persembahan multidisiplin dengan latar belakang dalam tarian tradisional Melayu.',
+      EN: 'Multidisciplinary performing artist with a background in traditional Malay dance.'
     },
     keepsake: { BM: 'NANAS', EN: 'PINEAPPLE' },
     BM: { story: 'Di bukit inilah orang Mandailing pernah berkubu. Duri nanas jadi pagar, tanah jadi benteng.', status: 'LUKIS', prompt: 'Andai kau membina kubu di sini, lakar satu benda atau simbol yang mesti ada di dalamnya.', label: 'Namakan simbolmu (1–2 patah perkataan)' },
@@ -25,8 +25,8 @@ export const STATIONS = [
   {
     year: '2026', place: 'Kuala Lumpur', kind: 'listen', pos: [29.8, 76.8], maxWords: 3, writer: 'Khairul Kamarul', avatar: 'assets/avatars/khairul-kamarul.webp',
     bio: {
-      BM: 'Dilahirkan di Kuala Terengganu pada 1987 dan menggunakan Khairul Kamarul sebagai nama pena. Meminati puisi dan prosa, fotografi, filem, dan muzik. Menguruskan muckypulp studio, sebuah studio seni berskala kecil yang menghasilkan lukisan senibina, penulisan kreatif, fotograf, dan bunyian. ½ dari Orkes Jahanam bersama Petak Daud.',
-      EN: 'Born in Kuala Terengganu in 1987, writing under the pen name Khairul Kamarul. Drawn to poetry and prose, photography, film and music. Runs muckypulp studio, a small art studio making architectural drawings, creative writing, photographs and sound. One half of Orkes Jahanam, with Petak Daud.'
+      BM: 'Meminati puisi dan prosa, fotografi, filem, dan muzik. ½ dari Orkes Jahanam bersama Petak Daud.',
+      EN: 'Drawn to poetry and prose, photography, film and music. One half of Orkes Jahanam, with Petak Daud.'
     },
     keepsake: { BM: 'EARPHONE', EN: 'EARPHONES' },
     BM: { story: 'Malam hari bekerja di tengah kota. Lampu masih menyala, tapi jiwa terasa jauh. Pasang fon telinga, dan dengar apa yang terasing di sekelilingmu.', status: 'DENGAR', prompt: 'Di celah bunyi malam ini, apakah satu bunyi yang membuatmu terasa asing (atau jauh dari rumah)?', label: 'Satu bunyi' },
@@ -35,8 +35,8 @@ export const STATIONS = [
   {
     year: '2010', place: 'Perhentian Bas', kind: 'pick', pos: [48.2, 58.2], maxChars: 60, writer: 'Mia Sabrina Mahadir', avatar: 'assets/avatars/mia-sabrina-mahadir.webp',
     bio: {
-      BM: 'Mia Sabrina Mahadir ialah seorang artis multidisiplin. Beliau berlakon, mengarah, menulis, mendidik, membuat asbak resin dan lilin soya, membaca kad Tarot, menyelamatkan kucing, serta membantu merapikan kediaman. Pada tahun 2010, beliau sedang menduduki peperiksaan SPM. Lagu yang paling kerap dimainkan dalam senarai lagu beliau ialah The Only Exception oleh Paramore.',
-      EN: 'Mia Sabrina Mahadir is a multidisciplinary artist who acts, directs, writes, teaches, makes resin ashtrays and soy candles, reads Tarot, rescues cats and helps tidy homes. In 2010, Mia was sitting the SPM exams. Most played song on the playlist: The Only Exception by Paramore.'
+      BM: 'Artis multidisiplin. Pada tahun 2010, beliau sedang menduduki peperiksaan SPM.',
+      EN: 'Multidisciplinary artist. In 2010, Mia was sitting the SPM exams.'
     },
     keepsake: { BM: 'AISKRIM', EN: 'ICE CREAM' },
     options: [['neapolitan', 'neapolitan', 'neapolitan', 'linear-gradient(90deg,#F2A1B3 0 33%,#F6EBD2 33% 66%,#6B4A2E 66%)'], ['keladi', 'keladi', 'yam', '#9B7BB8'], ['kacangmerah', 'kacang merah', 'red bean', '#8A2E3B'], ['jagung', 'jagung', 'sweet corn', '#F4D35E'], ['durian', 'durian', 'durian', '#D8C778']],
@@ -46,8 +46,8 @@ export const STATIONS = [
   {
     year: '1994', place: 'Puduraya', kind: 'pick', pos: [91.4, 36.0], maxChars: 60, writer: 'Eff Hakim', avatar: 'assets/avatars/eff-hakim.webp',
     bio: {
-      BM: 'Dilahirkan di Sabah dan berpindah ke Kuala Lumpur pada usia 15 tahun, Eff Hakim sosok kreatif seni persembahan. Beliau penyanyi, penulis lagu, pelakon, jurutera bunyi, serta frontwoman kugiran Malaysia, Hawa. Beliau selesa di bawah lampu tumpu memegang gitar, berperan di pentas teater, mahupun bekerja di sebalik tabir memastikan kualiti audio terbaik. Beliau gemar terlibat dalam setiap proses kreatif kerana baginya memilih satu bentuk seni sahaja bukan pilihan.',
-      EN: 'Born in Sabah and in Kuala Lumpur since the age of 15, Eff Hakim is a singer, songwriter, actor, sound engineer and frontwoman of the Malaysian band Hawa. At home under the spotlight with a guitar, on a theatre stage, or behind the scenes getting the sound right. Choosing just one art form was never an option.'
+      BM: 'Penyanyi, penulis lagu, pelakon, jurutera bunyi, serta frontwoman kugiran Malaysia, Hawa.',
+      EN: 'Singer, songwriter, actor, sound engineer and frontwoman of the Malaysian band Hawa.'
     },
     keepsake: { BM: 'GITAR', EN: 'GUITAR' },
     options: [['perlahan', 'Perlahan (Rindu)', 'Slow (Longing)'], ['laju', 'Laju (Nekad)', 'Fast (Determined)'], ['sumbang', 'Sumbang (Keliru)', 'Off-key (Confused)']],

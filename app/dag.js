@@ -20,7 +20,7 @@ const SLOTS = [
   { title: 'ASWARA · Art 1 · Linocut', src: '', seconds: 60 },
   { title: 'ASWARA · Art 2', src: '', seconds: 60 }
 ];
-const MAX = 20, CHAR = 45, READ = 8000, WAVE = 10000, LATE = 12000;   // people in the city; ms per written letter; ms a ticket stays once written; ms a "find me" lasts at least; ms before a ticket opens without its bus
+const CARS = 55, MAX = 20, CHAR = 45, READ = 8000, WAVE = 10000, LATE = 12000;   // people in the city; ms per written letter; ms a ticket stays once written; ms a "find me" lasts at least; ms before a ticket opens without its bus
 
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -55,14 +55,16 @@ const ctx = $('#city').getContext('2d');
 let town = buildCity();
 document.fonts.load('8px Silkscreen').then(() => { town = buildCity(); covers.clear(); edges.clear(); });   // again once the sign font is in
 const traffic = buildTraffic();
-// Everything happens on the three walls. The floor only has its own map (floor.js). slots: how many random tickets may be open on a wall at once.
-const ZONES = WALLS.map(([x0, x1], i) => ({ x0, x1, y0: 0, y1: H, slots: [2, 3, 2][i] }));
+// Everything happens on the three walls. The floor only has the streets carrying on (floor.js). slots: how many random tickets may be open on a wall at once.
+const ZONES = WALLS.map(([x0, x1], i) => ({ x0, x1, y0: 0, y1: H, slots: [3, 5, 4][i] }));
 const zoneAt = (a, b) => ZONES.find(z => a >= z.x0 + 12 && a <= z.x1 - 12 && b >= z.y0 + 29 && b <= z.y1 - 3);
 const depth = (x, y) => Math.floor(x / P) + Math.floor(y / P);
 // Is this spot on the street hidden behind a building?
 const covers = new Map();
 function hidden(x, y) {
   const a = Math.round(sx(x, y)), b = Math.round(sy(x, y)), d = depth(x, y);
+  if (!covers.has(town.cover)) covers.set(town.cover, town.cover.getContext('2d').getImageData(0, 0, W, H).data);
+  if ([3, 20].some(up => b - up >= 0 && b - up < H && a >= 0 && a < W && covers.get(town.cover)[((b - up) * W + a) * 4 + 3] > 0)) return true;
   return town.blocks.some(k => {
     if (k.d < d || a < k.x || a >= k.x + k.img.width) return false;
     if (!covers.has(k)) covers.set(k, k.img.getContext('2d').getImageData(0, 0, k.img.width, k.img.height).data);
@@ -76,8 +78,8 @@ const LANE = { x1: 8.5, 'x-1': 25.5, 'y-1': 8.5, y1: 25.5 };   // where each hea
 const at = (v, u = v.u) => { const c = v.n * P + S + LANE[v.axis + v.dir]; return v.axis === 'x' ? [u, c] : [c, u]; };
 const inView = (v, u, m = 0) => { const [x, y] = at(v, u), a = sx(x, y), b = sy(x, y); return ZONES.some(z => a > z.x0 - 36 - m && a < z.x1 + 36 + m && b > z.y0 - 22 - m && b < z.y1 + 40 + m); };
 const lanes = [];
-for (const axis of ['x', 'y']) for (const dir of [1, -1]) for (let n = -5; n <= 7; n++) {
-  const on = []; for (let u = -6 * P; u < 9 * P; u += 8) if (inView({ axis, dir, n }, u)) on.push(u);
+for (const axis of ['x', 'y']) for (const dir of [1, -1]) for (let n = -8; n <= 12; n++) {
+  const on = []; for (let u = -10 * P; u < 14 * P; u += 8) if (inView({ axis, dir, n }, u)) on.push(u);
   if (on.length > 24) lanes.push({ axis, dir, n, from: on[0] - 30, to: on.at(-1) + 30 });
 }
 const kinds = () => (Math.random() < .5 ? pick(traffic.buses) : pick(traffic.cars));
@@ -89,7 +91,7 @@ function addTraffic(anywhere) {
   if (((v.u % P) + P) % P < C + 24 && anywhere) return;
   if (clear(v)) vehicles.add(v);
 }
-for (let i = 0; i < 40 && vehicles.size < 14; i++) addTraffic(true);
+for (let i = 0; i < 220 && vehicles.size < CARS; i++) addTraffic(true);
 
 function drive(v, dt) {
   const q = v.u * v.dir, half = v.kind.len / 2, nose = q + half;
@@ -131,7 +133,7 @@ function walkable(a, b, [i, j]) {
 let nextZone = 0;
 function place() {
   const z = ZONES[nextZone++ % ZONES.length], all = [];
-  for (let a = -9; a < 15; a++) for (let b = -9; b < 15; b++) { const u = sx(line(a), line(b)), v = sy(line(a), line(b)); if (u > z.x0 && u < z.x1 && v > z.y0 && v < z.y1) for (const go of STEPS) if (walkable(a, b, go)) all.push([a, b, go]); }
+  for (let a = -16; a < 26; a++) for (let b = -16; b < 26; b++) { const u = sx(line(a), line(b)), v = sy(line(a), line(b)); if (u > z.x0 && u < z.x1 && v > z.y0 && v < z.y1) for (const go of STEPS) if (walkable(a, b, go)) all.push([a, b, go]); }
   const [a, b, go] = pick(all.length ? all : [[2, 2, STEPS[0]]]), ox = rnd(-4, 4), oy = rnd(-4, 4), t = rnd(.1, .9);
   return { a: a + go[0], b: b + go[1], go, ox, oy, x: line(a) + ox + (line(a + go[0]) - line(a)) * t, y: line(b) + oy + (line(b + go[1]) - line(b)) * t };
 }
@@ -211,7 +213,7 @@ const hasPiece = p => Object.values(p.answers || {}).some(Boolean);
 const found = q => q.wait || q.wave > performance.now();
 
 // ---------- tickets: a bus pulls up, the ticket unfolds and writes itself ----------
-const TW = 356 / Z, TH = 178 / Z, SIZE = .8, NEAR = 8, MUSEUM = { x: 555, y: 30, w: 196, h: 116 };   // ticket in art pixels, and how big it is drawn
+const TW = 356 / Z, TH = 178 / Z, SIZE = .48, NEAR = 8, MUSEUM = { x: 1711, y: 170, w: 196, h: 116 };   // ticket in art pixels, and how big it is drawn
 const meet = (a, b, m = 0) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + m) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + m);
 const box = (x, y) => ({ x: x - 12, y: y - 30, w: 24, h: 33 });
 // A free place right beside the owner. rush: a found person has waited too long, so take the nearest place, even one that covers them a little.
@@ -223,7 +225,7 @@ function spotFor(p, z, bus, any, rush) {
   for (let x = z.x0 + 3; x + w <= z.x1 - 3; x += 6) for (let y = z.y0 + 3; y + h <= z.y1 - 3; y += 5) {
     const t = { x, y, w, h }, own = meet(t, me);
     const gap = Math.max(me.x - x - w, x - me.x - me.w, 0) + Math.max(me.y - y - h, y - me.y - me.h, 0);
-    if (gap > NEAR && !rush) continue;   // always right beside its owner
+    if (gap > (rush ? 50 : NEAR)) continue;   // always beside its owner; in a crowd they wait until there is room
     if (taken.some(o => meet(t, o, 4)) || faces.some(o => meet(t, o))) continue;
     t.cost = own * 50 + meet(t, ride) * .6 + meet(t, MUSEUM) * .02 + crowd.reduce((n, o) => n + meet(t, o), 0) * .1 + gap * 8 + Math.hypot(x + w / 2 - me.x - 12, y + h / 2 - me.y - 16) * .3;
     if (own) { if (!worst || t.cost < worst.cost) worst = t; } else if (!best || t.cost < best.cost) best = t;
@@ -381,7 +383,7 @@ function frame(now) {
   if (now - last < 55) return;   // 18 frames a second suits the pixel look
   const dt = Math.min(now - last, 250) / 1000; last = now;
   if (!SLOTS[slot].room) return;
-  if (vehicles.size < 14 && Math.random() < .1) addTraffic();
+  if (vehicles.size < CARS && Math.random() < .1) addTraffic();
   for (const v of vehicles) drive(v, dt);
   for (const p of people.values()) if (p.board) board(p, dt, now); else if (p.gone) ashore(p, now);
   const all = [...people.values()].filter(p => !p.gone);
@@ -407,6 +409,10 @@ function frame(now) {
   let i = 0;
   for (const b of town.blocks) { while (i < items.length && items[i].d <= b.d) items[i++].f(); ctx.drawImage(b.img, b.x, b.y); }
   while (i < items.length) items[i++].f();
+  ctx.drawImage(town.rail, 0, 0);
+  const T = town.train, run = now / 1000 * 70 % ((T.to - T.from + T.len) * 2.5);   // a train, then a quiet track
+  ctx.drawImage(T.img, ...T.at(T.from - T.len + run));
+  ctx.drawImage(town.canopy, 0, 0);
   // found people: a spotlight falls on them, and they are drawn over everything else
   const lit = all.filter(p => p.wave > now).sort((a, b) => a.x + a.y - b.x - b.y);
   if (lit.length) {
@@ -424,7 +430,7 @@ function frame(now) {
   for (const p of all) {
     const show = p.wave > now && !p.ride?.open;
     if (show && !p.tag) { p.tag = Object.assign(document.createElement('div'), { className: 'tag', textContent: p.penName }); $('#over').append(p.tag); }
-    if (show) { p.tag.style.left = Math.max(90, Math.min(sx(p.x, p.y) * Z, 1989)) + 'px'; p.tag.style.top = Math.max(2, (sy(p.x, p.y) - 27) * Z - 42) + 'px'; } else if (p.tag) { p.tag.remove(); p.tag = null; }
+    if (show) { p.tag.style.left = Math.max(70, Math.min(sx(p.x, p.y) * Z, 2009)) + 'px'; p.tag.style.top = Math.max(2, (sy(p.x, p.y) - 27) * Z - 28) + 'px'; } else if (p.tag) { p.tag.remove(); p.tag = null; }
   }
 }
 requestAnimationFrame(frame);
