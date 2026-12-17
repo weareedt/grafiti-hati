@@ -16,13 +16,17 @@ const HOURS = [
   [.9, [.33, .37, .54], [.12, .15, .20], [1, .1, .7], [.8, .25], 1, 0],          // night, moon on the left
   [1, [.40, .45, .66], [.10, .12, .20], [.2, 1, .6], [-1, .25], 1, 0]
 ];
+// The afternoon downpour, once a day: [starts, pours, eases, over]. The street stays wet for a while and dries in the last sun.
+const RAIN = [.49, .53, .63, .67], WET = [.505, .54, .68, .78], during = ([a, b, c, d], t) => Math.max(0, Math.min(1, (t - a) / (b - a), (d - t) / (d - c)));
+const CLOUD = [.47, .52, .61];
 const fixed = new URLSearchParams(location.search).get('cahaya');   // dag.html?cahaya=0.72 holds one moment
 export function lightNow() {
   const t = fixed !== null ? Math.min(1, Math.max(0, +fixed || 0)) : (Date.now() % DAY) / DAY, n = Math.max(1, HOURS.findIndex(h => h[0] >= t)), a = HOURS[n - 1], b = HOURS[n], k = (t - a[0]) / (b[0] - a[0]);
-  const mix = (x, y) => x.map ? x.map((v, i) => mix(v, y[i])) : x + (y - x) * k, [, sky, sun, [left, right, top], cast, lamps, flash] = a.map((v, i) => i ? mix(v, b[i]) : t);
+  const mix = (x, y, k) => x.map ? x.map((v, i) => mix(v, y[i], k)) : x + (y - x) * k, [, clear, shine, [left, right, top], cast, bulbs, flash] = a.map((v, i) => i ? mix(v, b[i], k) : t);
+  const rain = during(RAIN, t), wet = during(WET, t), sky = mix(clear, CLOUD, rain * .9), sun = shine.map(v => v * (1 - rain * .92)), lamps = Math.max(bulbs, rain * .8), dark = 1 - rain * .75;   // dark: how strong shadows are
   const on = f => sky.map((v, i) => v + sun[i] * f), ground = on(top);
   // the colour a shadow multiplies the street by: what is left when the sun is taken away, and a little darker
-  return { faces: [on(.6), on(left), on(right), ground], sunny: [0, left, right, 0], cast, lamps, flash, shadow: css(ground.map((v, i) => sky[i] / v * .78)) };
+  return { faces: [on(.6), on(left), on(right), ground], sunny: [0, left, right, 0], cast, lamps, flash: flash * (1 - rain), rain, wet, dark, shadow: css(ground.map((v, i) => 1 - (1 - sky[i] / v * .78) * dark)) };
 }
 const css = c => `rgb(${c.map(v => Math.round(Math.min(1, v) * 255))})`;
 
@@ -104,8 +108,8 @@ export function castImage(c, img, x, y, ax, ay, [vx, vy], stretch = 1) {
   c.save(); c.transform(1, 0, -vx * stretch, -vy * stretch, x, y); c.drawImage(outline(img), -ax, -ay); c.restore();
 }
 // The street as it looks now: its picture in this light, every shadow that stands still, and the lamps on top. Put together once a second as the sun moves.
-// ground: from tinted(); blocks and things: what throws a shadow; pools: where lamp light falls.
-export function street(ground, pools, blocks, things = []) {
+// ground: from tinted(); pools: where lamp light falls; mirror: the houses upside down, seen when the street is wet; blocks and things: what throws a shadow.
+export function street(ground, pools, mirror, blocks, things = []) {
   const { w, h } = ground, img = canvas(w, h), dim = canvas(w, h), out = img.getContext('2d'), c = dim.getContext('2d'), glow = lamplit(ground.src, pools);
   // in small pieces, one at a time, so no frame has to wait for all of it
   const near = blocks.filter(b => b.z1 - b.z0 > 3 && b.spots.some(([x, y]) => x > -160 && x < w + 160 && y > -60 && y < h + 20)), size = Math.ceil(near.length / 8);
@@ -117,9 +121,33 @@ export function street(ground, pools, blocks, things = []) {
     () => { c.globalCompositeOperation = 'source-in'; c.fillStyle = l.shadow; c.fillRect(0, 0, w, h); tint(ground, l); },
     () => {
       out.globalAlpha = 1; out.globalCompositeOperation = 'copy'; out.drawImage(ground.img, 0, 0); out.globalCompositeOperation = 'multiply'; out.drawImage(dim, 0, 0);
-      out.globalCompositeOperation = 'source-over'; out.globalAlpha = l.lamps * .9; out.drawImage(glow, 0, 0);
+      if (l.wet) { const v = 1 - l.wet * .3; out.fillStyle = css([v, v * 1.02, v * 1.07]); out.fillRect(0, 0, w, h); }
+      out.globalCompositeOperation = 'source-over'; out.globalAlpha = l.lamps * .9; out.drawImage(glow, 0, 0); if (l.wet) { out.globalAlpha = l.wet * (.34 + l.lamps * .3); out.drawImage(mirror, 0, 0); }
     }
   ];
   let n = 0; work.forEach(f => f()); if (fixed === null) setInterval(() => work[n++ % work.length](), 110);
   return img;
+}
+
+// ---------- rain ----------
+// Rings on the wet street and drops in the air.
+export function rainfall(w, h, rings, drops) {
+  const any = n => Math.random() * n, ring = Array.from({ length: rings }, () => ({ x: any(w), y: any(h), t: any(1), v: .9 + any(.9), r: 5 + any(7) })), drop = Array.from({ length: drops }, (_, i) => ({ x: any(w + 200), y: any(h), v: 620 + any(420), l: 16 + any(22), near: i % 3 === 0 }));
+  return {
+    ground(c, rain, dt, big = 1) {
+      c.lineWidth = big > 1 ? 2 : 1;
+      for (let band = 0; band < 3; band++) {   // three strengths, so every ring does not need its own drawing call
+        c.strokeStyle = `rgba(214,228,244,${(.5 - band * .16) * rain})`; c.beginPath();
+        for (let i = 0; i < ring.length * rain; i++) { const q = ring[i]; if (!band) { q.t += dt * q.v; if (q.t > 1) { q.t = 0; q.x = any(w); q.y = any(h); } } if (Math.floor(q.t * 3) !== band) continue; const r = (1 + q.t * q.r) * big; c.moveTo(q.x + r, q.y); c.ellipse(q.x, q.y, r, r / 2, 0, 0, 7); }
+        c.stroke();
+      }
+    },
+    air(c, rain, dt) {
+      for (const near of [false, true]) {
+        c.strokeStyle = near ? `rgba(226,236,248,${.6 * rain})` : `rgba(190,206,228,${.42 * rain})`; c.lineWidth = near ? 2 : 1; c.beginPath();
+        for (let i = 0; i < drop.length * rain; i++) { const d = drop[i]; if (d.near !== near) continue; d.y += d.v * dt; d.x -= d.v * dt * .16; if (d.y > h) { d.y = -d.l; d.x = any(w + 200); } c.moveTo(d.x, d.y); c.lineTo(d.x + d.l * .16, d.y - d.l); }
+        c.stroke();
+      }
+    }
+  };
 }

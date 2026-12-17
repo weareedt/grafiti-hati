@@ -413,24 +413,34 @@ const cast = (b, o, x, y) => b.boxes.map(([u, v, dx, dy, z0, z1]) => ({ z0, z1, 
 const railCast = o => Array.from({ length: 13 }, (_, n) => (n - 5) * P).map(y => ({ z0: DECK - 6, z1: DECK + 2, spots: [[LINE - 8, y], [LINE + 8, y], [LINE + 8, y + P], [LINE - 8, y + P]].map(([p, q]) => [o[0] + p - q, o[1] + (p + q) / 2]) }));
 // A soft dark edge where a building meets the pavement.
 const touch = (c, o, x, y) => { for (const q of [5, 3, 1]) flat(c, o, x - q, y - q, B + q * 2, B + q * 2, 'rgba(24,26,48,.09)'); };
+// What a wet street shows: every column of a block's front, upside down below the line where it meets the pavement, fading out.
+function reflect(c, b, x, y) {
+  const [a, top] = b.at, w = b.img.width, k = canvas(w, 190), q = k.getContext('2d', { willReadFrequently: true }), tall = 46;
+  for (let i = 0; i < w; i++) { const u = Math.abs(i - a); if (u > B) continue; const low = Math.round(top + B - u / 2); q.save(); q.translate(0, low - top + tall); q.scale(1, -1); q.drawImage(b.img, i, low - tall, 1, tall, i, 0, 1, tall); q.restore(); }
+  // the fade follows the slanted front, so it is done in steps
+  q.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < w; i++) { const u = Math.abs(i - a); if (u > B) continue; const low = Math.round(B - u / 2); for (let n = 0; n < 6; n++) { q.fillStyle = `rgba(0,0,0,${.1 + n * .17})`; q.fillRect(i, low + n * 8, 1, 8); } }
+  c.drawImage(k, x, y + top);
+}
 export function buildFloor(w, h) {
-  const stand = [], casts = [], k = canvas(w, h), c = k.getContext('2d'), pools = canvas(w, h), n = pools.getContext('2d'), o = [X0 - WALLS[1][0], Y0 - H];
+  const stand = [], casts = [], mirror = canvas(w, h), k = canvas(w, h), c = k.getContext('2d'), pools = canvas(w, h), n = pools.getContext('2d'), o = [X0 - WALLS[1][0], Y0 - H];
   for (let i = -3; i <= 18; i++) for (let j = -3; j <= 18; j++) {
     const cx = o[0] + (i - j) * P, cy = o[1] + (i + j + 1) * P / 2, y = o[1] + (i + j) * P / 2 + C;
     if (i + j < 4 || cx < -P || cx > w + P || cy > h + P) continue;
     const b = i + j < 6 && block(i, j); if (b) casts.push(...cast(b, o, i * P + C, j * P + C));
     if (i + j < 5) continue;
     streets(c, o, i * P, j * P);
-    if (b) { touch(c, o, i * P + C, j * P + C); stand.push({ img: b.img, sides: b.sides, x: cx - b.at[0], y: y - b.at[1] }); } else openBlock(c, [cx, y], i, j);
+    if (b) { touch(c, o, i * P + C, j * P + C); stand.push({ img: b.img, at: b.at, sides: b.sides, x: cx - b.at[0], y: y - b.at[1] }); } else openBlock(c, [cx, y], i, j);
     for (const [u, v] of LAMPS) pool(n, cx + u - v, o[1] + (i + j) * P / 2 + (u + v) / 2, 62, .7);
   }
   const legs = canvas(w, h), c2 = legs.getContext('2d'), rail = buildRail(w, h, o);
   LEGS.filter(u => u > P / 2).forEach(y => box(c2, o, LINE, y, 5, 5, pillar(), pillar(), '#9A978D', '#9A978D')); c2.drawImage(rail, 0, 0);
-  return { img: k, pools, stand, rail: legs, casts: [...casts, ...railCast(o)], at: (x, y) => [o[0] + x - y, o[1] + (x + y) / 2] };
+  for (const b of stand) reflect(mirror.getContext('2d'), b, b.x, b.y);
+  return { img: k, pools, mirror, stand, rail: legs, casts: [...casts, ...railCast(o)], at: (x, y) => [o[0] + x - y, o[1] + (x + y) / 2] };
 }
 export function buildCity() {
   seed = 7;
-  const ground = canvas(W, H), g = ground.getContext('2d'), o = [X0, Y0], blocks = [], casts = railCast([X0, Y0]), pools = canvas(W, H), n = pools.getContext('2d');
+  const ground = canvas(W, H), g = ground.getContext('2d'), o = [X0, Y0], blocks = [], casts = railCast([X0, Y0]), pools = canvas(W, H), mirror = canvas(W, H), n = pools.getContext('2d');
   rect(g, 0, 0, W, H, '#070E24'); made.clear();
   for (let i = -8; i <= 12; i++) for (let j = -8; j <= 12; j++) {
     const x = i * P, y = j * P, cx = sx(x + P / 2, y + P / 2), cy = sy(x + P / 2, y + P / 2);
@@ -439,10 +449,10 @@ export function buildCity() {
     const b = block(i, j);
     touch(g, o, x + C, y + C); for (let q = 14; q < B; q += 28) for (const [u, v] of [[B + 9, q], [q, B + 9]]) pool(n, sx(x + C + u, y + C + v), sy(x + C + u, y + C + v), 30, .55);   // shop fronts spill light on the pavement
     for (const [u, v] of LAMPS) pool(n, sx(x + u, y + v), sy(x + u, y + v), 66, .8);
-    casts.push(...cast(b, o, x + C, y + C));
+    casts.push(...cast(b, o, x + C, y + C)); reflect(mirror.getContext('2d'), b, sx(x + C, y + C) - b.at[0], sy(x + C, y + C) - b.at[1]);
     blocks.push({ d: i + j, img: b.img, sides: b.sides, x: sx(x + C, y + C) - b.at[0], y: sy(x + C, y + C) - b.at[1] });
   }
-  return { ground, pools, casts, blocks: blocks.sort((a, b) => a.d - b.d), props: props(), ...buildLine(), train: buildTrain() };
+  return { ground, pools, mirror, casts, blocks: blocks.sort((a, b) => a.d - b.d), props: props(), ...buildLine(), train: buildTrain() };
 }
 
 // The elevated LRT, as it runs past Puduraya: over road i = 3, above people and buses, below nothing. The deck is one picture on top of everything; the pillars are street furniture, so buses pass in front of them.

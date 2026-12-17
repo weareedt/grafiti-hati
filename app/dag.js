@@ -12,7 +12,7 @@ import { STATIONS, endDot, waitingFor } from './stations.js';
 import { STAIN, serial, strokes } from './ticket.js';
 import { cleanPerson, drawingKey } from './checks.js';
 import { startFloor } from './floor.js';
-import { tinted, tinter, lightNow, street, castOf, castImage } from './light.js';
+import { tinted, tinter, lightNow, street, rainfall, castOf, castImage } from './light.js';
 import { cats } from './cats.js';
 import { Z, W, H, WALLS, P, S, R, C, sx, sy, buildCity, buildTraffic } from './city.js';
 
@@ -76,7 +76,7 @@ const under = o => { if (!seen.has(o.img)) seen.set(o.img, tinted(o.img, o.sides
 const carLight = views.map(v => under(v));
 function build() {
   seen.clear(); town = buildCity();
-  base = street(tinted(town.ground, null, 3), town.pools, town.casts, town.props.map(p => ({ img: p.img, a: sx(p.x, p.y), b: sy(p.x, p.y), ax: p.ax, ay: p.ay })));
+  base = street(tinted(town.ground, null, 3), town.pools, town.mirror, town.casts, town.props.map(p => ({ img: p.img, a: sx(p.x, p.y), b: sy(p.x, p.y), ax: p.ax, ay: p.ay })));
   const flat = k => { const o = { img: town[k] }, e = under(o); town[k] = o.img; return e; };
   sun = tinter([...new Set([flat('rail'), flat('canopy'), under(town.train), ...town.blocks.map(b => under(b)), ...town.props.map(p => under(p)), ...carLight])]);
   covers.clear(); edges.clear(); stands = null;
@@ -460,6 +460,28 @@ function poseOf(p, now, edge) {
   const s = sprite(p.char, view, still || hi ? (hi || (p.ride && (now - p.ride.from) % 5000 < 3000) ? 'wave' : 'idle') : p.held ? 'idle' : 'walk', edge && (hi || p.ride || p.board) ? tint(p) : null);
   return s.frames[Math.floor(now / 1000 * s.fps) % s.frames.length];
 }
+// Everyone's name under their feet, when they can be seen. Names that would lie on each other move apart.
+const names = new Map(), shower = rainfall(W, H, 520, 620);
+function nameOf(text) {
+  if (!names.has(text)) {
+    if (names.size > 300) names.clear();
+    const k = document.createElement('canvas'), c = k.getContext('2d'), font = '16px Silkscreen, monospace'; c.font = font;
+    k.width = Math.ceil(c.measureText(text).width) + 10; k.height = 20; c.font = font; c.textBaseline = 'middle';
+    c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = '#1A1020'; c.strokeText(text, 5, 10); c.fillStyle = '#FBF3E0'; c.fillText(text, 5, 10); names.set(text, k);   // the same dark edge as the people
+  }
+  return names.get(text);
+}
+function showNames(all, now) {
+  const put = [];
+  for (const p of [...all].sort((a, b) => a.x + a.y - b.x - b.y)) {
+    if (!(now < p.look)) { p.look = now + 250; p.seen = !hidden(p.x, p.y); }
+    if (p.tag || (!p.seen && !p.ride)) continue;
+    const k = nameOf(p.penName), a = sx(p.x, p.y), z = WALLS.find(([l, r]) => a >= l && a < r) || WALLS[1], x = Math.round(Math.max(z[0] + 2, Math.min(a - k.width / 2, z[1] - k.width - 2))), y = sy(p.x, p.y) + 3;
+    let low = 0; for (const o of put) if (x < o.x + o.w && x + k.width > o.x && y + low < o.y + 20 && y + low + 20 > o.y) low = o.y + 20 - y;
+    p.low = (p.low ?? low) + (low - (p.low ?? low)) * .25;
+    const at = Math.min(H - 20, Math.round(y + p.low)); put.push({ x, y: y + low, w: k.width }); ctx.drawImage(k, x, at);
+  }
+}
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
@@ -476,7 +498,7 @@ function frame(now) {
     else if (!p.ride.open && Math.abs(p.ride.bus.u - p.ride.bus.stop) < 1.5 && turn(p)) unfold(p);   // only once their own bus is there
     if (p.ride && !p.ride.open && found(p)) p.wave = Math.max(p.wave, now + 2000);
   }
-  sun.step(); const light = lightNow(), { lamps } = light;
+  sun.step(); const light = lightNow(), { lamps, rain, wet } = light;
   const put = (img, x, y, ax, ay) => ctx.drawImage(img, Math.round(sx(x, y) - ax), Math.round(sy(x, y) - ay));
   const person = p => put(poseOf(p, now, true), p.x, p.y, 12 * BIG, 27 * BIG);
   const vehicle = v => {
@@ -495,8 +517,15 @@ function frame(now) {
   ctx.drawImage(base, 0, 0);
   const moving = new Path2D();
   for (const v of vehicles) { const [x, y] = at(v), a = v.kind.len / 2, b = 7, [p, q] = v.axis === 'x' ? [a, b] : [b, a]; castOf(moving, [[-p, -q], [p, -q], [p, q], [-p, q]].map(([u, w]) => [sx(x + u, y + w), sy(x + u, y + w)]), 0, v.kind.len > 30 ? 20 : 11, light.cast); }
-  ctx.fillStyle = 'rgba(22,25,48,.36)'; ctx.fill(moving);
-  ctx.globalAlpha = .3;
+  ctx.fillStyle = `rgba(22,25,48,${.36 * light.dark})`; ctx.fill(moving);
+  if (wet) {   // people upside down on the wet street
+    ctx.globalAlpha = wet * .3;
+    for (const p of all) { const s = poseOf(p, now); ctx.save(); ctx.translate(Math.round(sx(p.x, p.y)) - 12 * BIG, Math.round(sy(p.x, p.y)) - 2); ctx.scale(1, -1); ctx.drawImage(s, 0, -26 * BIG); ctx.restore(); }
+    ctx.globalAlpha = 1;
+  }
+  if (rain) shower.ground(ctx, rain, dt);
+
+  ctx.globalAlpha = .3 * light.dark;
   for (const p of all) { const s = poseOf(p, now); castImage(ctx, s, Math.round(sx(p.x, p.y)), Math.round(sy(p.x, p.y)) - 2, 12 * BIG, 26 * BIG, light.cast, .7); }
   ctx.globalAlpha = 1;
   let i = 0;
@@ -506,6 +535,7 @@ function frame(now) {
   const T = town.train, run = now / 1000 * 70 % ((T.to - T.from + T.len) * 2.5);   // a train, then a quiet track
   ctx.drawImage(T.img, ...T.at(T.from - T.len + run));
   ctx.drawImage(town.canopy, 0, 0);
+  if (rain) shower.air(ctx, rain, dt);
   // found people and everyone with a ticket are drawn over the city; a spotlight falls on the found ones
   const lit = all.filter(p => p.wave > now || p.ride || p.board).sort((a, b) => a.x + a.y - b.x - b.y);
   for (const p of lit) if (p.wave > now) {
@@ -513,6 +543,7 @@ function frame(now) {
     for (let y = top; y < b + 7; y++) { const w = y < b ? 6 * BIG + Math.floor((y - top) / 7) : 14 + 6 * BIG - (y - b) * 3; ctx.fillStyle = 'rgba(255,236,190,.34)'; ctx.fillRect(a - w, y, w * 2, 1); }
   }
   lit.forEach(person);
+  showNames(all, now);
   // the pointer: a solid arrow from the ticket to its owner
   for (const p of all) if (p.ride?.open && now > p.ride.landed && now < p.ride.until) {
     const s = p.ride.spot, me = boxOf(p), x = me.x + me.w / 2, y = me.y + 24;

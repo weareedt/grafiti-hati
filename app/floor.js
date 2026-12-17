@@ -3,7 +3,7 @@
 // It is left open, so people standing on it are not lost in detail. No people, buses, trains or tickets come here; those stay on the walls.
 import { P, S, R, buildFloor } from './city.js';
 import { STATIONS } from './stations.js';
-import { tinted, tinter, street } from './light.js';
+import { tinted, tinter, lightNow, street, rainfall } from './light.js';
 
 const DRAW = 50000, HOLD = 12000, FADE = 3000;   // ms to draw the line, keep it, fade it
 // The walk in road junctions [i, j]. It leaves the wall below Muzium Telekom and comes back to it.
@@ -20,18 +20,18 @@ WALK.slice(1).forEach(([i, j], n) => {
 });
 
 export function startFloor(canvas) {
-  const c = canvas.getContext('2d'), t0 = performance.now(), w = canvas.width, h = canvas.height, { img, pools, stand, rail, casts, at } = buildFloor(w, h);
+  const c = canvas.getContext('2d'), t0 = performance.now(), w = canvas.width, h = canvas.height, { img, pools, mirror, stand, rail, casts, at } = buildFloor(w, h);
   // full brightness where it meets the centre wall, a little darker toward the open side
   const veil = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = veil.getContext('2d'), down = g.createLinearGradient(0, 0, 0, h);
   down.addColorStop(0, 'rgba(30,26,48,0)'); down.addColorStop(.25, 'rgba(30,26,48,.06)'); down.addColorStop(1, 'rgba(30,26,48,.42)');
   g.fillStyle = down; g.fillRect(0, 0, w, h);
-  const ground = tinted(img, null, 3), track = tinted(rail), houses = stand.map(b => ({ ...b, pic: tinted(b.img, b.sides) })), base = street(ground, pools, casts), light = tinter([track, ...houses.map(b => b.pic)]);
+  const ground = tinted(img, null, 3), track = tinted(rail), houses = stand.map(b => ({ ...b, pic: tinted(b.img, b.sides) })), base = street(ground, pools, mirror, casts), shower = rainfall(w, h, 420, 0), light = tinter([track, ...houses.map(b => b.pic)]);
   setInterval(light.step, 200);
   // paint lying on the road: right follows the street, and the years read upright from the open side
   const onRoad = (x, y, alongX) => { const [a, b] = at(x, y); if (alongX) c.setTransform(1, .5, -1, .5, a, b); else c.setTransform(1, -.5, 1, .5, a, b); };
   const draw = () => {
     const t = (performance.now() - t0) % (DRAW + HOLD + FADE), n = Math.min(1, t / DRAW) * dots.length, seen = t > DRAW + HOLD ? 1 - (t - DRAW - HOLD) / FADE : 1;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(base, 0, 0); c.drawImage(veil, 0, 0);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(base, 0, 0); const { rain } = lightNow(); if (rain) shower.ground(c, rain, .033, 2.2); c.drawImage(veil, 0, 0);
     c.fillStyle = '#FFE14A'; c.globalAlpha = .95 * seen;
     for (let i = 0; i < n; i++) if (!dots[i].off) { onRoad(dots[i].x, dots[i].y, dots[i].dx); c.fillRect(-1, -3, 2, 6); }
     c.font = '32px Silkscreen, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
