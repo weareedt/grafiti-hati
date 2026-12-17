@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Grafiti Hati · Control board</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 16px 20px 40px; background: #C3C1BA; color: #16161D; font: 16px/1.4 "IBM Plex Sans", system-ui, sans-serif; }
+h1 { font-size: 22px; margin: 0; } h2 { font-size: 18px; margin: 0 0 10px; } h3 { font-size: 17px; margin: 0; overflow-wrap: anywhere; }
+p { margin: 0; }
+header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 14px; } header h1 { margin-right: auto; }
+section { background: #FBFAF6; border: 2px solid #16161D; padding: 14px; margin-bottom: 16px; min-width: 0; }
+.two { display: grid; grid-template-columns: minmax(300px, 2fr) 5fr; gap: 16px; align-items: start; }
+button, .btn, input { min-height: 44px; border: 2px solid #16161D; font: 600 15px "IBM Plex Sans", system-ui, sans-serif; color: inherit; padding: 0 12px; border-radius: 0; }
+button, .btn { background: #E4E2DB; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
+button.go, button[aria-pressed=true] { background: #FFE14A; }
+button:disabled { opacity: .5; cursor: default; }
+input { background: #fff; font-weight: 400; font-size: 16px; width: 100%; }
+:focus-visible { outline: 3px solid #1D4FB8; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.links { display: grid; gap: 12px; margin-top: 12px; } .links a { color: #1D4FB8; overflow-wrap: anywhere; }
+#qr svg { display: block; width: 190px; height: 190px; background: #fff; }
+.hint { color: #4A4F5E; font-size: 14px; margin-top: 4px; }
+.bad { color: #A3241B; font-weight: 600; }
+#nums { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 12px; } #nums b { font-size: 22px; margin-right: 6px; }
+#list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+article { border: 2px solid #16161D; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #fff; }
+article.todo { outline: 5px solid #FFE14A; } article.off { background: #DEDCD5; }
+dl { margin: 0; display: grid; grid-template-columns: 46px 1fr; gap: 2px 8px; } dt { color: #4A4F5E; } dd { margin: 0; overflow-wrap: anywhere; } dd.cut { color: #A3241B; text-decoration: line-through; }
+article img { width: 100%; border: 1px solid #8E8C85; } article .row { margin-top: auto; } article .row button { flex: 1; justify-content: center; }
+.wall { position: relative; width: 100%; aspect-ratio: 2079 / 920; background: #000; } .wall iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+#try .two { grid-template-columns: 375px 1fr; } #phone { width: 375px; max-width: 100%; height: 700px; border: 2px solid #16161D; display: block; }
+[hidden] { display: none !important; }
+@media (max-width: 900px) { .two, #try .two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Grafiti Hati · Control board</h1>
+  <span id="state" role="status">Connecting...</span>
+  <button type="button" id="sign" hidden></button>
+</header>
+
+<main id="board" hidden>
+  <div class="two">
+    <section>
+      <h2>Session and links</h2>
+      <label for="sesi">Session name</label>
+      <input id="sesi" list="sesis" maxlength="20" autocapitalize="none" spellcheck="false" placeholder="empty = everyone">
+      <datalist id="sesis"><option value="cuba"></datalist>
+      <p class="hint">Small letters, numbers and dashes. Use <b>cuba</b> for tests.</p>
+      <div class="links">
+        <div><b>Phone (QR at the start)</b><br><a id="lPhone" target="_blank"></a><div id="qr"></div><a class="btn" id="qrSave" download>Save QR</a></div>
+        <div><b>DAG wall to watch from anywhere</b><br><a id="lWall" target="_blank"></a></div>
+        <div><b>DAG laptop</b><br><a href="dag.html" target="_blank" id="lMain"></a><p class="hint">Open full screen. It follows the buttons on the right.</p></div>
+      </div>
+    </section>
+    <section>
+      <h2>DAG laptop: what it shows</h2>
+      <p id="now"></p>
+      <div class="row" id="slots" style="margin: 10px 0"></div>
+      <div class="wall"><iframe id="live" title="What the DAG laptop shows" tabindex="-1"></iframe></div>
+      <p class="hint">This is a copy of the DAG laptop's page. People walk differently on each screen; the entries are the same.</p>
+    </section>
+  </div>
+
+  <section>
+    <h2 id="peopleH">People</h2>
+    <p id="feed" class="bad" role="status"></p>
+    <div id="nums"></div>
+    <div id="list"></div>
+    <div class="row" style="margin-top: 14px"><button type="button" id="wipe" hidden></button></div>
+  </section>
+
+  <section id="try">
+    <h2>Test the whole journey here</h2>
+    <div class="row" style="margin-bottom: 12px"><button type="button" id="tryNew" class="go">Start as a new test person</button><p class="hint">Uses the session cuba. Finish all five stations on the left and watch them on the wall.</p></div>
+    <div class="two" id="tryBox" hidden><iframe id="phone" title="Phone site, test session"></iframe><div class="wall"><iframe id="tryWall" title="DAG wall, test session"></iframe></div></div>
+  </section>
+</main>
+<script type="module" src="control.js"></script>
+</body>
+</html>

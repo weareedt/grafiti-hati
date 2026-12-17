@@ -9,13 +9,15 @@ let ready = null;
 // Open /?ujian to try the app without touching the live database (lasts until the tab closes).
 if (new URLSearchParams(location.search).has('ujian')) sessionStorage.setItem('gh.ujian', '1');
 
-function open() {
+function open(name) {
   return Promise.all([import(`${CDN}/firebase-app.js`), import(`${CDN}/firebase-firestore.js`)]).then(([{ initializeApp }, fs]) => {
-    const app = initializeApp(firebaseConfig);
+    const app = initializeApp(firebaseConfig, name);
     // Own named database inside the shared project, so the photobooth's data and rules stay untouched.
     return { app, db: fs.getFirestore(app, firebaseDatabaseId), fs };
   });
 }
+let opened = null;
+const reader = () => { opened ??= open('reader'); opened.catch(() => { opened = null; }); return opened; };   // the wall and the board, which only read
 function connect() {
   if (mode() === 'local') return Promise.resolve(null);
   ready ??= (async () => {
@@ -94,22 +96,54 @@ export async function findMe() {
   await c.fs.updateDoc(c.fs.doc(c.db, 'participants', c.uid), { waveAt: c.fs.serverTimestamp(), updatedAt: c.fs.serverTimestamp() });
 }
 
-// DAG room: live list of one session's people (newest 20) with their answers. No sign-in needed, reads are public.
-export async function watchRoom(session, max, onChange) {
-  const { db, fs } = await open();
+// Live list of one session's people (or the newest `max`) with their answers. No sign-in needed, reads are public. Resolves to a stop function.
+// all: the control board also sees hidden people.
+export async function watchRoom(session, max, onChange, onError, all = false) {
+  const { db, fs } = await reader();
   const col = fs.collection(db, 'participants'), people = new Map();
   const q = session ? fs.query(col, fs.where('session', '==', session)) : fs.query(col, fs.orderBy('createdAt', 'desc'), fs.limit(max));
   const emit = () => onChange([...people.values()].map(p => ({ id: p.id, ...p.data, answers: p.answers, extra: p.extra })));
-  fs.onSnapshot(q, snap => {
-    const keep = snap.docs.map(d => ({ id: d.id, data: d.data() })).filter(d => !d.data.hidden)
+  let over = false;
+  const end = () => { over = true; stop(); people.forEach(p => p.stop()); people.clear(); };
+  const fail = er => { if (!over) { end(); onError(er); } };
+  const stop = fs.onSnapshot(q, snap => {
+    const keep = snap.docs.map(d => ({ id: d.id, data: d.data() })).filter(d => all || !d.data.hidden)
       .sort((a, b) => (b.data.createdAt?.toMillis() ?? Infinity) - (a.data.createdAt?.toMillis() ?? Infinity)).slice(0, max);
     for (const [id, p] of people) if (!keep.some(k => k.id === id)) { p.stop(); people.delete(id); }
     for (const { id, data } of keep) {
       if (people.has(id)) { people.get(id).data = data; continue; }
       const p = { id, data, answers: {}, extra: {} };
-      p.stop = fs.onSnapshot(fs.collection(db, 'participants', id, 'answers'), s => { p.answers = Object.fromEntries(s.docs.map(d => [d.id, d.id === '1900' ? `${d.data().choice} ${d.data().text}` : d.data().text])); p.extra = Object.fromEntries(s.docs.map(d => [d.id, { choice: d.data().choice, drawing: d.data().drawing }])); emit(); });
+      p.stop = fs.onSnapshot(fs.collection(db, 'participants', id, 'answers'), s => { p.answers = Object.fromEntries(s.docs.map(d => [d.id, d.id === '1900' ? `${d.data().choice} ${d.data().text}` : d.data().text])); p.extra = Object.fromEntries(s.docs.map(d => [d.id, { choice: d.data().choice, drawing: d.data().drawing }])); emit(); }, fail);
       people.set(id, p);
     }
     emit();
-  }, er => console.error('Room feed stopped', er));
+  }, fail);
+  return end;
+}
+
+// What staff chose on control.html for the DAG laptop: { session, slot }. No slot = the loop plays.
+export async function watchWall(onChange, onError) {
+  const { db, fs } = await reader();
+  return fs.onSnapshot(fs.doc(db, 'wall', 'main'), s => onChange(s.data() || {}), onError);
+}
+
+// Staff actions for control.html. A separate sign-in, so it never replaces the visitor's own on the same browser.
+// Who counts as staff is decided by firestore.rules, not here.
+export async function staff(onUser) {
+  const [{ app, db, fs }, A] = await Promise.all([open('staff'), import(`${CDN}/firebase-auth.js`)]);
+  const auth = A.getAuth(app), person = id => fs.doc(db, 'participants', id);
+  A.onAuthStateChanged(auth, onUser);
+  return {
+    signIn: () => A.signInWithPopup(auth, new A.GoogleAuthProvider()),
+    signOut: () => A.signOut(auth),
+    allowed: () => fs.getDoc(fs.doc(db, 'staff', 'me')).then(() => true, er => { if (er.code === 'permission-denied') return false; throw er; }),
+    set: (id, data) => fs.updateDoc(person(id), data),
+    find: id => fs.updateDoc(person(id), { waveAt: fs.serverTimestamp() }),
+    wall: data => fs.setDoc(fs.doc(db, 'wall', 'main'), { ...data, updatedAt: fs.serverTimestamp() }, { merge: true }),
+    async remove(id) {
+      const b = fs.writeBatch(db);
+      (await fs.getDocs(fs.collection(db, 'participants', id, 'answers'))).forEach(d => b.delete(d.ref));
+      b.delete(person(id)); await b.commit();
+    }
+  };
 }

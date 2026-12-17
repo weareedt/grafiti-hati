@@ -1,6 +1,24 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // People who may use control.html, by Google account. Add an email here and deploy the rules again.
+    function staff() {
+      return request.auth != null && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') in ['dayang@weareedt.com', 'weareedt@gmail.com'];
+    }
+
+    // control.html reads this to learn whether it is signed in as staff. The document does not exist.
+    match /staff/me { allow read: if staff(); }
+
+    // What the DAG laptop shows, set on control.html.
+    match /wall/main {
+      allow read: if true;
+      allow create, update: if staff()
+        && request.resource.data.keys().hasOnly(['session', 'slot', 'updatedAt'])
+        && validSession(request.resource.data)
+        && (!('slot' in request.resource.data) || request.resource.data.slot == null || request.resource.data.slot in [0, 1, 2, 3, 4]);
+    }
+
     function validPenName(n) {
       return n is string && n.size() >= 2 && n.size() <= 20 && n.matches('[\\p{L}\\p{N}_.]+');
     }
@@ -21,7 +39,7 @@ service cloud.firestore {
     }
 
     match /participants/{uid} {
-      // DAG room reads everyone; staff hide entries by setting hidden in the console.
+      // DAG room reads everyone. Staff hide entries, approve drawings and find people on control.html.
       allow read: if true;
       allow create: if request.auth != null && request.auth.uid == uid
         && validPenName(request.resource.data.penName)
@@ -29,15 +47,21 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['penName', 'char', 'lang', 'hidden', 'createdAt', 'updatedAt', 'session'])
         && validLang(request.resource.data) && validChar(request.resource.data.char)
         && validSession(request.resource.data);
+      allow update: if staff()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'drawOk', 'waveAt'])
+        && request.resource.data.hidden is bool
+        && request.resource.data.get('drawOk', '') is string && request.resource.data.get('drawOk', '').size() < 80
+        && request.resource.data.get('waveAt', request.time) is timestamp;
       allow update: if request.auth != null && request.auth.uid == uid
         && validPenName(request.resource.data.penName)
         && request.resource.data.hidden == resource.data.hidden
+        && request.resource.data.get('drawOk', '') == resource.data.get('drawOk', '')
         && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.keys().hasOnly(['penName', 'char', 'lang', 'hidden', 'createdAt', 'updatedAt', 'session', 'waveAt'])
+        && request.resource.data.keys().hasOnly(['penName', 'char', 'lang', 'hidden', 'createdAt', 'updatedAt', 'session', 'waveAt', 'drawOk'])
         && validLang(request.resource.data) && validChar(request.resource.data.char)
         && validSession(request.resource.data)
         && (!('waveAt' in request.resource.data) || request.resource.data.waveAt is timestamp);
-      allow delete: if false;
+      allow delete: if staff();
 
       match /answers/{year} {
         allow read: if true;
@@ -50,7 +74,7 @@ service cloud.firestore {
           && request.resource.data.kind in ['sign', 'draw', 'listen', 'pick']
           && (!('choice' in request.resource.data) || request.resource.data.choice in ['JALAN', 'LORONG', 'neapolitan', 'keladi', 'kacangmerah', 'jagung', 'durian', 'perlahan', 'laju', 'sumbang'])
           && (!('drawing' in request.resource.data) || (request.resource.data.drawing is string && request.resource.data.drawing.size() <= 150000 && request.resource.data.drawing[0:22] == 'data:image/png;base64,'));
-        allow delete: if false;
+        allow delete: if staff();
       }
     }
   }

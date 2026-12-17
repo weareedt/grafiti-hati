@@ -14,7 +14,9 @@ app/       the deployable site (plain HTML/CSS/JS, no build step)
   city.js                         draws the isometric KL city: shoplots, landmarks, LRT, streets (landmarks are real, their positions are approximate)
   floor.js                        the DAG floor: the wall's streets carried on, with the five-year walk painted on the road
   checks.js                       checks on every text, drawing and character (used by the phone and the wall); word lists
-  check.html                      staff page beside the wall: approve drawings, hide people
+  control.html, control.js        staff control board, any device: links and QR, what the DAG laptop shows, live entries, approve drawings, test run
+  slots.js                        what plays in the DAG room, and for how long
+  check.html                      backup for the control board: works only on the DAG laptop, no sign-in
   db.js, firebase-config.js       saves participants to Firestore; falls back to this phone only when no config
   firestore.rules, firebase.json  Firestore rules and config
   assets/                         images the site uses
@@ -42,18 +44,21 @@ Open http://127.0.0.1:5173. Saves go to the live database, also from localhost. 
 
 - One QR at the start, one per session: `https://grafiti-hati.vercel.app/?sesi=sab-1`. The session name is stored with every entry. Stations have no QR; people check in on the map.
 - Unsent answers stay on the phone and are sent again when the signal returns or the page reopens.
-- Room laptop: open `/dag.html` full screen. It shows the newest 20 people, or one session with `?sesi=sab-1`. `?demo` shows 20 made-up people.
-- Drawings stay off the wall until staff approve them. Open `/check.html` in a second window of the same browser on the room laptop. Until then the stamp shows the person's 1850 word.
-- Hide an entry: use `/check.html`, or double-click its ticket on the DAG wall. `U` brings the last one back. This is remembered on that computer only. To hide someone on every screen, set `hidden` to `true` on `participants/{id}` in the Firebase console (database `graffiti-hati`).
+- Control board: `/control.html`, staff sign in with Google. Allowed emails are the list in `staff()` in `firestore.rules`; deploy the rules after changing it.
+- Room laptop: open `/dag.html` full screen. It follows the control board (which session, which work) and shows at most the newest 20 people. `?sesi=sab-1` fixes one session, `&tahan` stays on Grafiti Hati, `?demo` shows 20 made-up people.
+- Drawings stay off the wall until staff approve them on the control board. Until then the stamp shows the person's 1850 word.
+- Hide an entry on every screen on the control board. On this laptop only: double-click its ticket; `U` brings the last one back.
+- If the control board cannot be used, open `/check.html` in a second window of the same browser on the room laptop.
+- Tests: use the session `cuba`. The control board can delete everyone in it.
 - Keys on the room laptop: `1` to `5` hold a slot (`1` is Grafiti Hati), `0` goes back to the loop, `F` tests "find me".
-- The loop's order, times and video files are the `SLOTS` list at the top of `dag.js`.
+- The loop's order, times and video files are the list in `slots.js`.
 
 ## Setup
 
 - GitHub: `weareedt/grafiti-hati` (private). `main` is the live branch.
 - Vercel: project `grafiti-hati` in team `edt-projects`, root directory `app`. Live at https://grafiti-hati.vercel.app.
-- Firebase: project `mrc-photobooth`, Firestore database `graffiti-hati` (never touch the `(default)` database, it belongs to another client).
+- Firebase: own project `grafiti-hati-literatur`, free Spark plan, its `(default)` Firestore database in Singapore. Sign-in: anonymous for visitors, Google for staff. Free limits per day: 50,000 reads, 20,000 writes. Until 17 Dec 2026 the data was in `mrc-photobooth`.
 
 ## Deploy
 
-Push to `main` deploys the live site; any other branch gets a Vercel preview link. Firestore rules deploy with the Firebase CLI from `app/` (`firebase deploy --only firestore:rules --project mrc-photobooth`). When a change adds a field, deploy the rules before the site, or saves are refused. Secrets live in `app/.env.local`, which is never committed.
+Push to `main` deploys the live site; any other branch gets a Vercel preview link. Firestore rules deploy with the Firebase CLI from `app/` (`firebase deploy --only firestore:rules`). When a change adds a field, deploy the rules before the site, or saves are refused. Secrets live in `app/.env.local`, which is never committed.

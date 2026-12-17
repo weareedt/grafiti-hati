@@ -1,5 +1,13 @@
 {
-  "firestore": [
-    { "database": "graffiti-hati", "rules": "firestore.rules" }
-  ]
+  "firestore": { "database": "(default)", "location": "asia-southeast1", "rules": "firestore.rules" },
+  "auth": {
+    "providers": {
+      "anonymous": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Grafiti Hati",
+        "supportEmail": "dayang@weareedt.com",
+        "authorizedRedirectUris": ["https://grafiti-hati-literatur.firebaseapp.com/__/auth/handler"]
+      }
+    }
+  }
 }

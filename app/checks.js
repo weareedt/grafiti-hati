@@ -41,7 +41,7 @@ export const okName = n => typeof n === 'string' && /^[\p{L}\p{N}_. ]{2,20}$/u.t
 export const okText = s => typeof s === 'string' && !!s && s.length <= 80 && !rude(s) && !contact(s);
 
 // ---------- drawings ----------
-// Only a 300 x 220 PNG, the size our own canvas makes. What it shows cannot be judged here: staff approve it on check.html.
+// Only a 300 x 220 PNG, the size our own canvas makes. What it shows cannot be judged here: staff approve it on control.html.
 export function okDrawing(url) {
   if (typeof url !== 'string' || url.length > 150000 || !/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(url)) return false;
   const b = [...atob(url.slice(22, 54))].map(c => c.charCodeAt(0)), n = i => b[i] * 2 ** 24 + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];

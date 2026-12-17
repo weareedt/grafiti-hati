@@ -1,10 +1,12 @@
 // DAG room screen. Opens on the room laptop, full screen.
-//   dag.html             newest 20 people        dag.html?sesi=sab-1   only that session's people
+//   dag.html             the DAG laptop: follows control.html (session and work); newest 20 people until it is set
+//   dag.html?sesi=sab-1  always that session        &tahan   stay on Grafiti Hati, no loop (for testing)
 //   dag.html?demo        20 made-up people, nothing read from the database
 // Keys: 1 to 5 hold that slot (1 = Grafiti Hati), 0 goes back to the loop, F finds a random person (to test).
 // Double-click a ticket to take that person off this wall; U brings the last one back.
-// Drawings stay off the wall until staff approve them on check.html, opened on the same computer.
-import { watchRoom, mode } from './db.js';
+// Drawings stay off the wall until staff approve them: on control.html (any device) or check.html (this computer only).
+import { watchRoom, watchWall, mode } from './db.js';
+import { SLOTS } from './slots.js';
 import { STATIONS, endDot, waitingFor } from './stations.js';
 import { STAIN, serial, strokes } from './ticket.js';
 import { cleanPerson, drawingKey } from './checks.js';
@@ -12,14 +14,6 @@ import { startFloor } from './floor.js';
 import { Z, W, H, WALLS, P, S, R, C, sx, sy, buildCity, buildTraffic } from './city.js';
 
 // ---------- the loop ----------
-// Placeholder times and works until Fariz confirms. src: a video made on the DAG template; empty shows a title card.
-const SLOTS = [
-  { title: 'Grafiti Hati', room: true, seconds: 600 },
-  { title: 'UiTM · Art 1', src: '', seconds: 60 },
-  { title: 'UiTM · Art 2', src: '', seconds: 60 },
-  { title: 'ASWARA · Art 1 · Linocut', src: '', seconds: 60 },
-  { title: 'ASWARA · Art 2', src: '', seconds: 60 }
-];
 const CARS = 55, MAX = 20, CHAR = 45, READ = 8000, WAVE = 10000, LATE = 12000;   // people in the city; ms per written letter; ms a ticket stays once written; ms a "find me" lasts at least; ms before a ticket opens without its bus
 
 const $ = s => document.querySelector(s);
@@ -166,26 +160,27 @@ function sprite(char, view, anim, glow) {
   }
   return sprites.get(key);
 }
-// Staff decisions, kept on this computer only: people taken off the wall, and drawings that may be shown.
-// `hidden` in the database hides someone on every screen.
+// Staff decisions made beside this wall: people taken off, drawings that may be shown, drawings taken off again.
+// control.html makes the same decisions for every screen, in the database (`hidden`, `drawOk`).
 const kept = k => JSON.parse(localStorage.getItem(k) || '[]');
-const off = kept('gh.off'), ok = kept('gh.ok');
+const off = kept('gh.off'), ok = kept('gh.ok'), no = kept('gh.no');
+const mayShow = (p, key) => !no.includes(key) && (ok.includes(key) || p.drawOk === key);
 const desk = new BroadcastChannel('gh.wall');   // talks to check.html
 let feed = [];
 const set = (list, x, on) => { const i = list.indexOf(x); if (on && i < 0) list.push(x); else if (!on && i >= 0) list.splice(i, 1); };
-function decide() { localStorage.setItem('gh.off', JSON.stringify(off)); localStorage.setItem('gh.ok', JSON.stringify(ok)); sync(feed); }
+function decide() { localStorage.setItem('gh.off', JSON.stringify(off)); localStorage.setItem('gh.ok', JSON.stringify(ok)); localStorage.setItem('gh.no', JSON.stringify(no)); sync(feed); }
 function hide(p) { set(off, p.id, true); decide(); }
 function report() {
   desk.postMessage({ people: feed.map(d => {
     const p = cleanPerson(d), drawing = p?.extra['1850'].drawing;
-    return { id: d.id, penName: String(d.penName), answers: d.answers, blocked: !p, cut: Object.keys(d.answers || {}).filter(y => d.answers[y] && !p?.answers[y]), drawing, key: drawing && drawingKey(d.id, drawing), shown: !!drawing && ok.includes(drawingKey(d.id, drawing)), off: off.includes(d.id) };
+    return { id: d.id, penName: String(d.penName), answers: d.answers, blocked: !p, cut: Object.keys(d.answers || {}).filter(y => d.answers[y] && !p?.answers[y]), drawing, key: drawing && drawingKey(d.id, drawing), shown: !!drawing && mayShow(d, drawingKey(d.id, drawing)), off: off.includes(d.id) };
   }) });
 }
-desk.onmessage = ({ data: m }) => { if (m.hide) set(off, m.hide, m.on); if (m.draw) set(ok, m.draw, m.on); if (m.hide || m.draw) decide(); else report(); };
+desk.onmessage = ({ data: m }) => { if (m.hide) set(off, m.hide, m.on); if (m.draw) { set(ok, m.draw, m.on); set(no, m.draw, !m.on); } if (m.hide || m.draw) decide(); else if (m.ask) report(); };   // other walls in this browser also send their people here: never answer those
 function sync(all) {
   feed = all;
   const list = all.filter(p => !off.includes(p.id)).map(cleanPerson).filter(Boolean);
-  for (const p of list) { const d = p.extra['1850']; if (d.drawing && !ok.includes(drawingKey(p.id, d.drawing))) d.drawing = undefined; }
+  for (const p of list) { const d = p.extra['1850']; if (d.drawing && !mayShow(p, drawingKey(p.id, d.drawing))) d.drawing = undefined; }
   report();
   const ids = new Set(list.map(p => p.id));
   for (const [id, p] of people) if (!ids.has(id)) { const bus = p.ride?.bus || p.board?.bus || p.off; drop(p); p.tag?.remove(); people.delete(id); if (bus) release(bus); }
@@ -435,7 +430,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 startFloor($('#floor'));
-play(0);
+play(0, params.has('tahan'));
 
 // ---------- data ----------
 if (params.has('demo') || mode() === 'local') {
@@ -452,4 +447,22 @@ if (params.has('demo') || mode() === 'local') {
   });
   const some = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, pick(v)]));
   sync(names.map(n => ({ id: n, penName: n, char: some(look), answers: some(A), extra: { '1850': { drawing: pick([...sketches, undefined]) }, '2010': { choice: pick(Object.keys(STAIN)) } } })));
-} else watchRoom(params.get('sesi'), MAX, sync).catch(er => console.error('Could not open the room feed', er));
+} else {
+  // Shows one session at a time. A feed that stops (no signal, database refused) is opened again.
+  let showing = null, stop = Promise.resolve(() => {}), held;
+  const follow = sesi => {
+    if (sesi === showing) return;
+    showing = sesi; stop.then(f => f()); sync([]);
+    const again = er => { console.error('Room feed stopped', er); setTimeout(() => { if (showing === sesi) { showing = null; follow(sesi); } }, 20000); return () => {}; };
+    stop = watchRoom(sesi, MAX, list => { if (showing === sesi) sync(list); }, again).catch(again);
+  };
+  if (params.get('sesi')) follow(params.get('sesi'));
+  else {
+    const board = () => watchWall(d => {
+      follow(d.session || '');
+      if (d.slot !== held) { held = d.slot; if (SLOTS[held]) play(held, true); else play(slot); }
+    }, lost).catch(lost);
+    const lost = er => { console.error('Control board not reachable', er); if (showing === null) follow(''); setTimeout(board, 20000); };
+    board();
+  }
+}
