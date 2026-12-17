@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAG room mockup: how big things are</title>
+<style>
+:root { --h: 3; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #15151A; color: #F4F2EC; font: 16px/1.45 "IBM Plex Sans", system-ui, sans-serif; }
+header, section { max-width: 1240px; margin: 0 auto; padding: 18px 20px; }
+h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 0 0 8px; } p { margin: 0 0 8px; max-width: 78ch; }
+label { display: inline-flex; gap: 10px; align-items: center; margin: 8px 26px 0 0; font-weight: 600; } input { width: 200px; accent-color: #FFE14A; } output { min-width: 4ch; }
+#view { position: relative; width: 100%; max-width: 1240px; height: 620px; margin: 0 auto; overflow: hidden; background: #000; perspective-origin: 50% 50%; }
+#world { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; }
+.s { position: absolute; background-image: url(stage.jpg); background-size: 2079px 920px; backface-visibility: visible; }
+.p { position: absolute; transform-origin: 50% 100%; }
+#flat { position: relative; height: 420px; overflow: hidden; border: 1px solid #4b4b55; background: #000; }
+#flat .wall { position: absolute; left: 0; bottom: 0; background: url(stage.jpg) ; }
+table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #3a3a44; } td:nth-child(n+2) { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+<h1>DAG room: how big are the characters and tickets?</h1>
+<p>The proportions come from the DAG mapping template. The real wall height is <strong>not known yet</strong>: 3 m is a guess. Measure one wall and set it here, and every size below becomes real.</p>
+<label>Wall height <input id="h" type="range" min="2" max="6" step="0.1" value="3"><output id="hv"></output></label>
+<label>Stand further back <input id="d" type="range" min="0" max="500" value="230"></label>
+<label>Look left or right <input id="y" type="range" min="-60" max="60" value="0"></label>
+</header>
+<div id="view"><div id="world"></div></div>
+<section>
+<h2>Side by side, same scale</h2>
+<p>A 1.65 m person in front of the centre wall.</p>
+<div id="flat"></div>
+</section>
+<section>
+<h2>Sizes</h2>
+<table><thead><tr><th>Item</th><th>Real size</th><th>Easy to read from</th></tr></thead><tbody id="t"></tbody></table>
+<p style="margin-top:12px">"Easy to read from" is letter height × 200, a common signage rule. It does not count projector sharpness, spill light or people standing in the way. Test on site.</p>
+</section>
+<script>
+const $ = s => document.querySelector(s), params = new URLSearchParams(location.search);
+const L = 498, C = 963, R = 618, T = 302, D = 618;   // template units: left, centre, right, height, floor depth
+const person = (h, f = '#0b0b0f') => `<svg viewBox="0 0 60 165" height="${h}" style="display:block"><g fill="${f}" stroke="#F4F2EC" stroke-width="1.4"><path d="M16 62Q16 32 30 32T44 62L42 98H39L37 163H31L30 108L29 163H23L21 98H18Z"/><circle cx="30" cy="17" r="12.5"/></g></svg>`;
+const face = (w, h, x, y, t) => `<div class="s" style="width:${w}px;height:${h}px;background-position:${-x}px ${-y}px;transform:${t}"></div>`;
+function draw() {
+  const m = +$('#h').value, unit = m / T, tall = 1.65 / unit, back = +$('#d').value;
+  $('#hv').textContent = m.toFixed(1) + ' m';
+  // centre wall at z = 0, the floor comes toward the viewer
+  const at = (x, z) => `<div class="p" style="left:${x - tall * 30 / 165}px;top:${T / 2 - tall}px;transform:translateZ(${z}px)">${person(tall)}</div>`;
+  $('#world').innerHTML =
+    face(C, T, L, 0, `translate(${-C / 2}px,${-T / 2}px)`) +
+    face(L, T, 0, 0, `translate(${-C / 2 - L}px,${-T / 2}px) rotateY(90deg)`).replace('transform:', 'transform-origin:100% 50%;transform:') +
+    face(R, T, L + C, 0, `translate(${C / 2}px,${-T / 2}px) rotateY(-90deg)`).replace('transform:', 'transform-origin:0 50%;transform:') +
+    face(C, D, L, T, `translate(${-C / 2}px,${T / 2}px) rotateX(90deg)`).replace('transform:', 'transform-origin:50% 0;transform:') +
+    [[-330, 150], [-60, 250], [10, 270], [270, 180], [385, 380]].map(a => at(...a)).join('');
+  const v = $('#view'), f = v.clientWidth * .62, eye = 1.55 / unit;
+  v.style.perspective = f + 'px';
+  // the viewer stands at the open side, eyes 1.55 m up
+  $('#world').style.transform = `translateZ(${f}px) rotateY(${-$('#y').value}deg) translateZ(${-(D + back)}px) translateY(${eye - T / 2}px)`;
+  // flat view: centre wall only
+  const k = Math.min($('#flat').clientWidth / C, 400 / T);
+  $('#flat').innerHTML = `<div class="wall" style="width:${C * k}px;height:${T * k}px;background-size:${2079 * k}px ${920 * k}px;background-position:${-L * k}px 0"></div><div style="position:absolute;bottom:0;left:${C * k * .86}px">${person(tall * k)}</div>`;
+  const cm = u => (u * unit * 100 < 100 ? Math.round(u * unit * 100) + ' cm' : (u * unit).toFixed(2) + ' m'), far = u => (u * unit * 200).toFixed(0) + ' m';
+  const rows = [
+    ['Room (centre wall × floor depth)', `${cm(C)} × ${cm(D)}`, ''], ['Left wall, right wall', `${cm(L)}, ${cm(R)} long`, ''],
+    ['Character, head to shoes', cm(36), ''], ['Bus', `${cm(91)} long`, ''], ['Ticket', `${cm(285)} wide × ${cm(142)} high`, ''],
+    ['Handwritten answers (small letters)', cm(6), far(6)], ['Printed labels: "Bawa"', cm(6.4), far(6.4)], ['Smallest print: "BUKIT NANAS 1850"', cm(3.1), far(3.1)], ['Years on the floor', cm(30), far(30)]
+  ];
+  $('#t').innerHTML = rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+}
+for (const k of ['h', 'd', 'y']) { if (params.has(k)) $('#' + k).value = params.get(k); $('#' + k).addEventListener('input', draw); }
+addEventListener('resize', draw); draw();
+</script>
+</body>
+</html>

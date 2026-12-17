@@ -30,7 +30,6 @@
         <div class="win-body">
           <h1 class="tag">grafiti<br>hati</h1>
           <p class="lead" data-t="intro"></p>
-          <p class="en-sub" data-en="intro"></p>
           <div class="row-icon">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16161D" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="14" width="4" height="7"/><rect x="17" y="14" width="4" height="7"/></svg>
             <span data-t="ear"></span>
@@ -38,7 +37,6 @@
         </div>
       </div>
       <div class="years-wrap">
-        <span class="mono" data-t="icons"></span>
         <div class="years" id="years" role="img"></div>
       </div>
     </main>
@@ -53,7 +51,6 @@
         <div class="win-body">
           <h1 class="h1" data-t="penH1"></h1>
           <label for="penname" class="label" data-t="penBody"></label>
-          <p class="en-sub" data-en="penBody"></p>
           <input id="penname" name="penname" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" required aria-describedby="penHelp penErr">
           <p class="helper" id="penHelp" data-t="penHelper"></p>
           <p class="error" id="penErr" role="alert"></p>
@@ -118,7 +115,6 @@
         <div class="win-body">
           <h1 class="h1 sr-only" data-t="storyH1"></h1>
           <p class="lead story-text"><span class="sr-only" data-t="story"></span><span aria-hidden="true" id="storyType"></span><span class="story-cur" aria-hidden="true">_</span></p>
-          <p class="en-sub" data-en="story"></p>
         </div>
       </div>
       <div class="near story-who">
@@ -180,7 +176,6 @@
           <p class="mono" data-t="appears"></p>
           <h1 class="h1" id="stName"></h1>
           <p class="lead" id="stStory"></p>
-          <p class="en-sub" id="stStoryEn"></p>
         </div>
       </div>
     </main>
@@ -194,7 +189,6 @@
         <div class="win-title"><span id="inTitle"></span><span class="win-ctrl" aria-hidden="true"><span class="bv">_</span><span class="bv">□</span><span class="bv">×</span></span></div>
         <div class="game-body">
           <h1 class="lead in-prompt" id="inPrompt"></h1>
-          <p class="en-sub" id="inPromptEn"></p>
           <div class="audio inset" id="inAudio" hidden>
             <span class="mono" data-t="ear"></span>
             <div class="player">
@@ -202,7 +196,8 @@
               <span class="track inset" aria-hidden="true"><span id="playBar"></span></span>
               <span class="mono" id="playTime">0:00</span>
             </div>
-            <audio id="bunyi" src="assets/bunyi-2026.mp3" preload="none"></audio>
+            <p class="error" id="playErr" role="alert"></p>
+            <audio id="bunyi" src="assets/bunyi-2026.mp3" preload="metadata"></audio>
           </div>
           <div class="flavours" id="inFlavours" role="radiogroup" hidden></div>
           <div class="prefix" id="inPrefix" role="radiogroup" hidden></div>
@@ -233,7 +228,6 @@
           <h1 class="h1" data-t="caught"></h1>
           <p class="tag frag" id="cFrag"></p>
           <p class="badge" id="cBadge"></p>
-          <p class="lead" data-t="caughtBody"></p>
           <div class="progress inset" role="img" id="cProgress"></div>
           <p class="helper" id="cCount"></p>
         </div>
@@ -251,7 +245,6 @@
           <h1 class="h1" data-t="doneH1"></h1>
           <canvas id="doneChar" class="big-char" width="20" height="25" aria-hidden="true"></canvas>
           <p class="lead" data-t="doneBody"></p>
-          <p class="en-sub" data-en="doneBody"></p>
           <p class="to-dag mono"><span aria-hidden="true">→ </span><span data-t="toDag"></span></p>
           <button type="button" class="secondary mid" data-go="ticket" data-t="seeTicket"></button>
         </div>

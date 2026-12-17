@@ -11,16 +11,17 @@
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 #stage { position: absolute; left: 0; top: 0; width: 2079px; height: 920px; transform-origin: 0 0; background: #000; }
 #city { position: absolute; left: 0; top: 0; width: 2079px; height: 301.5px; image-rendering: pixelated; }
-#floor { position: absolute; left: 498px; top: 302px; width: 963px; height: 618px; background: #070E24 url(assets/map.png) center / cover; image-rendering: pixelated; }
-#floor::after { content: ""; position: absolute; inset: 0; background: rgba(7, 14, 36, .72); }
+#floor { position: absolute; left: 498px; top: 302px; width: 963px; height: 618px; image-rendering: pixelated; }
+/* Tickets and name tags live in here. It ends where the walls end, so nothing can reach the floor. */
+#over { position: absolute; left: 0; top: 0; width: 2079px; height: 302px; overflow: hidden; }
 /* The bus ticket: a stub and two folds that open together like a concertina. --o is how far each fold is turned away; the second fold is always moved to the edge of the first, so they never come apart. */
 @property --o { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
 .ticket { position: absolute; display: flex; width: 356px; height: 178px; color: #5A1E2A; filter: drop-shadow(4px 4px 0 rgba(22, 22, 29, .7)); z-index: 1; --o: 89deg; transform: translate(var(--dx), var(--dy)) scale(.08); transition: --o .5s cubic-bezier(.5, 0, .6, 1), transform .5s .38s cubic-bezier(.5, 0, .8, .6); }
 .ticket.in { --o: 0deg; transform: none; transition: transform .7s cubic-bezier(.2, .7, .3, 1), --o .95s .4s cubic-bezier(.45, 0, .15, 1); }
 .ticket.found { filter: drop-shadow(0 0 0 #FFE14A) drop-shadow(3px 0 0 #FFE14A) drop-shadow(-3px 0 0 #FFE14A) drop-shadow(0 3px 0 #FFE14A) drop-shadow(0 -3px 0 #FFE14A); }
 .ticket section { height: 178px; background: #F1D3C2; overflow: hidden; }
-.stub { flex: 0 0 42px; display: flex; flex-direction: column; justify-content: space-between; padding: 8px 0 4px 3px; text-align: center; font: 14px/14px VT323, monospace; border-right: 1px dashed #5A1E2A; mask: radial-gradient(circle 3px at 0 5px, #0000 95%, #000) 0 0 / 100% 10px; }
-.stub span::before { content: ""; display: block; width: 12px; height: 12px; margin: 0 auto 1px; border-radius: 50%; background: #16306F; }
+.stub { flex: 0 0 42px; display: flex; flex-direction: column; justify-content: space-between; padding: 8px 0 4px 3px; text-align: center; font: 14px/14px VT323, monospace; border-right: 1px dashed #5A1E2A; mask: radial-gradient(circle 3px at 0 5px, #0000 95%, #000) 0 0 / 100% 10px, radial-gradient(circle 6.5px at 22px 14px, #0000 95%, #000) 0 0 / 100% 34.75px; mask-composite: intersect; }   /* torn edge, and five real holes the city shows through */
+.stub span::before { content: ""; display: block; width: 16px; height: 16px; margin: -2px auto -1px; border-radius: 50%; border: 2px solid rgba(90, 30, 42, .55); }
 .ticket small { font: 400 11.5px/14px "IBM Plex Mono", monospace; }
 .ticket h2 { margin: 0; font: 400 8px/19px Silkscreen, monospace; }
 .fold { padding: 0 8px; font: 24px/.84 "Reenie Beanie", cursive; transform-origin: 0 0; position: relative; overflow-wrap: anywhere; }
@@ -53,7 +54,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 <body>
 <div id="stage">
   <canvas id="city" width="1386" height="201"></canvas>
-  <div id="floor"></div>
+  <canvas id="floor" width="321" height="206"></canvas>
   <div id="over"></div>
   <div id="show" hidden></div>
 </div>

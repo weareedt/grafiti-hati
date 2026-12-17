@@ -3,9 +3,12 @@
 //   dag.html?demo        20 made-up people, nothing read from the database
 // Keys: 1 to 5 hold that slot (1 = Grafiti Hati), 0 goes back to the loop, F finds a random person (to test).
 // Double-click a ticket to take that person off this wall; U brings the last one back.
+// Drawings stay off the wall until staff approve them on check.html, opened on the same computer.
 import { watchRoom, mode } from './db.js';
 import { STATIONS, endDot, waitingFor } from './stations.js';
 import { STAIN, serial, strokes } from './ticket.js';
+import { cleanPerson, drawingKey } from './checks.js';
+import { startFloor } from './floor.js';
 import { Z, W, H, WALLS, P, S, R, C, sx, sy, buildCity, buildTraffic } from './city.js';
 
 // ---------- the loop ----------
@@ -43,7 +46,7 @@ function play(i, hold = false) {
 addEventListener('keydown', e => {
   if (e.key === '0') play(slot);
   else if (SLOTS[e.key - 1]) play(e.key - 1, true);
-  else if (e.key === 'u') { off.pop(); localStorage.setItem('gh.off', JSON.stringify(off)); sync(feed); }
+  else if (e.key === 'u') { off.pop(); decide(); }
   else if (e.key === 'f' && people.size) wave([...people.values()][Math.floor(rnd(0, people.size))]);
 });
 
@@ -52,7 +55,7 @@ const ctx = $('#city').getContext('2d');
 let town = buildCity();
 document.fonts.load('8px Silkscreen').then(() => { town = buildCity(); covers.clear(); edges.clear(); });   // again once the sign font is in
 const traffic = buildTraffic();
-// Everything happens on the three walls. The floor is left plain until it is decided what goes there. slots: how many random tickets may be open on a wall at once.
+// Everything happens on the three walls. The floor only has its own map (floor.js). slots: how many random tickets may be open on a wall at once.
 const ZONES = WALLS.map(([x0, x1], i) => ({ x0, x1, y0: 0, y1: H, slots: [2, 3, 2][i] }));
 const zoneAt = (a, b) => ZONES.find(z => a >= z.x0 + 12 && a <= z.x1 - 12 && b >= z.y0 + 29 && b <= z.y1 - 3);
 const depth = (x, y) => Math.floor(x / P) + Math.floor(y / P);
@@ -161,13 +164,27 @@ function sprite(char, view, anim, glow) {
   }
   return sprites.get(key);
 }
-// People taken off this wall by hand. Kept on this computer only; `hidden` in the database hides someone everywhere.
-const off = JSON.parse(localStorage.getItem('gh.off') || '[]');
+// Staff decisions, kept on this computer only: people taken off the wall, and drawings that may be shown.
+// `hidden` in the database hides someone on every screen.
+const kept = k => JSON.parse(localStorage.getItem(k) || '[]');
+const off = kept('gh.off'), ok = kept('gh.ok');
+const desk = new BroadcastChannel('gh.wall');   // talks to check.html
 let feed = [];
-function hide(p) { off.push(p.id); localStorage.setItem('gh.off', JSON.stringify(off)); sync(feed); }
+const set = (list, x, on) => { const i = list.indexOf(x); if (on && i < 0) list.push(x); else if (!on && i >= 0) list.splice(i, 1); };
+function decide() { localStorage.setItem('gh.off', JSON.stringify(off)); localStorage.setItem('gh.ok', JSON.stringify(ok)); sync(feed); }
+function hide(p) { set(off, p.id, true); decide(); }
+function report() {
+  desk.postMessage({ people: feed.map(d => {
+    const p = cleanPerson(d), drawing = p?.extra['1850'].drawing;
+    return { id: d.id, penName: String(d.penName), answers: d.answers, blocked: !p, cut: Object.keys(d.answers || {}).filter(y => d.answers[y] && !p?.answers[y]), drawing, key: drawing && drawingKey(d.id, drawing), shown: !!drawing && ok.includes(drawingKey(d.id, drawing)), off: off.includes(d.id) };
+  }) });
+}
+desk.onmessage = ({ data: m }) => { if (m.hide) set(off, m.hide, m.on); if (m.draw) set(ok, m.draw, m.on); if (m.hide || m.draw) decide(); else report(); };
 function sync(all) {
   feed = all;
-  const list = all.filter(p => !off.includes(p.id));
+  const list = all.filter(p => !off.includes(p.id)).map(cleanPerson).filter(Boolean);
+  for (const p of list) { const d = p.extra['1850']; if (d.drawing && !ok.includes(drawingKey(p.id, d.drawing))) d.drawing = undefined; }
+  report();
   const ids = new Set(list.map(p => p.id));
   for (const [id, p] of people) if (!ids.has(id)) { const bus = p.ride?.bus || p.board?.bus || p.off; drop(p); p.tag?.remove(); people.delete(id); if (bus) release(bus); }
   for (const d of list) {
@@ -314,11 +331,11 @@ function unfold(p) {
   write(one, 'Bunyi malam ini: ', a['2026'] && endDot(a['2026']));
   write(one, 'Aku masih menunggu ', a['2010'] && waitingFor(a['2010']));
   write(one, '', a['1994'] && endDot(a['1994']));
-  const tones = STAIN[extra['2010']?.choice] || [];
+  const taste = extra['2010']?.choice, tones = Object.hasOwn(STAIN, taste) ? STAIN[taste] : [];
   one.style.backgroundImage = tones.map((c, i) => `radial-gradient(circle ${tones.length > 1 ? 32 : 46}px at ${tones.length > 1 ? 112 + i * 34 : 150}px ${116 + [0, 10, -4][i]}px, ${c}8C, ${c}30 75%, ${c}00)`).join();
   const stamp = make('div', 'stamp'), pic = extra['1850']?.drawing;
   stamp.append(make('em', '', a['1850'] || ''), make('small', '', 'BUKIT NANAS 1850'));
-  if (typeof pic === 'string' && pic.startsWith('data:image/png;')) strokes(pic).then(s => {
+  if (pic) strokes(pic).then(s => {
     if (!s) return;
     const z = Math.min(62 / s.w, 44 / s.h), k = Object.assign(document.createElement('canvas'), { width: Math.ceil(s.w * z * 2), height: Math.ceil(s.h * z * 2) });
     k.getContext('2d').drawImage(s.k, s.x, s.y, s.w, s.h, 0, 0, k.width, k.height);
@@ -411,6 +428,7 @@ function frame(now) {
   }
 }
 requestAnimationFrame(frame);
+startFloor($('#floor'));
 play(0);
 
 // ---------- data ----------

@@ -75,10 +75,14 @@ export async function drawTicket(a) {
   const k = Math.min(2.95, (H - BAR - 130) / TH);
 
   c.translate(W / 2, BAR + (H - BAR) / 2); c.rotate(-.02); c.scale(k, k); c.translate(-150, -TH / 2);
-  c.fillStyle = 'rgba(22,22,29,.35)'; c.fillRect(5, 6, 300, TH);
-  // paper with a torn top edge
-  c.beginPath(); c.moveTo(0, TH); c.lineTo(0, 3); for (let x = 0; x <= 300; x += 6) c.lineTo(x, x / 6 % 2 ? 0 : 4); c.lineTo(300, TH); c.closePath();
-  c.fillStyle = '#F1D3C2'; c.fill(); c.save(); c.clip();
+  // paper with a torn top edge and five real holes: the map shows through them
+  const holeY = i => BODY + 18 + i * (bodyH - 48) / 4;
+  const paper = (dx, dy) => {
+    c.beginPath(); c.moveTo(dx, TH + dy); c.lineTo(dx, 3 + dy); for (let x = 0; x <= 300; x += 6) c.lineTo(x + dx, (x / 6 % 2 ? 0 : 4) + dy); c.lineTo(300 + dx, TH + dy); c.closePath();
+    STATIONS.forEach((_, i) => { c.moveTo(34 + dx, holeY(i) + dy); c.arc(26 + dx, holeY(i) + dy, 8, 0, 7); });
+  };
+  paper(5, 6); c.fillStyle = 'rgba(22,22,29,.35)'; c.fill('evenodd');
+  paper(0, 0); c.fillStyle = '#F1D3C2'; c.fill('evenodd'); c.save(); c.clip('evenodd');
   c.fillStyle = 'rgba(90,30,42,.035)'; for (let x = 0; x < 300; x += 5) c.fillRect(x, 0, 2, TH);
   // ice-cream stain, behind the words
   const tones = STAIN[a.extra['2010']?.choice] || [];
@@ -99,8 +103,8 @@ export async function drawTicket(a) {
   // five punched holes, in walking order
   c.strokeStyle = INK; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(52, BODY); c.lineTo(52, SIG); c.stroke(); c.setLineDash([]);
   STATIONS.forEach(({ year }, i) => {
-    const y = BODY + 18 + i * (bodyH - 48) / 4;
-    c.fillStyle = '#16306F'; c.beginPath(); c.arc(26, y, 7.5, 0, 7); c.fill();
+    const y = holeY(i);
+    c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.arc(26, y, 8, 0, 7); c.stroke();
     c.textAlign = 'center'; c.font = crt(15); c.fillStyle = INK; c.fillText(year, 26, y + 20);
   });
   let y = BODY + 12;

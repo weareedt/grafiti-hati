@@ -2,11 +2,22 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function validPenName(n) {
-      return n is string && n.size() >= 2 && n.size() <= 20;
+      return n is string && n.size() >= 2 && n.size() <= 20 && n.matches('[\\p{L}\\p{N}_.]+');
     }
 
     function validSession(d) {
-      return !('session' in d) || (d.session is string && d.session.size() <= 20);
+      return !('session' in d) || (d.session is string && d.session.matches('[a-z0-9-]{0,20}'));
+    }
+
+    function validLang(d) {
+      return d.lang in ['BM', 'EN'];
+    }
+
+    // The character is 11 short words or colours, nothing else.
+    function validChar(c) {
+      return c is map
+        && c.keys().hasOnly(['hairStyle', 'hair', 'hijab', 'hat', 'skin', 'topType', 'top', 'bottomType', 'bottom', 'shoes', 'acc'])
+        && c.values().join(' ').matches('[#A-Za-z0-9 ]{0,120}');
     }
 
     match /participants/{uid} {
@@ -16,12 +27,14 @@ service cloud.firestore {
         && validPenName(request.resource.data.penName)
         && request.resource.data.hidden == false
         && request.resource.data.keys().hasOnly(['penName', 'char', 'lang', 'hidden', 'createdAt', 'updatedAt', 'session'])
+        && validLang(request.resource.data) && validChar(request.resource.data.char)
         && validSession(request.resource.data);
       allow update: if request.auth != null && request.auth.uid == uid
         && validPenName(request.resource.data.penName)
         && request.resource.data.hidden == resource.data.hidden
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.keys().hasOnly(['penName', 'char', 'lang', 'hidden', 'createdAt', 'updatedAt', 'session', 'waveAt'])
+        && validLang(request.resource.data) && validChar(request.resource.data.char)
         && validSession(request.resource.data)
         && (!('waveAt' in request.resource.data) || request.resource.data.waveAt is timestamp);
       allow delete: if false;
@@ -32,8 +45,11 @@ service cloud.firestore {
           && year in ['1850', '1900', '1994', '2010', '2026']
           && request.resource.data.year == year
           && request.resource.data.keys().hasOnly(['year', 'kind', 'text', 'choice', 'drawing', 'lang', 'createdAt'])
-          && request.resource.data.text is string && request.resource.data.text.size() <= 120
-          && (!('drawing' in request.resource.data) || (request.resource.data.drawing is string && request.resource.data.drawing.size() <= 150000));
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 80
+          && validLang(request.resource.data)
+          && request.resource.data.kind in ['sign', 'draw', 'listen', 'pick']
+          && (!('choice' in request.resource.data) || request.resource.data.choice in ['JALAN', 'LORONG', 'neapolitan', 'keladi', 'kacangmerah', 'jagung', 'durian', 'perlahan', 'laju', 'sumbang'])
+          && (!('drawing' in request.resource.data) || (request.resource.data.drawing is string && request.resource.data.drawing.size() <= 150000 && request.resource.data.drawing[0:22] == 'data:image/png;base64,'));
         allow delete: if false;
       }
     }
