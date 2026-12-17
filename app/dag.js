@@ -107,13 +107,16 @@ for (const axis of ['x', 'y']) for (const dir of [1, -1]) for (let n = -8; n <= 
   const on = []; for (let u = -10 * P; u < 14 * P; u += 8) if (inView({ axis, dir, n }, u)) on.push(u);
   if (on.length > 24) lanes.push({ axis, dir, n, from: on[0] - 30, to: on.at(-1) + 30 });
 }
-const kinds = () => (Math.random() < .05 && ![...vehicles].some(v => v.kind === traffic.durian) ? traffic.durian : Math.random() < .5 ? pick(traffic.buses) : pick(traffic.cars));
+const busesIn = list => [...list].filter(v => traffic.buses.includes(v.kind));
+const kinds = () => (Math.random() < .05 && ![...vehicles].some(v => v.kind === traffic.durian) ? traffic.durian : Math.random() < .3 && busesIn(vehicles).length < 14 ? pick(traffic.buses) : pick(traffic.cars));
 const sameLane = (v, o) => o !== v && o.axis === v.axis && o.dir === v.dir && o.n === v.n;
 const clear = v => ![...vehicles].some(o => sameLane(v, o) && Math.abs(o.u - v.u) < (o.kind.len + v.kind.len) / 2 + 8);
 function addTraffic(anywhere) {
   const l = pick(lanes), v = { ...l, kind: kinds(), speed: 0, max: rnd(26, 38), idle: 0 };
   v.u = anywhere ? rnd(l.from, l.to) : l.dir > 0 ? l.from : l.to;
   if (((v.u % P) + P) % P < C + 24 && anywhere) return;
+  const ahead = [...vehicles].filter(o => sameLane(v, o));   // no second bus in a lane, and nobody joins a queue behind a waiting one
+  if (ahead.length > 3 || ahead.some(o => o.call) || (traffic.buses.includes(v.kind) && busesIn(ahead).length)) return;
   if (clear(v)) vehicles.add(v);
 }
 for (let i = 0; i < 220 && vehicles.size < CARS; i++) addTraffic(true);
@@ -292,6 +295,7 @@ function call(p) {
   if (!lane || !inFull(p.x, p.y)) return false;
   const v = { ...lane, kind: pick(traffic.buses), speed: 60, max: 34, idle: 0, call: true }, { dir, stop } = lane, mine = [...vehicles].filter(o => sameLane(v, o));
   if (mine.some(o => o.call)) return false;   // one called bus per lane, so nobody's bus is stuck behind another
+  if (!found(p) && busesIn(mine).length > 1) return false;   // enough buses on this road; someone pressing "find me" never has to wait for that
   const [a, b] = at(v, stop), park = { x: sx(a, b) - 32, y: sy(a, b) - 38, w: 64, h: 54 }, spot = spotFor(p, z, me, park);
   if (!spot) return false;
   let bus = mine.filter(o => traffic.buses.includes(o.kind) && (stop - o.u) * dir > 20 && (stop - o.u) * dir < 260).sort((x, y) => Math.abs(x.u - stop) - Math.abs(y.u - stop))[0];
@@ -436,6 +440,7 @@ function unfold(p) {
 }
 // Every second: found people first, then one more random person wherever a surface has room, whoever spoke longest ago.
 setInterval(() => {
+  if (performance.now() - last > 1000) return;   // the picture is paused (hidden tab, busy computer): no bus could drive away, so call none
   if (!SLOTS[slot].room) return;
   const now = performance.now(), all = [...people.values()].filter(p => !p.gone && !p.board);
   for (const p of all) {
