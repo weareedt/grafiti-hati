@@ -40,7 +40,7 @@ export const STATIONS = [
     },
     keepsake: { BM: 'AISKRIM', EN: 'ICE CREAM' },
     options: [['neapolitan', 'neapolitan', 'neapolitan', 'linear-gradient(90deg,#F2A1B3 0 33%,#F6EBD2 33% 66%,#6B4A2E 66%)'], ['keladi', 'keladi', 'yam', '#9B7BB8'], ['kacangmerah', 'kacang merah', 'red bean', '#8A2E3B'], ['jagung', 'jagung', 'sweet corn', '#F4D35E'], ['durian', 'durian', 'durian', '#D8C778']],
-    BM: { story: 'Pada tahun 2000 Bukit Bintang Girls School tak jadi dirobohkan. Tiada mall, tiada Pavi. Sekolah dibuka seperti biasa. Rivalry BBGS dan CBN seperti biasa. Panas petang, aiskrim mulai cair di tangan sementara bas sekolah belum tiba. Di antara dua loceng, kita perlahan-lahan belajar menjadi dewasa.', status: 'PILIH + TULIS', prompt: 'Pilih perisa aiskrim.', label: 'Sambung ayat ini: Aku masih menunggu…' },
+    BM: { story: 'Pada tahun 2000 Bukit Bintang Girls School tak jadi dirobohkan. Tiada mall, tiada Pavi. Sekolah dibuka seperti biasa. BBGS masih rival CBN. Panas petang, aiskrim mulai cair di tangan sementara bas sekolah belum tiba. Di antara dua loceng, kita perlahan-lahan belajar menjadi dewasa.', status: 'PILIH + TULIS', prompt: 'Pilih perisa aiskrim.', label: 'Sambung ayat ini: Aku masih menunggu…' },
     EN: { story: 'In 2000, Bukit Bintang Girls School was never torn down. No mall, no Pavi. School opened as usual. The BBGS and CBN rivalry carried on as usual. Afternoon heat, ice cream melting in hand while the school bus stays out of sight. Between two bells, we slowly learn to grow up.', status: 'PICK + WRITE', prompt: 'Pick your ice-cream flavour.', label: 'Finish the line: I’m still waiting for…' }
   },
   {
@@ -51,7 +51,7 @@ export const STATIONS = [
     },
     keepsake: { BM: 'GITAR', EN: 'GUITAR' },
     options: [['perlahan', 'Perlahan (Rindu)', 'Slow (Longing)'], ['laju', 'Laju (Nekad)', 'Fast (Determined)'], ['sumbang', 'Sumbang (Keliru)', 'Off-key (Confused)']],
-    BM: { story: 'Baru turun bas di Puduraya dengan gitar di bahu dan poket yang ringan. Di kota ini, setiap petikan tali adalah doa mencari rezeki.', status: 'PILIH + TULIS', prompt: 'Pilih rentak gitarmu:', label: 'Tulis satu baris lirik (atau pesan) untuk dirimu yang baru turun bas di Puduraya:', ph: 'Cth: "Jangan pulang sebelum namamu dipanggil"' },
+    BM: { story: 'Baru turun bas di Puduraya dengan gitar di bahu dan poket yang ringan. Di kota ini, setiap petikan tali gitar bagaikan doa mencari rezeki.', status: 'PILIH + TULIS', prompt: 'Pilih rentak gitarmu:', label: 'Tulis satu baris lirik (atau pesan) untuk dirimu yang baru turun bas di Puduraya:', ph: 'Cth: "Jangan pulang sebelum namamu dipanggil"' },
     EN: { story: 'Fresh off the bus at Puduraya, guitar slung over a shoulder and pockets light. In this city, every strum is a prayer to get by.', status: 'PICK + WRITE', prompt: 'Pick your guitar rhythm:', label: 'Write one lyric line (or message) to yourself, just off the bus at Puduraya:', ph: 'e.g. "Don’t go home before they call your name"' }
   }
 ];
