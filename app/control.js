@@ -69,24 +69,21 @@ $('#sesi').addEventListener('change', () => { session = $('#sesi').value; localS
 
 // ---------- groups: has a group started, and the groups before it ----------
 // Each "New group starts now" press is kept (db.js: groups). Everyone who joins after a press, until the next press or undo, is that group.
-// People who joined with no group started are grouped by join time: 20 minutes with nobody joining starts the next group.
-// Each session name is grouped on its own, so test entries do not split a real group.
-const GAP = 20 * 60000;
+// Only pressed groups are listed; people who joined with no group started are counted in one line under the list.
 let everyone = [], presses = [];
 const day = ms => new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 function groups() {
-  const from = wall.from?.toMillis?.() ?? 0, out = [], open = new Map();
+  const from = wall.from?.toMillis?.() ?? 0, out = [];
   const log = presses.map(p => ({ at: p.at?.toMillis?.(), on: p.on, by: p.by })).filter(p => p.at);
   if (from && !log.some(p => p.on && Math.abs(p.at - from) < 5000)) log.push({ at: from, on: true, by: '' });   // pressed before presses were kept
   log.sort((a, b) => a.at - b.at);
   const pressAt = t => { let k = null; for (const p of log) { if (p.at > t) break; k = p.on ? p : null; } return k; };
   const list = everyone.filter(d => d.createdAt?.toMillis).map(d => ({ ...d, t: d.createdAt.toMillis() })).sort((a, b) => a.t - b.t);
-  for (const d of list) {
-    const sesi = d.session || '', press = pressAt(d.t), g = open.get(sesi);
-    if (g && g.press === press && (press || d.t - g.to < GAP)) { g.to = d.t; g.people.push(d); }
-    else { const n = { from: d.t, to: d.t, session: sesi, people: [d], press }; out.push(n); open.set(sesi, n); }
-  }
-  for (const p of log) if (p.on && !out.some(g => g.press === p)) out.push({ from: p.at, to: p.at, session: '', people: [], press: p });   // a group nobody has joined (yet)
+  for (const p of log) if (p.on) out.push({ press: p, people: [] });
+  const loose = [];
+  for (const d of list) { const press = pressAt(d.t); (press ? out.find(g => g.press === press).people : loose).push(d); }
+  const nth = new Map();   // Sat #1, #2…: numbered per day in press order
+  for (const g of out) { const k = day(g.press.at); nth.set(k, (nth.get(k) || 0) + 1); g.n = nth.get(k); }
   // who the DAG laptop shows now: the newest 60 of its session (dag.js MAX)
   const onWall = new Set(list.filter(d => !d.hidden && (!wall.session || d.session === wall.session)).slice(-60).map(d => d.id));
   const since = from ? list.filter(d => d.t >= from) : [], last = list[list.length - 1]?.t, busy = last && Date.now() - last < 15 * 60000;
@@ -96,24 +93,24 @@ function groups() {
     ? `A guide started a group at ${time(from)}${day(from) === day(Date.now()) ? '' : `, ${day(from)}`}. ${since.length ? `${since.length} ${since.length === 1 ? 'person has' : 'people have'} joined since, the last at ${time(since[since.length - 1].t)}.` : 'Nobody has scanned the QR since.'}`
     : `Nobody has pressed "New group starts now" yet.${last ? ` The last person joined at ${time(last)}, ${day(last)}.` : ''}`;
   const by = { guide: 'by a guide', staff: 'from this board', '': '' };
-  const rows = out.sort((a, b) => (b.press?.at ?? b.from) - (a.press?.at ?? a.from)).map(g => {
-    const seen = g.people.filter(d => onWall.has(d.id)).length, now = from && g.press && Math.abs(g.press.at - from) < 5000, n = g.people.length;
+  const rows = out.slice().reverse().map(g => {
+    const seen = g.people.filter(d => onWall.has(d.id)).length, now = from && Math.abs(g.press.at - from) < 5000, n = g.people.length, ts = g.people.map(d => d.t);
     return make('tr', {},
-      make('td', { textContent: day(g.press?.at ?? g.from) }),
-      make('td', { textContent: g.press ? `${time(g.press.at)} ${by[g.press.by] ?? ''}`.trim() : 'no group started' }),
-      make('td', { textContent: !n ? '–' : g.from === g.to ? time(g.from) : `${time(g.from)}–${time(g.to)}` }),
-      make('td', { textContent: g.session || 'main QR' }),
-      make('td', { textContent: g.people.length }),
+      make('td', { textContent: `${day(g.press.at)} #${g.n}` }),
+      make('td', { textContent: `${time(g.press.at)} ${by[g.press.by] ?? ''}`.trim() }),
+      make('td', { textContent: !n ? '–' : n === 1 ? time(ts[0]) : `${time(ts[0])}–${time(ts[n - 1])}` }),
+      make('td', { textContent: [...new Set(g.people.map(d => d.session || 'main QR'))].join(', ') || '–' }),
+      make('td', { textContent: n }),
       make('td', { textContent: g.people.filter(d => d.hidden).length || '' }),
-      make('td', { textContent: !seen ? '–' : seen === g.people.length ? 'all' : `${seen} of ${g.people.length}` }),
+      make('td', { textContent: !seen ? '–' : seen === n ? 'all' : `${seen} of ${n}` }),
       make('td', {}, ...now ? [make('span', { className: 'badge ok', textContent: 'Current' })] : []));
   });
-  $('#grpList').replaceChildren(rows.length ? make('table', {},
-    make('thead', {}, make('tr', {}, ...['Day', 'Started', 'Joined', 'Session', 'People', 'Hidden', 'On the wall', ''].map(t => make('th', { textContent: t })))),
-    make('tbody', {}, ...rows)) : make('p', { className: 'empty', textContent: 'Nobody has joined yet.' }));
+  const rest = loose.length ? [make('p', { className: 'empty', textContent: `${loose.length} ${loose.length === 1 ? 'person' : 'people'} joined with no group started (test links, or before the first press)${loose.some(d => d.hidden) ? `, ${loose.filter(d => d.hidden).length} hidden` : ''}.` })] : [];
+  $('#grpList').replaceChildren(...rows.length ? [make('table', {},
+    make('thead', {}, make('tr', {}, ...['Group', 'Started', 'Joined', 'Session', 'People', 'Hidden', 'On the wall', ''].map(t => make('th', { textContent: t })))),
+    make('tbody', {}, ...rows))] : [make('p', { className: 'empty', textContent: 'No group started yet.' })], ...rest);
 }
 
-// ---------- the DAG laptop ----------
 function buttons() {
   const held = SLOTS[wall.slot], on = wall.session || '';
   const since = wall.from?.toDate?.();
