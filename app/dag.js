@@ -623,9 +623,9 @@ if (DEMO) {
   }
 } else {
   // Shows one session at a time. A feed that stops (no signal, database refused) is opened again.
-  // "New group" on control.html sets wall/main.from: only people who joined after it show (the printed QR has no session).
-  let showing = null, stop = Promise.resolve(() => {}), held, from = 0, last = [];
-  const show = () => sync(fill(last.filter(p => (p.createdAt?.toMillis?.() ?? Infinity) >= from)));
+  // Always the newest MAX people: a new group joins in and its people take the places of the earliest ones, so the wall is never emptied.
+  let showing = null, stop = Promise.resolve(() => {}), held, last = [];
+  const show = () => sync(fill(last));
   const follow = sesi => {
     if (sesi === showing) return;
     showing = sesi; stop.then(f => f()); last = []; show();
@@ -635,8 +635,6 @@ if (DEMO) {
   if (params.get('sesi')) follow(params.get('sesi'));
   else {
     const board = () => watchWall(d => {
-      const f = d.from?.toMillis?.() ?? 0;
-      if (f !== from) { from = f; show(); }
       follow(d.session || '');
       if (d.slot !== held) { held = d.slot; if (SLOTS[held]) play(held, true); else play(slot); }
     }, lost).catch(lost);
