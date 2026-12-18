@@ -56,6 +56,17 @@ service cloud.firestore {
         && (request.resource.data.from == null || request.resource.data.from == request.time);
     }
 
+    // Every "New group starts now" press and every undo, kept so control.html can list when each group started.
+    // Anyone signed in may add one (guides have no key); nobody changes or deletes one.
+    match /groups/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['at', 'on', 'by'])
+        && request.resource.data.at == request.time
+        && request.resource.data.on is bool
+        && request.resource.data.by in ['guide', 'staff'];
+    }
+
     function validPenName(n) {
       return n is string && n.size() >= 2 && n.size() <= 20 && n.matches('[\\p{L}\\p{N}_.]+');
     }

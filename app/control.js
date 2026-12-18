@@ -1,7 +1,7 @@
 // Staff control room: status cards, today's counts, what every DAG screen shows (each reports every 30 s),
 // links and QR, what the DAG laptop shows, live entries with hide / take drawing off / find, a full test run.
 // Opened with the staff link (?key=…): the key is checked by firestore.rules and kept in this browser.
-import { staff, watchRoom, watchWall } from './db.js';
+import { staff, watchRoom, watchWall, watchPeople, watchGroups } from './db.js';
 import { SLOTS } from './slots.js';
 import { cleanPerson, drawingKey } from './checks.js';
 
@@ -28,6 +28,8 @@ staff(localStorage.getItem('gh.key')).then(d => {
   desk = d; $('#board').hidden = false;
   $('#sesi').value = session;
   links(); buttons(); follow(); watchScreen();
+  watchGroups(200, l => { presses = l; groups(); }, er => console.error('group history', er)).catch(er => console.error('group history', er));
+  watchPeople(500, l => { everyone = l; groups(); }, er => { console.error(er); $('#grpNow').textContent = `${why(er)} Reload this board to try again.`; }).catch(er => { console.error(er); $('#grpNow').textContent = why(er); });
   desk.screens(list => { screens = list; drawScreens(); kpis(); link('Live', 'ok'); }, er => link(why(er), 'bad'));
 }, er => {
   console.error(er); $('#gate').hidden = false;
@@ -36,7 +38,7 @@ staff(localStorage.getItem('gh.key')).then(d => {
   if (er.code === 'permission-denied') localStorage.removeItem('gh.key');
 });
 // shortcut: the wall setting is watched without a retry timer; reload the board if the signal was lost while opening it.
-const watchScreen = () => watchWall(d => { wall = d; buttons(); }, er => link(why(er), 'bad')).catch(er => link(why(er), 'bad'));
+const watchScreen = () => watchWall(d => { wall = d; buttons(); groups(); }, er => link(why(er), 'bad')).catch(er => link(why(er), 'bad'));
 setInterval(() => { $('#clock').textContent = new Date().toLocaleTimeString('en-GB'); if (desk) { kpis(); drawScreens(); document.querySelectorAll('[data-at]').forEach(e => { e.textContent = `Picture from ${ago(+e.dataset.at)}`; }); } }, 1000);
 
 // ---------- session, links, QR ----------
@@ -64,6 +66,52 @@ $('#sesi').addEventListener('input', () => {
   if (clean !== $('#sesi').value) $('#sesi').value = clean;
 });
 $('#sesi').addEventListener('change', () => { session = $('#sesi').value; localStorage.setItem('gh.board', session); links(); buttons(); follow(); });
+
+// ---------- groups: has a group started, and the groups before it ----------
+// Each "New group starts now" press is kept (db.js: groups). Everyone who joins after a press, until the next press or undo, is that group.
+// People who joined with no group started are grouped by join time: 20 minutes with nobody joining starts the next group.
+// Each session name is grouped on its own, so test entries do not split a real group.
+const GAP = 20 * 60000;
+let everyone = [], presses = [];
+const day = ms => new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+function groups() {
+  const from = wall.from?.toMillis?.() ?? 0, out = [], open = new Map();
+  const log = presses.map(p => ({ at: p.at?.toMillis?.(), on: p.on, by: p.by })).filter(p => p.at);
+  if (from && !log.some(p => p.on && Math.abs(p.at - from) < 5000)) log.push({ at: from, on: true, by: '' });   // pressed before presses were kept
+  log.sort((a, b) => a.at - b.at);
+  const pressAt = t => { let k = null; for (const p of log) { if (p.at > t) break; k = p.on ? p : null; } return k; };
+  const list = everyone.filter(d => d.createdAt?.toMillis).map(d => ({ ...d, t: d.createdAt.toMillis() })).sort((a, b) => a.t - b.t);
+  for (const d of list) {
+    const sesi = d.session || '', press = pressAt(d.t), g = open.get(sesi);
+    if (g && g.press === press && (press || d.t - g.to < GAP)) { g.to = d.t; g.people.push(d); }
+    else { const n = { from: d.t, to: d.t, session: sesi, people: [d], press }; out.push(n); open.set(sesi, n); }
+  }
+  for (const p of log) if (p.on && !out.some(g => g.press === p)) out.push({ from: p.at, to: p.at, session: '', people: [], press: p });   // a group nobody has joined (yet)
+  // who the DAG laptop shows now: the newest 60 of its session (dag.js MAX)
+  const onWall = new Set(list.filter(d => !d.hidden && (!wall.session || d.session === wall.session)).slice(-60).map(d => d.id));
+  const since = from ? list.filter(d => d.t >= from) : [], last = list[list.length - 1]?.t, busy = last && Date.now() - last < 15 * 60000;
+  $('#grpBadge').className = `badge ${from && since.length && busy ? 'ok' : from ? 'warn' : ''}`;
+  $('#grpBadge').textContent = !from ? 'No group started' : !since.length ? 'Waiting for people' : busy ? 'Group joining' : 'Group under way';
+  $('#grpNow').textContent = from
+    ? `A guide started a group at ${time(from)}${day(from) === day(Date.now()) ? '' : `, ${day(from)}`}. ${since.length ? `${since.length} ${since.length === 1 ? 'person has' : 'people have'} joined since, the last at ${time(since[since.length - 1].t)}.` : 'Nobody has scanned the QR since.'}`
+    : `Nobody has pressed "New group starts now" yet.${last ? ` The last person joined at ${time(last)}, ${day(last)}.` : ''}`;
+  const by = { guide: 'by a guide', staff: 'from this board', '': '' };
+  const rows = out.sort((a, b) => (b.press?.at ?? b.from) - (a.press?.at ?? a.from)).map(g => {
+    const seen = g.people.filter(d => onWall.has(d.id)).length, now = from && g.press && Math.abs(g.press.at - from) < 5000, n = g.people.length;
+    return make('tr', {},
+      make('td', { textContent: day(g.press?.at ?? g.from) }),
+      make('td', { textContent: g.press ? `${time(g.press.at)} ${by[g.press.by] ?? ''}`.trim() : 'no group started' }),
+      make('td', { textContent: !n ? '–' : g.from === g.to ? time(g.from) : `${time(g.from)}–${time(g.to)}` }),
+      make('td', { textContent: g.session || 'main QR' }),
+      make('td', { textContent: g.people.length }),
+      make('td', { textContent: g.people.filter(d => d.hidden).length || '' }),
+      make('td', { textContent: !seen ? '–' : seen === g.people.length ? 'all' : `${seen} of ${g.people.length}` }),
+      make('td', {}, ...now ? [make('span', { className: 'badge ok', textContent: 'Current' })] : []));
+  });
+  $('#grpList').replaceChildren(rows.length ? make('table', {},
+    make('thead', {}, make('tr', {}, ...['Day', 'Started', 'Joined', 'Session', 'People', 'Hidden', 'On the wall', ''].map(t => make('th', { textContent: t })))),
+    make('tbody', {}, ...rows)) : make('p', { className: 'empty', textContent: 'Nobody has joined yet.' }));
+}
 
 // ---------- the DAG laptop ----------
 function buttons() {

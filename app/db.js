@@ -135,7 +135,22 @@ export async function watchRoom(session, max, onChange, onError, all = false) {
 // group.html: a guide starts a new group on the DAG walls, no key. firestore.rules lets anyone signed in change only wall/main.from.
 export async function newGroup(on = true) {
   const c = await connect(); if (!c) throw new Error('This phone is in test mode (?ujian).');
-  return c.fs.setDoc(c.fs.doc(c.db, 'wall', 'main'), { from: on ? c.fs.serverTimestamp() : null, updatedAt: c.fs.serverTimestamp() }, { merge: true });   // merge: also creates the record on a fresh database
+  const b = c.fs.writeBatch(c.db);   // the wall setting and its history entry are saved together or not at all
+  b.set(c.fs.doc(c.db, 'wall', 'main'), { from: on ? c.fs.serverTimestamp() : null, updatedAt: c.fs.serverTimestamp() }, { merge: true });   // merge: also creates the record on a fresh database
+  b.set(c.fs.doc(c.fs.collection(c.db, 'groups')), { at: c.fs.serverTimestamp(), on, by: 'guide' });
+  return b.commit();
+}
+// Every group start and undo, newest first (see firestore.rules: groups).
+export async function watchGroups(max, onChange, onError) {
+  const { db, fs } = await reader();
+  return fs.onSnapshot(fs.query(fs.collection(db, 'groups'), fs.orderBy('at', 'desc'), fs.limit(max)), s => onChange(s.docs.map(d => ({ id: d.id, ...d.data() }))), onError);
+}
+
+// The newest `max` participant records, without answers: the groups list on control.html.
+export async function watchPeople(max, onChange, onError) {
+  const { db, fs } = await reader();
+  const q = fs.query(fs.collection(db, 'participants'), fs.orderBy('createdAt', 'desc'), fs.limit(max));
+  return fs.onSnapshot(q, s => onChange(s.docs.map(d => ({ id: d.id, ...d.data() }))), onError);
 }
 
 export async function watchWall(onChange, onError) {
@@ -164,7 +179,12 @@ export async function staff(key) {
   return {
     set: (id, data) => fs.updateDoc(person(id), data),
     find: id => fs.updateDoc(person(id), { waveAt: fs.serverTimestamp() }),
-    wall: data => fs.setDoc(fs.doc(db, 'wall', 'main'), { ...data, ...data.from === 'now' && { from: fs.serverTimestamp() }, updatedAt: fs.serverTimestamp() }, { merge: true }),   // from: 'now' = server time, not this device's clock
+    wall: data => {   // from: 'now' = server time, not this device's clock; a group start or undo is also kept in groups
+      const b = fs.writeBatch(db);
+      b.set(fs.doc(db, 'wall', 'main'), { ...data, ...data.from === 'now' && { from: fs.serverTimestamp() }, updatedAt: fs.serverTimestamp() }, { merge: true });
+      if ('from' in data) b.set(fs.doc(fs.collection(db, 'groups')), { at: fs.serverTimestamp(), on: data.from === 'now', by: 'staff' });
+      return b.commit();
+    },
     screens: (onChange, onError) => fs.onSnapshot(fs.collection(db, 'screens'), s => onChange(s.docs.map(d => ({ id: d.id, ...d.data(), at: d.data().at?.toMillis() ?? Date.now() }))), onError),
     forget: id => fs.deleteDoc(fs.doc(db, 'screens', id)),
     // Everyone ever saved, with every answer, read once (one read per person and per answer).
