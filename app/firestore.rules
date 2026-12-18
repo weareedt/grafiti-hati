@@ -1,10 +1,32 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // People who may use control.html, by Google account. Add an email here and deploy the rules again.
+    // Staff: a browser that opened control.html with the staff key (it keeps a desk document), or one of these Google accounts.
     function staff() {
-      return request.auth != null && request.auth.token.get('email_verified', false) == true
-        && request.auth.token.get('email', '') in ['dayang@weareedt.com', 'weareedt@gmail.com'];
+      return request.auth != null && (exists(/databases/$(database)/documents/desks/$(request.auth.uid))
+        || (request.auth.token.get('email_verified', false) == true
+          && request.auth.token.get('email', '') in ['dayang@weareedt.com', 'weareedt@gmail.com']));
+    }
+
+    // control.html?key=… makes one of these for its own anonymous sign-in. Only the key's SHA-256 is here (the key is in app/.env.local).
+    // New key: put the new hash here and deploy; desks made with the old key keep working until deleted in the Firebase console.
+    match /desks/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['key', 'at'])
+        && request.resource.data.key is string && request.resource.data.key.size() < 100
+        && hashing.sha256(request.resource.data.key).toHexString() == '31EB473AD76D8CF329F911D3D1961663D771EAE94E3291BFFC1EA4511A1CE2F1';
+    }
+
+    // Each DAG screen reports how it runs every 30 seconds, for control.html. Anyone signed in may report; only staff read.
+    match /screens/{id} {
+      allow read, delete: if staff();
+      allow create, update: if request.auth != null && id.matches('[a-z0-9]{6,20}')
+        && request.resource.data.keys().hasOnly(['at', 'since', 'session', 'demo', 'people', 'tickets', 'fps', 'ms', 'w', 'h', 'scale', 'sharp', 'errors', 'error', 'day', 'pic'])
+        && request.resource.data.at == request.time
+        && request.resource.data.get('error', '') is string && request.resource.data.get('error', '').size() < 300
+        && request.resource.data.get('session', '') is string && request.resource.data.get('session', '').size() <= 20
+        && request.resource.data.get('pic', '') is string && request.resource.data.get('pic', '').size() < 300000;
     }
 
     // control.html reads this to learn whether it is signed in as staff. The document does not exist.
@@ -39,7 +61,7 @@ service cloud.firestore {
     }
 
     match /participants/{uid} {
-      // DAG room reads everyone. Staff hide entries, approve drawings and find people on control.html.
+      // DAG room reads everyone. Staff hide entries, take drawings off and find people on control.html.
       allow read: if true;
       allow create: if request.auth != null && request.auth.uid == uid
         && validPenName(request.resource.data.penName)

@@ -4,83 +4,119 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Grafiti Hati · Control board</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
-<style>
-* { box-sizing: border-box; }
-body { margin: 0; padding: 16px 20px 40px; background: #C3C1BA; color: #16161D; font: 16px/1.4 "IBM Plex Sans", system-ui, sans-serif; }
-h1 { font-size: 22px; margin: 0; } h2 { font-size: 18px; margin: 0 0 10px; } h3 { font-size: 17px; margin: 0; overflow-wrap: anywhere; }
-p { margin: 0; }
-header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 14px; } header h1 { margin-right: auto; }
-section { background: #FBFAF6; border: 2px solid #16161D; padding: 14px; margin-bottom: 16px; min-width: 0; }
-.two { display: grid; grid-template-columns: minmax(300px, 2fr) 5fr; gap: 16px; align-items: start; }
-button, .btn, input { min-height: 44px; border: 2px solid #16161D; font: 600 15px "IBM Plex Sans", system-ui, sans-serif; color: inherit; padding: 0 12px; border-radius: 0; }
-button, .btn { background: #E4E2DB; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
-button.go, button[aria-pressed=true] { background: #FFE14A; }
-button:disabled { opacity: .5; cursor: default; }
-input { background: #fff; font-weight: 400; font-size: 16px; width: 100%; }
-:focus-visible { outline: 3px solid #1D4FB8; outline-offset: 2px; }
-.row { display: flex; flex-wrap: wrap; gap: 8px; }
-.links { display: grid; gap: 12px; margin-top: 12px; } .links a { color: #1D4FB8; overflow-wrap: anywhere; }
-#qr svg { display: block; width: 190px; height: 190px; background: #fff; }
-.hint { color: #4A4F5E; font-size: 14px; margin-top: 4px; }
-.bad { color: #A3241B; font-weight: 600; }
-#nums { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 12px; } #nums b { font-size: 22px; margin-right: 6px; }
-#list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-article { border: 2px solid #16161D; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #fff; }
-article.todo { outline: 5px solid #FFE14A; } article.off { background: #DEDCD5; }
-dl { margin: 0; display: grid; grid-template-columns: 46px 1fr; gap: 2px 8px; } dt { color: #4A4F5E; } dd { margin: 0; overflow-wrap: anywhere; } dd.cut { color: #A3241B; text-decoration: line-through; }
-article img { width: 100%; border: 1px solid #8E8C85; } article .row { margin-top: auto; } article .row button { flex: 1; justify-content: center; }
-.wall { position: relative; width: 100%; aspect-ratio: 2079 / 920; background: #000; } .wall iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-#try .two { grid-template-columns: 375px 1fr; } #phone { width: 375px; max-width: 100%; height: 700px; border: 2px solid #16161D; display: block; }
-[hidden] { display: none !important; }
-@media (max-width: 900px) { .two, #try .two { grid-template-columns: 1fr; } }
-</style>
+<meta name="referrer" content="no-referrer">
+<title>Grafiti Hati · Control room</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Silkscreen&display=swap">
+<link rel="stylesheet" href="console.css">
 </head>
 <body>
-<header>
-  <h1>Grafiti Hati · Control board</h1>
-  <span id="state" role="status">Connecting...</span>
-  <button type="button" id="sign" hidden></button>
-</header>
+<div class="console">
+  <aside class="side">
+    <a class="brand" href="#top"><b>Grafiti Hati</b><span>Control room</span></a>
+    <nav class="nav" aria-label="Sections">
+      <div class="nav-label">Console</div>
+      <a href="#top" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v4h-7zM14 11h7v10h-7zM3 14h7v7H3z"/></svg>Overview</a>
+      <a href="#screens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20v11H2zM8 20h8M12 16v4"/></svg>Screens</a>
+      <a href="#people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.8 3 2.5 3.5 5.2"/></svg>People</a>
+      <a href="#try"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h10v20H7zM11 18h2"/></svg>Test run</a>
+      <a href="#help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg>If something goes wrong</a>
+    </nav>
+    <div class="side-foot">
+      <a class="btn" href="dag.html" target="gh-dag" rel="noopener">DAG laptop page <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg></a>
+      <a class="btn" href="dag.html?demo" target="gh-demo" rel="noopener">Demo wall <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg></a>
+      <div class="env" id="env"></div>
+      <div class="holes" aria-hidden="true"></div>
+    </div>
+  </aside>
 
-<main id="board" hidden>
-  <div class="two">
-    <section>
-      <h2>Session and links</h2>
-      <label for="sesi">Session name</label>
-      <input id="sesi" list="sesis" maxlength="20" autocapitalize="none" spellcheck="false" placeholder="empty = everyone">
-      <datalist id="sesis"><option value="cuba"></datalist>
-      <p class="hint">Small letters, numbers and dashes. Use <b>cuba</b> for tests.</p>
-      <div class="links">
-        <div><b>Phone (QR at the start)</b><br><a id="lPhone" target="_blank"></a><div id="qr"></div><a class="btn" id="qrSave" download>Save QR</a></div>
-        <div><b>DAG wall to watch from anywhere</b><br><a id="lWall" target="_blank"></a></div>
-        <div><b>DAG laptop</b><br><a href="dag.html" target="_blank" id="lMain"></a><p class="hint">Open full screen. It follows the buttons on the right.</p></div>
+  <main class="main" id="top">
+    <div class="gate" id="gate" hidden>
+      <div class="panel"><div class="panel-head"><h3>Staff only</h3></div>
+        <div class="panel-body"><p id="gateText"></p><p class="note">The staff link ends in <b>?key=</b> and a long code. Dayang has it. Anyone with the link can change the wall, so only send it to staff.</p></div></div>
+    </div>
+
+    <div id="board" hidden>
+      <div class="page-head">
+        <div><h1>Overview</h1><p>What every DAG screen shows, who has joined and what they wrote. Changes here reach every screen in a few seconds.</p></div>
+        <div class="tools"><span class="badge" id="link" role="status">Connecting</span><span class="badge num" id="clock"></span></div>
       </div>
-    </section>
-    <section>
-      <h2>DAG laptop: what it shows</h2>
-      <p id="now"></p>
-      <div class="row" id="slots" style="margin: 10px 0"></div>
-      <div class="wall"><iframe id="live" title="What the DAG laptop shows" tabindex="-1"></iframe></div>
-      <p class="hint">This is a copy of the DAG laptop's page. People walk differently on each screen; the entries are the same.</p>
-    </section>
-  </div>
 
-  <section>
-    <h2 id="peopleH">People</h2>
-    <p id="feed" class="bad" role="status"></p>
-    <div id="nums"></div>
-    <div id="list"></div>
-    <div class="row" style="margin-top: 14px"><button type="button" id="wipe" hidden></button></div>
-  </section>
+      <section class="kpis" aria-label="Status">
+        <div class="panel kpi"><div class="label"><span class="dot" id="kWallDot"></span>DAG screens</div><div class="value" id="kWall">–</div><div class="sub" id="kWallSub"></div></div>
+        <div class="panel kpi"><div class="label"><span class="dot" id="kJoinDot"></span>Joined</div><div class="value" id="kJoin">–</div><div class="sub" id="kJoinSub"></div></div>
+        <div class="panel kpi"><div class="label"><span class="dot" id="kDoneDot"></span>Finished 5 / 5</div><div class="value" id="kDone">–</div><div class="sub" id="kDoneSub"></div></div>
+        <div class="panel kpi"><div class="label"><span class="dot" id="kLastDot"></span>Last entry</div><div class="value" id="kLast">–</div><div class="sub" id="kLastSub"></div></div>
+      </section>
 
-  <section id="try">
-    <h2>Test the whole journey here</h2>
-    <div class="row" style="margin-bottom: 12px"><button type="button" id="tryNew" class="go">Start as a new test person</button><p class="hint">Uses the session cuba. Finish all five stations on the left and watch them on the wall.</p></div>
-    <div class="two" id="tryBox" hidden><iframe id="phone" title="Phone site, test session"></iframe><div class="wall"><iframe id="tryWall" title="DAG wall, test session"></iframe></div></div>
-  </section>
-</main>
+      <section class="panel today" aria-labelledby="todayH">
+        <div class="panel-head"><h3 id="todayH">Today</h3><span class="note" id="todayNote"></span></div>
+        <div class="today-body">
+          <div><h4>Counts</h4><div class="t-stats" id="tStats"></div></div>
+          <div><h4>New people per hour</h4><div class="t-bars" id="tBars" aria-hidden="true"></div><div class="t-hours" id="tHours" aria-hidden="true"></div><table class="sr-only" id="tTable"></table></div>
+          <div><h4>Answers per station</h4><ul class="funnel" id="tFunnel"></ul></div>
+        </div>
+      </section>
+
+      <h2 class="section" id="screens">Screens</h2>
+      <div class="layout">
+        <section class="panel" aria-labelledby="liveH">
+          <div class="panel-head"><h3 id="liveH">Live screens</h3><button type="button" class="btn small" id="watch" aria-pressed="false">Watch a live copy here</button></div>
+          <div class="panel-body">
+            <div class="feed" id="copyBox" hidden><iframe id="copy" title="A live copy of the DAG wall" tabindex="-1"></iframe><div class="tags"><span class="badge">Copy on this computer</span></div></div>
+            <div id="screenList"><p class="empty">No DAG screen has reported yet. Open dag.html on the DAG computer; it reports every 30 seconds.</p></div>
+          </div>
+        </section>
+
+        <div class="stack">
+          <section class="panel" aria-labelledby="wallH">
+            <div class="panel-head"><h3 id="wallH">DAG laptop shows</h3></div>
+            <div class="panel-body"><p id="now" class="note"></p><div class="row" id="slots"></div></div>
+          </section>
+          <section class="panel" aria-labelledby="sesiH">
+            <div class="panel-head"><h3 id="sesiH">Session and links</h3></div>
+            <div class="panel-body links">
+              <div><label for="sesi"><b>Session name</b></label>
+                <input type="text" id="sesi" list="sesis" maxlength="20" autocapitalize="none" spellcheck="false" placeholder="empty = everyone">
+                <datalist id="sesis"><option value="cuba"></datalist>
+                <p class="note">Small letters, numbers and dashes. Use <b>cuba</b> for tests.</p></div>
+              <div><b>Phone (QR at the start)</b><br><a id="lPhone" target="_blank" rel="noopener"></a></div>
+              <div class="row" style="align-items:flex-end"><div id="qr"></div><a class="btn small" id="qrSave" download>Save QR</a></div>
+              <div><b>Wall for this session</b><br><a id="lWall" target="_blank" rel="noopener"></a></div>
+              <div><b>Demo wall: made-up people plus this session's real entries</b><br><a id="lDemo" target="_blank" rel="noopener"></a></div>
+              <div><b>DAG laptop</b><br><a id="lMain" target="_blank" rel="noopener"></a><p class="note">Full screen. It follows the buttons above.</p></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <h2 class="section" id="people">People</h2>
+      <section class="panel" aria-labelledby="peopleH">
+        <div class="panel-head"><h3 id="peopleH">People</h3><button type="button" class="btn small danger" id="wipe" hidden></button></div>
+        <p id="feed" class="note" role="status" style="padding: 12px 16px 0"></p>
+        <div id="list"></div>
+      </section>
+
+      <h2 class="section" id="try">Test run</h2>
+      <section class="panel" aria-labelledby="tryH">
+        <div class="panel-head"><h3 id="tryH">Test the whole journey here</h3><button type="button" id="tryNew" class="btn small primary">Start as a new test person</button></div>
+        <div class="panel-body">
+          <p class="note">Uses the session cuba. Finish all five stations on the left and watch them arrive on the wall.</p>
+          <div class="two" id="tryBox" hidden><iframe id="phone" title="Phone site, test session"></iframe><div class="feed"><iframe id="tryWall" title="DAG wall, test session"></iframe></div></div>
+        </div>
+      </section>
+
+      <h2 class="section" id="help">If something goes wrong</h2>
+      <section class="panel">
+        <details class="faq"><summary>A screen says offline</summary><p>It has not reported for over a minute. Check the DAG computer is on and has internet, and that dag.html is in front (a hidden tab does not report). Reload the page there. The wall keeps running with the people it has while the internet is out.</p></details>
+        <details class="faq"><summary>Someone wrote or drew something rude</summary><p>Find them under People. "Take drawing off" removes only the drawing; "Hide" takes the whole person off every wall. Both can be undone. Words are filtered before they reach the wall; a crossed-out answer is one the filter stopped.</p></details>
+        <details class="faq"><summary>A visitor can't find themself</summary><p>Press "Find on wall" on their card: their character waves and their name shows. Only the newest 20 people of a session walk in the city.</p></details>
+        <details class="faq"><summary>The screen picture is blurry or the wrong size</summary><p>The screen card shows the size the page gets. It should read 3840 × 1700 and "sharp". On the DAG computer press T on the wall for the sharpness test, and set OBS's browser source to 3840 × 1700.</p></details>
+        <details class="faq"><summary>"The database refused this" or the free limit is used up</summary><p>Refused: open the board again from the staff link. Free limit: Firebase's free daily quota resets at about 4 pm Malaysia time; the walls keep the people they have meanwhile.</p></details>
+        <details class="faq"><summary>Clear the test people before the event</summary><p>Type cuba as the session, then "Delete everyone in cuba" under People. This cannot be undone.</p></details>
+      </section>
+    </div>
+  </main>
+</div>
 <script type="module" src="control.js"></script>
 </body>
 </html>

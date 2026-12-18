@@ -1,12 +1,12 @@
 // DAG room screen. Opens on the room laptop, full screen.
 //   dag.html             the DAG laptop: follows control.html (session and work); newest 20 people until it is set
 //   dag.html?sesi=sab-1  always that session        &tahan   stay on Grafiti Hati, no loop (for testing)
-//   dag.html?demo        60 made-up people (?demo=20 for another number), nothing read from the database
+//   dag.html?demo        60 made-up people (?demo=20 for another number) plus the real entries of session cuba (&sesi= another)
 // Keys: F finds a random person (to test),
 // T shows if the projector picture is sharp.
 // Double-click a ticket to take that person off this wall; U brings the last one back.
-// Drawings stay off the wall until staff approve them: on control.html (any device) or check.html (this computer only).
-import { watchRoom, watchWall, mode } from './db.js';
+// Every drawing shows; staff take one off on control.html (any device) or check.html (this computer only).
+import { watchRoom, watchWall, mode, beat } from './db.js';
 import { SLOTS } from './slots.js';
 import { STATIONS, endDot, waitingFor } from './stations.js';
 import { STAIN, serial, strokes } from './ticket.js';
@@ -209,11 +209,11 @@ function rim(img, colour) {
   }
   return seen[key];
 }
-// Staff decisions made beside this wall: people taken off, drawings that may be shown, drawings taken off again.
+// Staff decisions made beside this wall: people taken off, drawings taken off.
 // control.html makes the same decisions for every screen, in the database (`hidden`, `drawOk`).
 const kept = k => JSON.parse(localStorage.getItem(k) || '[]');
 const off = kept('gh.off'), ok = kept('gh.ok'), no = kept('gh.no');
-const mayShow = (p, key) => !no.includes(key) && (ok.includes(key) || p.drawOk === key);
+const mayShow = (p, key) => !no.includes(key) && p.drawOk !== '-' + key;   // every drawing shows until staff take it off (drawOk '-' + key)
 const desk = new BroadcastChannel('gh.wall');   // talks to check.html
 let feed = [];
 const set = (list, x, on) => { const i = list.indexOf(x); if (on && i < 0) list.push(x); else if (!on && i >= 0) list.splice(i, 1); };
@@ -493,6 +493,7 @@ function frame(now) {
   if (now - last < 12) return;   // 60 frames a second at most
   const dt = Math.min(now - last, 250) / 1000; last = now;
   if (!SLOTS[slot].room) return;
+  const t0 = performance.now(); tele.n++;
   if (vehicles.size < CARS && Math.random() < 1.6 * dt) addTraffic();
   for (const v of vehicles) drive(v, dt);
   for (const p of people.values()) if (p.board) board(p, dt, now); else if (p.gone) ashore(p, now);
@@ -566,6 +567,7 @@ function frame(now) {
     if (show && !p.tag) { p.tag = Object.assign(document.createElement('div'), { className: 'tag', textContent: p.penName }); $('#over').append(p.tag); }
     if (show) { p.tag.style.left = Math.max(70, Math.min(sx(p.x, p.y) * Z, 2009)) + 'px'; p.tag.style.top = Math.max(2, (sy(p.x, p.y) - 27 * BIG) * Z - 28) + 'px'; } else if (p.tag) { p.tag.remove(); p.tag = null; }
   }
+  tele.ms += performance.now() - t0;
 }
 requestAnimationFrame(frame);
 startFloor($('#floor'));
@@ -586,7 +588,14 @@ if (params.has('demo') || mode() === 'local') {
   });
   const some = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, pick(v)]));
   const crowd = Array.from({ length: +params.get('demo') || 60 }, (_, i) => names[i % names.length] + (i < names.length ? '' : Math.floor(i / names.length) + 1));
-  sync(crowd.map(n => { const answers = some(A), drawing = sketches[A['1850'].indexOf(answers['1850'])]; return { id: n, penName: n, char: some(look), answers, drawOk: drawingKey(n, drawing), extra: { '1850': { drawing }, '2010': { choice: pick(Object.keys(STAIN)) } } }; }));
+  const fake = crowd.map(n => { const answers = some(A), drawing = sketches[A['1850'].indexOf(answers['1850'])]; return { id: n, penName: n, char: some(look), answers, extra: { '1850': { drawing }, '2010': { choice: pick(Object.keys(STAIN)) } } }; });
+  sync(fake);
+  // Real entries from a test session join the made-up crowd, so phones can be tried on the demo link (?demo&sesi=…, default cuba).
+  if (mode() !== 'local') {
+    const again = er => { console.error('Room feed stopped', er); setTimeout(join, 20000); return () => {}; };
+    const join = () => watchRoom(params.get('sesi') || 'cuba', MAX, list => sync([...list, ...fake]), again).catch(again);
+    join();
+  }
 } else {
   // Shows one session at a time. A feed that stops (no signal, database refused) is opened again.
   let showing = null, stop = Promise.resolve(() => {}), held;
@@ -605,4 +614,36 @@ if (params.has('demo') || mode() === 'local') {
     const lost = er => { console.error('Control board not reachable', er); if (showing === null) follow(''); setTimeout(board, 20000); };
     board();
   }
+}
+
+// ---------- report to control.html ----------
+// Every 30 s this screen tells the database how it runs, with a small picture. Not from a copy inside the control board.
+const tele = { n: 0, ms: 0, errors: 0, error: '', since: Date.now() };
+addEventListener('error', e => { tele.errors++; tele.error = String(e.message || e.error).slice(0, 280); });
+addEventListener('unhandledrejection', e => { tele.errors++; tele.error = String(e.reason?.message || e.reason).slice(0, 280); });
+if (mode() !== 'local' && window.top === window) {
+  const id = localStorage.getItem('gh.screen') || Math.random().toString(36).slice(2, 12).padEnd(10, '0');
+  localStorage.setItem('gh.screen', id);
+  const pic = () => {
+    const k = Object.assign(document.createElement('canvas'), { width: 960, height: 425 }), c = k.getContext('2d'), f = 960 / 3840;
+    c.fillStyle = '#000'; c.fillRect(0, 0, 960, 425);
+    c.drawImage($('#city'), 0, 0, 960, 558 * f); c.drawImage($('#floor'), 920 * f, 558 * f, 1779 * f, 1142 * f);
+    const st = $('#stage').getBoundingClientRect(), g = 960 / st.width;   // tickets and name tags are page elements: drawn as plain boxes
+    for (const e of document.querySelectorAll('#over .ticket, #over .tag')) {
+      const r = e.getBoundingClientRect(); if (!r.width) continue;
+      c.fillStyle = e.classList.contains('tag') ? '#F2C14E' : '#F3E6D2'; c.fillRect((r.x - st.x) * g, (r.y - st.y) * g, r.width * g, r.height * g);
+    }
+    return k.toDataURL('image/jpeg', .6);
+  };
+  let at = performance.now();
+  setInterval(() => {
+    if (document.hidden) return;
+    const s = Math.min(innerWidth / 3840, innerHeight / 1700), real = s * devicePixelRatio, secs = (performance.now() - at) / 1000; at = performance.now();
+    const data = { since: tele.since, session: (params.has('demo') ? params.get('sesi') || 'cuba' : params.get('sesi')) || '', demo: params.has('demo'), people: people.size,
+      tickets: document.querySelectorAll('#over .ticket').length, fps: Math.round(tele.n / secs), ms: tele.n ? Math.round(tele.ms / tele.n * 10) / 10 : 0,
+      w: Math.round(innerWidth * devicePixelRatio), h: Math.round(innerHeight * devicePixelRatio), scale: Math.round(real * 1000) / 1000, sharp: Math.abs(real - 1) < .001,
+      errors: tele.errors, error: tele.error, day: Math.round(lightNow().day * 1000) / 1000, pic: pic() };
+    tele.n = tele.ms = 0;
+    beat(id, data).catch(er => console.warn('report to control board', er));
+  }, 30000);   // about 1,300 database writes per screen in a 11-hour day (free limit 20,000)
 }

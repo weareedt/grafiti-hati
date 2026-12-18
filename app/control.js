@@ -1,48 +1,51 @@
-// Staff control board: links and QR, what the DAG laptop shows, live entries, drawing approval, a full test run.
-// Works from any device. Staff sign in with Google; firestore.rules holds the list of allowed emails.
+// Staff control room: status cards, today's counts, what every DAG screen shows (each reports every 30 s),
+// links and QR, what the DAG laptop shows, live entries with hide / take drawing off / find, a full test run.
+// Opened with the staff link (?key=…): the key is checked by firestore.rules and kept in this browser.
 import { staff, watchRoom, watchWall } from './db.js';
 import { SLOTS } from './slots.js';
 import { cleanPerson, drawingKey } from './checks.js';
 
 const $ = s => document.querySelector(s);
 const make = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
-const YEARS = ['1900', '1850', '2026', '2010', '1994'], TEST = 'cuba';
+const YEARS = ['1900', '1850', '2026', '2010', '1994'], TEST = 'cuba', ONLINE = 75000;
 const here = path => new URL(path, location.href).href;
 const why = er => (/billing/i.test(er?.message) ? 'The database is switched off: billing is needed on its Firebase project.'
-  : er?.code === 'permission-denied' ? 'The database refused this. Check that the newest firestore.rules are deployed and that your email is on the staff list.'
+  : er?.code === 'permission-denied' ? 'The database refused this. Open the board again from the staff link.'
     : er?.code === 'resource-exhausted' ? 'The free daily limit of the database is used up. It starts again at about 4 pm Malaysia time.'
       : `Could not reach the database (${er?.code || er?.message || er}).`);
-const state = (text, bad = false) => { $('#state').textContent = text; $('#state').className = bad ? 'bad' : ''; };
+const link = (text, kind = '') => { $('#link').textContent = text; $('#link').className = `badge ${kind}`; };
+const ago = ms => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 60 ? `${s} s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; };
+const time = ms => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-let desk, session = localStorage.getItem('gh.board') ?? '', people = [], wall = {};
-const act = run => run.catch(er => { console.error(er); state(why(er), true); });
+let desk, session = localStorage.getItem('gh.board') ?? '', people = [], wall = {}, screens = [];
+const act = run => run.catch(er => { console.error(er); link(why(er), 'bad'); });
 
-// ---------- sign-in ----------
-let started = false;
-async function onUser(user) {
-  const b = $('#sign'); b.hidden = false; b.disabled = false;
-  b.textContent = user ? 'Sign out' : 'Sign in with Google';
-  b.onclick = () => act(user ? desk.signOut().then(() => location.reload()) : desk.signIn());
-  if (!user) return state('Staff only. Sign in to open the board.');
-  state('Checking...');
-  try {
-    if (!await desk.allowed()) return state(`${user.email} is not on the staff list.`, true);
-  } catch (er) { return state(why(er), true); }
-  state(user.email);
-  if (started) return;
-  started = true; $('#board').hidden = false;
-  $('#sesi').value = session; $('#live').src = 'dag.html';
+// ---------- staff key ----------
+const url = new URL(location.href);
+if (url.searchParams.get('key')) { localStorage.setItem('gh.key', url.searchParams.get('key')); url.searchParams.delete('key'); history.replaceState(null, '', url); }
+$('#env').textContent = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'This computer' : location.hostname;
+staff(localStorage.getItem('gh.key')).then(d => {
+  desk = d; $('#board').hidden = false;
+  $('#sesi').value = session;
   links(); buttons(); follow(); watchScreen();
-}
+  desk.screens(list => { screens = list; drawScreens(); kpis(); link('Live', 'ok'); }, er => link(why(er), 'bad'));
+}, er => {
+  console.error(er); $('#gate').hidden = false;
+  $('#gateText').textContent = er.code === 'no-key' ? 'Open this board from the staff link.'
+    : er.code === 'permission-denied' ? 'This staff link is wrong or old. Ask Dayang for the current one.' : why(er);
+  if (er.code === 'permission-denied') localStorage.removeItem('gh.key');
+});
 // shortcut: the wall setting is watched without a retry timer; reload the board if the signal was lost while opening it.
-const watchScreen = () => watchWall(d => { wall = d; buttons(); }, er => state(why(er), true)).catch(er => state(why(er), true));
+const watchScreen = () => watchWall(d => { wall = d; buttons(); }, er => link(why(er), 'bad')).catch(er => link(why(er), 'bad'));
+setInterval(() => { $('#clock').textContent = new Date().toLocaleTimeString('en-GB'); if (desk) { kpis(); drawScreens(); } }, 1000);
 
 // ---------- session, links, QR ----------
 let qrLib = null, qrUrl = '';
 async function links() {
   const q = session ? `?sesi=${session}` : '', phone = here('./') + q;
-  const link = (id, url) => Object.assign($(id), { href: url, textContent: url });
-  link('#lPhone', phone); link('#lWall', here('dag.html') + q + (q ? '&' : '?') + 'tahan'); link('#lMain', here('dag.html'));
+  const put = (id, u) => Object.assign($(id), { href: u, textContent: u });
+  put('#lPhone', phone); put('#lWall', here('dag.html') + q + (q ? '&' : '?') + 'tahan'); put('#lMain', here('dag.html'));
+  put('#lDemo', here('dag.html') + '?demo' + (session && session !== TEST ? `&sesi=${session}` : ''));
   $('#peopleH').textContent = session ? `People in ${session}` : 'People, newest 60 from every session';
   $('#wipe').hidden = session !== TEST; $('#wipe').textContent = `Delete everyone in ${TEST}`;
   try {
@@ -60,16 +63,70 @@ $('#sesi').addEventListener('input', () => {
   const clean = $('#sesi').value.toLowerCase().replace(/[^a-z0-9-]/g, '');
   if (clean !== $('#sesi').value) $('#sesi').value = clean;
 });
-$('#sesi').addEventListener('change', () => { session = $('#sesi').value; localStorage.setItem('gh.board', session); links(); buttons(); follow(); });
+$('#sesi').addEventListener('change', () => { session = $('#sesi').value; localStorage.setItem('gh.board', session); links(); buttons(); follow(); if (!$('#copyBox').hidden) copy(); });
 
 // ---------- the DAG laptop ----------
 function buttons() {
   const held = SLOTS[wall.slot], on = wall.session || '';
   $('#now').textContent = `People: ${on || 'newest 20 from every session'}.${SLOTS.length > 1 ? ` Screen: ${held ? `staying on ${held.title}` : 'playing the loop'}.` : ''}`;
-  const b = (text, data, pressed) => make('button', { type: 'button', textContent: text, ariaPressed: String(pressed), onclick: () => act(desk.wall(data)) });
+  const b = (text, data, pressed) => make('button', { type: 'button', className: 'btn small', textContent: text, ariaPressed: String(pressed), onclick: () => act(desk.wall(data)) });
   $('#slots').replaceChildren(
     b(session ? `Show people from ${session}` : 'Show people from every session', { session }, on === session),
     ...SLOTS.length > 1 ? [b('Play the loop', { slot: null }, !held), ...SLOTS.map((s, i) => b(`Stay on ${s.title}`, { slot: i }, wall.slot === i))] : []);
+}
+
+// ---------- screens: what each DAG page reported ----------
+const copy = () => { $('#copy').src = session ? `dag.html?sesi=${session}&tahan` : 'dag.html'; };
+$('#watch').addEventListener('click', () => {
+  const on = $('#copyBox').hidden; $('#copyBox').hidden = !on; $('#watch').ariaPressed = String(on);
+  if (on) copy(); else $('#copy').src = 'about:blank';
+});
+let shown = '';
+function drawScreens() {
+  const list = screens.filter(s => Date.now() - s.at < 86400000).sort((a, b) => b.at - a.at);
+  const key = JSON.stringify(list.map(s => [s.id, s.at, ago(s.at)]));
+  if (key === shown) return; shown = key;
+  if (!list.length) return $('#screenList').replaceChildren(make('p', { className: 'empty', textContent: 'No DAG screen has reported yet. Open dag.html on the DAG computer; it reports every 30 seconds.' }));
+  $('#screenList').replaceChildren(...list.map(s => {
+    const on = Date.now() - s.at < ONLINE, tag = (t, k = '') => make('span', { className: `badge ${k}`, textContent: t });
+    const tags = make('div', { className: 'tags' }, tag(on ? 'Live' : 'Offline', on ? '' : 'bad'), tag(`${s.fps} fps`, s.fps < 40 ? 'warn' : ''),
+      tag(s.sharp ? 'Sharp' : `${s.w} × ${s.h}`, s.sharp ? '' : 'warn'), ...s.errors ? [tag(`${s.errors} errors`, 'bad')] : []);
+    const name = s.demo ? `Demo wall · ${s.session}` : s.session ? `Wall · ${s.session}` : 'DAG laptop (follows this board)';
+    return make('div', { className: 'screen' },
+      make('div', { className: 'feed' }, s.pic ? make('img', { src: s.pic, alt: `Last picture from ${name}` }) : make('div', { className: 'nofeed', textContent: 'No picture' }), tags),
+      make('div', { className: 'meta' }, make('b', { textContent: name }), make('span', { textContent: `Picture from ${ago(s.at)} · ${s.people} people · ${s.tickets} tickets open · ${s.ms} ms a frame · open since ${time(s.since)}` })),
+      ...s.error ? [make('p', { className: 'note', textContent: `Last error: ${s.error}` })] : [],
+      ...on ? [] : [make('div', { className: 'row' }, make('button', { type: 'button', className: 'btn small', textContent: 'Forget this screen', onclick: () => act(desk.forget(s.id)) }))]);
+  }));
+}
+
+// ---------- status cards and Today ----------
+function kpis() {
+  const live = screens.filter(s => Date.now() - s.at < ONLINE), dot = (id, k) => { $(id).className = `dot ${k}`; };
+  $('#kWall').textContent = `${live.length} live`;
+  $('#kWallSub').textContent = live.length ? live.map(s => `${s.fps} fps`).join(' · ') : screens.length ? 'None reported in the last minute' : 'Open dag.html on the DAG computer';
+  dot('#kWallDot', live.length ? (live.some(s => s.fps < 40 || s.errors) ? 'warn' : 'ok') : 'bad');
+  const at = people.map(d => d.createdAt?.toMillis?.()).filter(Boolean), last = Math.max(0, ...at);
+  $('#kJoin').textContent = people.length; $('#kJoinSub').textContent = session ? `in ${session}` : 'newest 60, every session'; dot('#kJoinDot', people.length ? 'ok' : '');
+  const done = people.filter(d => YEARS.every(y => d.answers?.[y])).length;
+  $('#kDone').textContent = done; $('#kDoneSub').textContent = people.length ? `${Math.round(done / people.length * 100)}% of those who joined` : ''; dot('#kDoneDot', done ? 'ok' : '');
+  $('#kLast').textContent = last ? ago(last) : '–'; $('#kLastSub').textContent = last ? `at ${time(last)}` : 'Nobody yet';
+  dot('#kLastDot', !last ? '' : Date.now() - last < 1800000 ? 'ok' : 'warn');
+}
+function today() {
+  const start = new Date().setHours(0, 0, 0, 0), mine = people.filter(d => (d.createdAt?.toMillis?.() ?? Date.now()) >= start);
+  $('#todayNote').textContent = session ? `Session ${session}` : 'Newest 60 people';
+  const drawings = mine.filter(d => cleanPerson(d)?.extra['1850'].drawing).length;
+  const stat = (n, t) => make('div', { className: 't-stat' }, make('b', { textContent: n }), make('span', { textContent: t }));
+  $('#tStats').replaceChildren(stat(mine.length, 'joined today'), stat(mine.filter(d => YEARS.every(y => d.answers?.[y])).length, 'finished 5 / 5'),
+    stat(drawings, 'drawings'), stat(mine.filter(d => d.hidden).length, 'hidden by staff'));
+  const hours = Array.from({ length: 14 }, (_, i) => i + 9), now = new Date().getHours();   // 9 am to 10 pm
+  const per = hours.map(h => mine.filter(d => new Date(d.createdAt?.toMillis?.() ?? Date.now()).getHours() === h).length), top = Math.max(1, ...per);
+  $('#tBars').replaceChildren(...per.map(n => make('div', { className: 't-bar', title: `${n} people` }, ...n ? [make('em', { textContent: n, style: `bottom: calc(${n / top * 100}% + 2px)` })] : [], make('i', { style: `height: ${n / top * 100}%` }))));
+  $('#tHours').replaceChildren(...hours.map(h => make('span', { className: h === now ? 'now' : '', textContent: h > 12 ? h - 12 : h })));
+  $('#tTable').replaceChildren(make('caption', { textContent: 'New people per hour today' }), ...hours.map((h, i) => make('tr', {}, make('th', { textContent: `${h}:00` }), make('td', { textContent: per[i] }))));
+  const count = YEARS.map(y => mine.filter(d => d.answers?.[y]).length), most = Math.max(1, mine.length);
+  $('#tFunnel').replaceChildren(...YEARS.map((y, i) => make('li', {}, make('span', { textContent: y }), make('div', { className: 'track' }, make('i', { style: `width: ${count[i] / most * 100}%` })), make('b', { textContent: count[i] }))));
 }
 
 // ---------- people ----------
@@ -81,27 +138,28 @@ function follow() {
   stop = watchRoom(session, 60, list => { if (mine !== turn) return; people = list; $('#feed').textContent = ''; draw(); }, lost, true).catch(lost);
 }
 function draw() {
+  kpis(); today();
   const focus = document.activeElement?.dataset?.k;
   const rows = people.map(d => {
     const p = cleanPerson(d), drawing = p?.extra['1850'].drawing, key = drawing && drawingKey(d.id, drawing);
-    return { ...d, p, drawing, key, shown: !!key && d.drawOk === key, done: YEARS.filter(y => d.answers?.[y]).length };
+    return { ...d, p, drawing, key, off: !!key && d.drawOk === '-' + key, done: YEARS.filter(y => d.answers?.[y]).length };
   });
-  const waiting = r => r.drawing && !r.shown && !r.hidden;
-  const num = (n, text) => make('span', {}, make('b', { textContent: n }), text);
-  $('#nums').replaceChildren(num(rows.length, 'joined'), num(rows.filter(r => r.done === 5).length, 'finished 5 / 5'), num(rows.filter(waiting).length, 'drawings to check'), num(rows.filter(r => r.hidden).length, 'hidden'));
   for (const s of new Set(people.map(d => d.session).filter(Boolean))) if (![...$('#sesis').options].some(o => o.value === s)) $('#sesis').append(make('option', { value: s }));
-  $('#list').replaceChildren(...rows.sort((a, b) => !!waiting(b) - !!waiting(a)).map(r => {
-    const button = (k, text, run, go) => { const b = make('button', { type: 'button', textContent: text, className: go ? 'go' : '', onclick: () => act(run()) }); b.dataset.k = k + r.id; return b; };
-    const card = make('article', { className: r.hidden ? 'off' : waiting(r) ? 'todo' : '' },
-      make('h3', { textContent: r.penName }), make('p', { className: 'hint', textContent: `${r.done} / 5 stations${r.session ? ` · ${r.session}` : ''}` }));
-    if (!r.p) card.append(make('p', { className: 'bad', textContent: 'Not on the wall: the filter refused this pen name.' }));
+  if (!rows.length) return $('#list').replaceChildren(make('p', { className: 'empty', textContent: session ? `Nobody in ${session} yet.` : 'Nobody yet.' }));
+  $('#list').replaceChildren(...rows.map(r => {
+    const button = (k, text, run, kind = '') => { const b = make('button', { type: 'button', className: `btn small ${kind}`, textContent: text, onclick: () => act(run()) }); b.dataset.k = k + r.id; return b; };
+    const when = r.createdAt?.toMillis?.();
+    const card = make('article', { className: r.hidden ? 'off' : !r.p ? 'cut' : '' },
+      make('h4', {}, make('span', { textContent: r.penName }), make('span', { className: 'note', textContent: when ? time(when) : '' })),
+      make('p', { className: 'note', textContent: `${r.done} / 5 stations${r.session ? ` · ${r.session}` : ''}${r.hidden ? ' · hidden from every wall' : ''}` }));
+    if (!r.p) card.append(make('p', { className: 'note', style: 'color: var(--bad)', textContent: 'Not on the wall: the filter refused this pen name.' }));
     card.append(make('dl', {}, ...YEARS.filter(y => r.answers?.[y]).flatMap(y => [make('dt', { textContent: y }), make('dd', { textContent: String(r.answers[y]), className: r.p?.answers[y] ? '' : 'cut' })])));
-    if (r.drawing) card.append(make('img', { src: r.drawing, alt: `Drawing by ${r.penName}` }));
-    card.append(make('p', { textContent: r.hidden ? 'Hidden from every wall' : !r.drawing ? 'No 1850 drawing' : r.shown ? 'Drawing is on the ticket' : 'Drawing waiting: the ticket shows their word instead' }));
+    if (r.drawing && !r.off) card.append(make('img', { src: r.drawing, alt: `Drawing by ${r.penName}` }));
+    if (r.off) card.append(make('p', { className: 'note', textContent: 'Drawing taken off: the ticket shows their word instead.' }));
     const row = make('div', { className: 'row' });
-    if (r.drawing) row.append(button('d', r.shown ? 'Take drawing off' : 'Show drawing', () => desk.set(r.id, { drawOk: r.shown ? '' : r.key }), !r.shown));
-    row.append(button('h', r.hidden ? 'Bring back' : 'Hide', () => desk.set(r.id, { hidden: !r.hidden })));
-    if (!r.hidden && r.p) row.append(button('f', 'Find on wall', () => desk.find(r.id)));
+    if (r.drawing) row.append(button('d', r.off ? 'Put drawing back' : 'Take drawing off', () => desk.set(r.id, { drawOk: r.off ? '' : '-' + r.key })));
+    row.append(button('h', r.hidden ? 'Bring back' : 'Hide', () => desk.set(r.id, { hidden: !r.hidden }), r.hidden ? '' : 'danger'));
+    if (!r.hidden && r.p) row.append(button('f', 'Find on wall', () => desk.find(r.id), 'primary'));
     card.append(row); return card;
   }));
   if (focus) $(`[data-k="${CSS.escape(focus)}"]`)?.focus();
@@ -121,4 +179,11 @@ $('#tryNew').addEventListener('click', () => {
   if (!$('#tryWall').src) $('#tryWall').src = `dag.html?sesi=${TEST}&tahan`;
 });
 
-staff(onUser).then(d => { desk = d; }, er => state(why(er), true));
+// side nav: mark the section in view
+const marks = [...document.querySelectorAll('.nav a')];
+addEventListener('scroll', () => {
+  let on = marks[0];
+  for (const a of marks) { const t = document.querySelector(a.hash); if (t && t.getBoundingClientRect().top < 140) on = a; }
+  if (innerHeight + scrollY >= document.body.scrollHeight - 4) on = marks.at(-1);
+  marks.forEach(a => a.classList.toggle('on', a === on));
+}, { passive: true });

@@ -127,19 +127,30 @@ export async function watchWall(onChange, onError) {
   return fs.onSnapshot(fs.doc(db, 'wall', 'main'), s => onChange(s.data() || {}), onError);
 }
 
-// Staff actions for control.html. A separate sign-in, so it never replaces the visitor's own on the same browser.
-// Who counts as staff is decided by firestore.rules, not here.
-export async function staff(onUser) {
+// How a DAG screen runs, for control.html (see firestore.rules: screens).
+export async function beat(id, data) {
+  const c = await connect(); if (!c) return;
+  return c.fs.setDoc(c.fs.doc(c.db, 'screens', id), { ...data, at: c.fs.serverTimestamp() });
+}
+
+// Staff actions for control.html, opened with ?key=. A separate anonymous sign-in, so it never replaces the visitor's own on the same browser.
+// The key makes a desk document for this browser once; from then on firestore.rules treat it as staff, with or without the key.
+export async function staff(key) {
   const [{ app, db, fs }, A] = await Promise.all([open('staff'), import(`${CDN}/firebase-auth.js`)]);
   const auth = A.getAuth(app), person = id => fs.doc(db, 'participants', id);
-  A.onAuthStateChanged(auth, onUser);
+  await auth.authStateReady();
+  if (!auth.currentUser || !auth.currentUser.isAnonymous) { if (auth.currentUser) await A.signOut(auth); await A.signInAnonymously(auth); }
+  const desk = fs.doc(db, 'desks', auth.currentUser.uid);
+  if (!(await fs.getDoc(desk)).exists()) {
+    if (!key) throw Object.assign(new Error('Open the staff link'), { code: 'no-key' });
+    await fs.setDoc(desk, { key, at: fs.serverTimestamp() });
+  }
   return {
-    signIn: () => A.signInWithPopup(auth, new A.GoogleAuthProvider()),
-    signOut: () => A.signOut(auth),
-    allowed: () => fs.getDoc(fs.doc(db, 'staff', 'me')).then(() => true, er => { if (er.code === 'permission-denied') return false; throw er; }),
     set: (id, data) => fs.updateDoc(person(id), data),
     find: id => fs.updateDoc(person(id), { waveAt: fs.serverTimestamp() }),
     wall: data => fs.setDoc(fs.doc(db, 'wall', 'main'), { ...data, updatedAt: fs.serverTimestamp() }, { merge: true }),
+    screens: (onChange, onError) => fs.onSnapshot(fs.collection(db, 'screens'), s => onChange(s.docs.map(d => ({ id: d.id, ...d.data(), at: d.data().at?.toMillis() ?? Date.now() }))), onError),
+    forget: id => fs.deleteDoc(fs.doc(db, 'screens', id)),
     async remove(id) {
       const b = fs.writeBatch(db);
       (await fs.getDocs(fs.collection(db, 'participants', id, 'answers'))).forEach(d => b.delete(d.ref));

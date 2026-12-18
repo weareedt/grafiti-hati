@@ -14,7 +14,7 @@ app/       the deployable site (plain HTML/CSS/JS, no build step)
   city.js                         draws the isometric KL city: shoplots, landmarks, LRT, streets (landmarks are real, their positions are approximate)
   floor.js                        the DAG floor: the wall's streets carried on, with the five-year walk painted on the road
   checks.js                       checks on every text, drawing and character (used by the phone and the wall); word lists
-  control.html, control.js        staff control board, any device: links and QR, what the DAG laptop shows, live entries, approve drawings, test run
+  control.html, control.js, console.css   staff control room, any device: status, today's counts, live screen pictures, links and QR, what the DAG laptop shows, entries, test run
   slots.js                        what plays in the DAG room, and for how long
   cats.js                         street cats in the DAG city
   light.js                        sun, shadows and street lamps over the DAG city, one day in 5 minutes (`dag.html?cahaya=0.72` holds one moment, 0 to 1)
@@ -46,9 +46,11 @@ Open http://127.0.0.1:5173. Saves go to the live database, also from localhost. 
 
 - One QR at the start, one per session: `https://grafiti-hati.vercel.app/?sesi=sab-1`. The session name is stored with every entry. Stations have no QR; people check in on the map.
 - Unsent answers stay on the phone and are sent again when the signal returns or the page reopens.
-- Control board: `/control.html`, staff sign in with Google. Allowed emails are the list in `staff()` in `firestore.rules`; deploy the rules after changing it.
+- Control room: open the staff link `/control.html?key=…` once per browser (key: `STAFF_KEY` in `app/.env.local`, never in git). The key leaves the address bar and the browser stays staff. `firestore.rules` holds only the key's SHA-256 (hex, capitals); new key = new hash there, deploy the rules. The Google emails in `staff()` still work too.
+- Each `dag.html` that is the front tab reports to the control room every 30 s (`screens` in the database): fps, size, errors and a small picture.
 - Room laptop: open `/dag.html` full screen. It follows the control board (which session, which work) and shows at most the newest 20 people. `?sesi=sab-1` fixes one session, `&tahan` stays on Grafiti Hati, `?demo` shows 60 made-up people (`?demo=20` for another number).
-- Drawings stay off the wall until staff approve them on the control board. Until then the stamp shows the person's 1850 word.
+- Every drawing shows on the stamp straight away. Staff can take one off on the control room (the stamp then shows the 1850 word).
+- `/dag.html?demo` shows 60 made-up people plus the real entries of session `cuba` (`&sesi=` for another), so phones can be tried on the demo link.
 - Hide an entry on every screen on the control board. On this laptop only: double-click its ticket; `U` brings the last one back.
 - If the control board cannot be used, open `/check.html` in a second window of the same browser on the room laptop.
 - Tests: use the session `cuba`. The control board can delete everyone in it.

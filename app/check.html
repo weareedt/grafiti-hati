@@ -36,17 +36,17 @@ let last = '';
 desk.onmessage = ({ data }) => {
   if (!data.people || JSON.stringify(data) === last) return;
   last = JSON.stringify(data);
-  const at = document.activeElement?.dataset?.k, wait = p => p.drawing && !p.shown && !p.off && !p.blocked;
-  document.getElementById('state').textContent = `${data.people.length} people. ${data.people.filter(wait).length} drawings waiting for you.`;
+  const at = document.activeElement?.dataset?.k, wait = p => p.drawing && !p.shown && !p.off && !p.blocked;   // drawings taken off
+  document.getElementById('state').textContent = `${data.people.length} people. ${data.people.filter(wait).length} drawings taken off.`;
   list.replaceChildren(...[...data.people].sort((a, b) => !!wait(b) - !!wait(a)).map(p => {
     const button = (k, text, message, go) => { const b = make('button', { type: 'button', textContent: text, className: go ? 'go' : '', onclick: () => desk.postMessage(message) }); b.dataset.k = k + p.id; return b; };
     const card = make('article', { className: p.off ? 'off' : wait(p) ? 'todo' : '' }, make('h2', { textContent: p.penName }));
     if (p.blocked) card.append(make('p', { className: 'note bad', textContent: 'Not on the wall: the filter refused this pen name.' }));
     card.append(make('dl', {}, ...['1900', '1850', '2026', '2010', '1994'].filter(y => p.answers?.[y]).flatMap(y => [make('dt', { textContent: y }), make('dd', { textContent: String(p.answers[y]), className: p.cut.includes(y) ? 'cut' : '' })])));
     if (p.drawing) card.append(make('img', { src: p.drawing, alt: `Drawing by ${p.penName}` }));
-    card.append(make('p', { className: 'note', textContent: p.off ? 'Hidden from the wall' : !p.drawing ? 'No drawing' : p.shown ? 'Drawing is on the ticket' : 'Drawing waiting: the ticket shows their word instead' }));
+    card.append(make('p', { className: 'note', textContent: p.off ? 'Hidden from the wall' : !p.drawing ? 'No drawing' : p.shown ? 'Drawing is on the ticket' : 'Drawing taken off: the ticket shows their word instead' }));
     const row = make('div', { className: 'row' });
-    if (p.drawing) row.append(button('d', p.shown ? 'Take drawing off' : 'Show drawing', { draw: p.key, on: !p.shown }, !p.shown));
+    if (p.drawing) row.append(button('d', p.shown ? 'Take drawing off' : 'Put drawing back', { draw: p.key, on: !p.shown }, !p.shown));
     row.append(button('h', p.off ? 'Bring person back' : 'Hide person', { hide: p.id, on: !p.off }));
     card.append(row); return card;
   }));

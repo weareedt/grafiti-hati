@@ -26,7 +26,7 @@ export function lightNow() {
   const rain = during(RAIN, t), wet = during(WET, t), sky = mix(clear, CLOUD, rain * .9), sun = shine.map(v => v * (1 - rain * .92)), lamps = Math.max(bulbs, rain * .8), dark = 1 - rain * .75;   // dark: how strong shadows are
   const on = f => sky.map((v, i) => v + sun[i] * f), ground = on(top);
   // the colour a shadow multiplies the street by: what is left when the sun is taken away, and a little darker
-  return { faces: [on(.6), on(left), on(right), ground], sunny: [0, left, right, 0], cast, lamps, flash: flash * (1 - rain), rain, wet, dark, shadow: css(ground.map((v, i) => 1 - (1 - sky[i] / v * .78) * dark)) };
+  return { day: t, faces: [on(.6), on(left), on(right), ground], sunny: [0, left, right, 0], cast, lamps, flash: flash * (1 - rain), rain, wet, dark, shadow: css(ground.map((v, i) => 1 - (1 - sky[i] / v * .78) * dark)) };
 }
 const css = c => `rgb(${c.map(v => Math.round(Math.min(1, v) * 255))})`;
 
