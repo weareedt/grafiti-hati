@@ -551,8 +551,21 @@ export function buildTraffic() {
     front(36, 17, (c, w, h) => { heap(c, 22); rect(c, 0, 8, 25, 6, '#2C6B3F'); rect(c, 0, 8, 25, 1, '#E8B923'); rect(c, 26, 2, 10, 12, '#2C6B3F'); rect(c, 28, 4, 6, 4, '#9FC3E6'); wheel(c, 4, h); wheel(c, 27, h); }),
     [front(15, 17, (c, w, h) => { rect(c, 0, 2, w, h - 3, '#2C6B3F'); rect(c, 1, 4, w - 2, 5, '#CFE3FF'); rect(c, 1, 11, 2, 2, '#FFF8C8'); rect(c, w - 3, 11, 2, 2, '#FFF8C8'); rect(c, 0, 10, w, 1, '#E8B923'); }),
       front(15, 17, (c, w, h) => { heap(c, 12); rect(c, 0, 8, w, 8, '#2C6B3F'); rect(c, 0, 8, w, 1, '#E8B923'); rect(c, 1, 12, 2, 2, '#FF3B30'); rect(c, w - 3, 12, 2, 2, '#FF3B30'); })], '#7E8A2C', '#A3AE3C');
+  // scooters: short, step-through floor, front leg shield, handlebar up high; the rider is drawn once, on the long side
+  const moto = (body, shirt, helmet, rider = true) => vehicle(14, 3, 18,
+    front(14, 18, (c, w, h) => {
+      for (const x of [0, 10]) { rect(c, x, h - 4, 4, 4, '#0B0B10'); rect(c, x + 1, h - 3, 2, 2, '#8E8C85'); }
+      rect(c, 0, h - 9, 6, 5, body); rect(c, 1, h - 10, 5, 1, '#2A2A30'); rect(c, 0, h - 8, 1, 1, '#FF3B30');
+      rect(c, 4, h - 6, 7, 2, body); rect(c, 10, h - 13, 3, 9, body); rect(c, 13, h - 11, 1, 2, '#FFF8C8');
+      rect(c, 11, h - 17, 1, 4, '#2A2A30'); rect(c, 9, h - 18, 5, 1, '#2A2A30');
+      if (rider) { rect(c, 3, h - 14, 2, 4, '#2E3550'); rect(c, 3, 3, 4, 6, shirt); rect(c, 6, 4, 4, 1, shirt); rect(c, 3, 0, 4, 3, helmet); rect(c, 6, 1, 1, 1, '#1B2036'); }
+    }),
+    [front(3, 18, (c, w, h) => { rect(c, 0, h - 18, 3, 1, '#2A2A30'); rect(c, 1, h - 17, 1, 4, '#2A2A30'); rect(c, 0, h - 13, 3, 9, body); rect(c, 1, h - 11, 1, 2, '#FFF8C8'); rect(c, 1, h - 4, 1, 4, '#0B0B10'); }),
+      front(3, 18, (c, w, h) => { rect(c, 0, h - 9, 3, 5, body); rect(c, 1, h - 8, 1, 1, '#FF3B30'); rect(c, 1, h - 4, 1, 4, '#0B0B10'); })], 'rgba(0,0,0,0)', 'rgba(0,0,0,0)');
   return {
     durian,
+    // each bike also comes bare (.bare), for the wall to seat one of its city characters on it
+    motos: [['#D93A2F', '#3F7CC4', '#FBFAF6'], ['#1F3F8C', '#F2E3B8', '#E0B23C'], ['#E9EBE6', '#7A2B3A', '#D93A2F'], ['#2C6B3F', '#FBFAF6', '#16161D'], ['#E0B23C', '#E77BA0', '#3F7CC4']].map(a => Object.assign(moto(...a), { bare: moto(...a, false) })),
     buses: [bus('#E77BA0', '#FBFAF6'), bus('#3F7CC4', '#FBFAF6'), bus('#F2E3B8', '#D93A2F'), bus('#E9EBE6', '#1F3F8C')],   // pink mini bus first, the last is today's white and blue
     cars: [car('#D93A2F', true), car('#FBFAF6'), car('#8FA3CC'), car('#7A2B3A'), car('#E0B23C')]
   };

@@ -27,9 +27,10 @@ function buildFrames(o) {
     idle: [{}, {}, { bob: 1 }, { bob: 1 }, {}, {}, { bob: 1 }, { bob: 1, blink: 1 }],
     walk: [{ step: 'A', bob: 1 }, { step: 'P', bob: 0 }, { step: 'B', bob: 1 }, { step: 'P', bob: 0 }],
     wave: [{ wave: 1 }, { wave: 2 }],
+    ride: [{ ride: 1 }],   // seated on a motorbike (wall traffic), legs forward, hands on the bars
     none: [{}]
   }[anim] || [{}];
-  const fps = { idle: 4, walk: 6, wave: 3, none: 1 }[anim] || 4;
+  const fps = { idle: 4, walk: 6, wave: 3, none: 1, ride: 1 }[anim] || 4;
 
   function frame(pose) {
     const g = Array.from({ length: H }, () => Array(W).fill(null));
@@ -41,7 +42,7 @@ function buildFrames(o) {
     const side = V === 'E', back = V === 'N' || V === 'NE', tq = V === 'SE' || V === 'NE';
     const hL = side ? 5 : 4, hR = 15;
     const len = { short: 7, fringe: 8, long: 18, bun: 7, ponytail: 7, curly: 10, buzz: 5 }[hs] || 7;
-    const covered = ['hijab', 'hijab2', 'turban', 'cap', 'songkok', 'bucket'].includes(hs);
+    const covered = ['hijab', 'hijab2', 'turban', 'cap', 'songkok', 'bucket', 'helmet'].includes(hs);
 
     // ---- long hair / cape behind body
     if (!covered && len > 12) {
@@ -63,6 +64,7 @@ function buildFrames(o) {
         return { far: [[9, 10], [9, 10], [9, 10]], near: [[10, 11], [10, 11], [10, 11]], shoeFar: [9, 11], shoeNear: [10, 12] };
       }
       if (tq) {
+        if (pose.ride) return { far: [[7, 11], [11, 12], [11, 12]], near: [[10, 14], [13, 14], [13, 14]], shoeFar: [11, 13], shoeNear: [13, 15] };
         if (pose.step === 'A') return { far: [[7, 9], [6, 8], [6, 8]], near: [[10, 12], [11, 13], [11, 13]], shoeFar: [6, 8], shoeNear: [11, 14] };
         if (pose.step === 'B') return { far: [[7, 9], [8, 10], [8, 10]], near: [[10, 12], [10, 12], [9, 11]], shoeFar: [8, 10], shoeNear: [9, 12] };
         return { far: [[7, 9], [7, 9], [7, 9]], near: [[10, 12], [10, 12], [10, 12]], shoeFar: [7, 9], shoeNear: [10, 13] };
@@ -134,6 +136,8 @@ function buildFrames(o) {
       RU(9 + sw, 15, 10 + sw, 16, sl);
       U(9 + sw * 2, 17, C.skin); U(10 + sw * 2, 17, C.skin);
       [[8, 13], [8, 14], [8 + sw, 15], [8 + sw, 16], [8 + sw * 2, 17]].forEach(([x, y]) => U(x, y, OUT));
+    } else if (tq && pose.ride) {
+      RU(14, 14, 16, 15, C.top); RU(14, 15, 16, 15, topD); RU(17, 15, 17, 16, C.skin);   // reaching for the handlebar
     } else if (tq) {
       armPix(5, 5, 13, 17, true);
       const up = pose.step === 'A' ? 1 : 0;
@@ -234,9 +238,13 @@ function buildFrames(o) {
         }
       } else {
       // short hair under hats
-      if (!back) { if (side) RU(5, 5, 8, 7, C.hair); else { RU(hL, 5, hL, 7, C.hair); RU(hR, 5, hR, 7, hairD); } }
-      else RU(hL, 5, hR, 9, C.hair);
-      if (hs === 'cap') {
+      if (hs !== 'helmet') { if (!back) { if (side) RU(5, 5, 8, 7, C.hair); else { RU(hL, 5, hL, 7, C.hair); RU(hR, 5, hR, 7, hairD); } }
+      else RU(hL, 5, hR, 9, C.hair); }
+      if (hs === 'helmet') {   // motorbike riders on the DAG wall: round shell in C.hat, face open
+        RU(hL - 1, 0, hR + 1, 6, C.hat); U(hL - 1, 0, null); U(hR + 1, 0, null); RU(hR + 1, 1, hR + 1, 6, hatD);
+        if (back) RU(hL - 1, 7, hR + 1, 10, C.hat);
+        else { RU(hL - 1, 7, hL, 10, C.hat); RU(hR, 7, hR + 1, 10, hatD); RU(hL + 1, 6, hR - 1, 6, '#1B2036'); U(hL + 2, 1, dk(C.hat, 1.4)); }
+      } else if (hs === 'cap') {
         RU(hL, 1, hR, 4, C.hat); U(hL, 1, null); U(hR, 1, null); RU(hR, 1, hR, 4, hatD);
         if (back) { RU(8, 4, 11, 4, hatD); }
         else if (side) RU(13, 5, 18, 5, hatD);

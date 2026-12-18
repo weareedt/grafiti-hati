@@ -19,6 +19,7 @@ const stainFor = (key, taste, name) => {
 };
 import { cleanPerson, drawingKey } from './checks.js';
 import { startFloor } from './floor.js';
+import { play as sfx } from './sfx.js';
 import { tinted, tinter, lightNow, street, rainfall, castOf, castImage } from './light.js';
 import { cats } from './cats.js';
 import { Z, W, H, WALLS, P, S, R, C, sx, sy, buildCity, buildTraffic } from './city.js';
@@ -80,14 +81,14 @@ addEventListener('keydown', e => {
   else if (SLOTS[e.key - 1]) play(e.key - 1, true);
   else if (e.key === 'u') { off.pop(); decide(); }
   else if (e.key === 't') toggleCheck();
-  else if (e.key === 'f' && people.size) wave([...people.values()][Math.floor(rnd(0, people.size))]);
+  else if (e.key === 'f' && people.size) { wave([...people.values()][Math.floor(rnd(0, people.size))]); sfx('find'); }
 });
 
 // ---------- the city ----------
 const ctx = $('#city').getContext('2d');
 // Every picture of the city is kept in daylight (src) and in the light of the moment (img).
 let town, sun, base;
-const traffic = buildTraffic(), views = [...traffic.buses, ...traffic.cars, traffic.durian].flatMap(k => Object.values(k.views)), seen = new Map();
+const traffic = buildTraffic(), views = [...traffic.buses, ...traffic.cars, ...traffic.motos, ...traffic.motos.map(k => k.bare), traffic.durian].flatMap(k => Object.values(k.views)), seen = new Map();
 const under = o => { if (!seen.has(o.img)) seen.set(o.img, tinted(o.img, o.sides)); const e = seen.get(o.img); o.src = e.src; o.img = e.img; return e; };
 const carLight = views.map(v => under(v));
 function build() {
@@ -124,11 +125,11 @@ for (const axis of ['x', 'y']) for (const dir of [1, -1]) for (let n = -8; n <= 
   if (on.length > 24) lanes.push({ axis, dir, n, from: on[0] - 30, to: on.at(-1) + 30 });
 }
 const busesIn = list => [...list].filter(v => traffic.buses.includes(v.kind));
-const kinds = () => (Math.random() < .05 && ![...vehicles].some(v => v.kind === traffic.durian) ? traffic.durian : Math.random() < .3 && busesIn(vehicles).length < 14 ? pick(traffic.buses) : pick(traffic.cars));
+const kinds = () => (Math.random() < .05 && ![...vehicles].some(v => v.kind === traffic.durian) ? traffic.durian : Math.random() < .3 && busesIn(vehicles).length < 14 ? pick(traffic.buses) : Math.random() < .3 ? pick(traffic.motos) : pick(traffic.cars));
 const sameLane = (v, o) => o !== v && o.axis === v.axis && o.dir === v.dir && o.n === v.n;
 const clear = v => ![...vehicles].some(o => sameLane(v, o) && Math.abs(o.u - v.u) < (o.kind.len + v.kind.len) / 2 + 8);
 function addTraffic(anywhere) {
-  const l = pick(lanes), v = { ...l, kind: kinds(), speed: 0, max: rnd(26, 38), idle: 0 };
+  const l = pick(lanes), kind = kinds(), v = { ...l, kind, speed: 0, max: traffic.motos.includes(kind) ? rnd(34, 46) : rnd(26, 38), idle: 0 };   // motorbikes a little quicker
   v.u = anywhere ? rnd(l.from, l.to) : l.dir > 0 ? l.from : l.to;
   if (((v.u % P) + P) % P < C + 24 && anywhere) return;
   const ahead = [...vehicles].filter(o => sameLane(v, o));   // no second bus in a lane, and nobody joins a queue behind a waiting one
@@ -254,7 +255,7 @@ function sync(all) {
     const p = people.get(d.id);
     if (!p) { people.set(d.id, { ...d, waved, ...place(), v: rnd(12, 20), ride: null, wave: 0, wait: false, said: -1e6 }); continue; }
     Object.assign(p, { penName: d.penName, char: d.char, answers: d.answers, extra: d.extra });
-    if (waved > p.waved) { p.waved = waved; wave(p); }
+    if (waved > p.waved) { p.waved = waved; wave(p); if (SLOTS[slot].room) sfx('find'); }   // one chime per press (OBS: tick "Control audio via OBS")
   }
 }
 // "Find me": wave and spotlight at once, and the next bus brings the ticket. A ticket already open stays open.
@@ -528,10 +529,17 @@ function frame(now) {
   const put = (img, x, y, ax, ay) => ctx.drawImage(img, Math.round(sx(x, y) - ax), Math.round(sy(x, y) - ay));
   const person = p => put(poseOf(p, now, true), p.x, p.y, 12 * BIG, 27 * BIG);
   const vehicle = v => {
-    const a = v.kind.views[v.axis + v.dir], [x, y] = at(v);
+    const moto = traffic.motos.includes(v.kind);
+    if (moto && v.rider === undefined) v.rider = Math.random() < .8 && cityChar ? { ...cityChar(), hairStyle: 'helmet', hat: pick(['#FBFAF6', '#D93A2F', '#E0B23C', '#16161D', '#3F7CC4']) } : null;   // most bikes carry a made-up city character in a helmet, no name, no ticket
+    const a = (v.rider ? v.kind.bare : v.kind).views[v.axis + v.dir], [x, y] = at(v);
     if (lamps > .02) { ctx.globalAlpha = lamps; put(a.night, x, y, a.ax, a.ay); ctx.globalAlpha = 1; }
     if (v.owner) put(rim(a.src, tint(v.owner) || FOUND), x, y, a.ax + 4, a.ay + 4);
     put(v.owner || v.kind === traffic.durian ? a.src : a.img, x, y, a.ax, a.ay);   // a bus someone waits for keeps its full colour
+    if (v.rider) {   // seated on the bike, at the characters' own pixel size (half the walkers' size)
+      const s = sprite(v.rider, { x1: 'SE', 'x-1': 'NW', y1: 'SW', 'y-1': 'NE' }[v.axis + v.dir], 'ride').frames[0];
+      const [rx, ry] = v.axis === 'x' ? [x - 3 * v.dir, y] : [x, y - 3 * v.dir];   // on the seat, behind the leg shield
+      ctx.drawImage(s, Math.round(sx(rx, ry)) - 12, Math.round(sy(rx, ry)) - 32, s.width / BIG, s.height / BIG);
+    }
   };
   const items = [
     ...town.props.map(o => ({ d: depth(o.x, o.y), k: o.x + o.y, f: () => { put(o.img, o.x, o.y, o.ax, o.ay); if (o.night && lamps > .02) { ctx.globalAlpha = lamps; put(o.night, o.x, o.y, o.ax, o.ay); ctx.globalAlpha = 1; } } })),
@@ -597,6 +605,7 @@ play(0, params.has('tahan'));
 let fill, fake;
 // Made-up people: the whole crowd on the demo link, and fillers on the real walls until real people take their places.
 const DEMO = params.has('demo') || mode() === 'local';
+let cityChar = null;   // a random made-up look, for motorbike riders
 {
   const names = ['Anak Tangga', 'kucingoren', 'merpati', 'Mak_Su', 'kopioren', 'busakhir', 'surat.lama', 'hujanpetang', 'radiosenyap', 'lampukuning', 'gitarjauh', 'nanasmalam', 'menaralama', 'telefonbiru', 'kopilaju', 'bas13', 'rindu_kecil', 'payungmerah', 'tiketsehala', 'abangsayur'];
   const A = {
@@ -610,6 +619,7 @@ const DEMO = params.has('demo') || mode() === 'local';
     c.fillStyle = '#fff'; c.fillRect(0, 0, 300, 220); c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.stroke(new Path2D(d)); return k.toDataURL();
   });
   const some = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, pick(v)]));
+  cityChar = () => some(look);
   const crowd = Array.from({ length: DEMO ? +params.get('demo') || (params.has('kering') ? 20 : 60) : FILL }, (_, i) => names[i % names.length] + (i < names.length ? '' : Math.floor(i / names.length) + 1));
   fake = crowd.map(n => { const answers = some(A), drawing = sketches[A['1850'].indexOf(answers['1850'])]; return { id: n, penName: n, char: some(look), answers, extra: { '1850': { drawing }, '2010': { choice: pick(Object.keys(STAIN)) } } }; });
   fill = list => [...list, ...fake.slice(0, Math.max(0, FILL - list.length))];

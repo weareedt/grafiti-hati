@@ -44,6 +44,8 @@ const SOUNDS = {
     [784, 1047, 1319].forEach((f, i) => tone(f, t + i * 0.11, 0.1, 'square', 0.16));
     tone(1568, t + 0.33, 0.55, 'square', 0.16); tone(784, t + 0.33, 0.55, 'triangle', 0.2);
   },
+  // DAG walls, someone pressed "Find me": one 8-bit ping that rings out a little, once per press
+  find: t => tone(1568, t, 0.5, 'square', 0.13),
   // old KL bus bell, ding-ding
   bell: t => [0, 0.32].forEach(d => {
     tone(1250, t + d, 1.1, 'sine', 0.35); tone(3130, t + d, 0.5, 'sine', 0.12); tone(2010, t + d, 0.7, 'triangle', 0.08);
