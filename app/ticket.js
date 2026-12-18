@@ -163,6 +163,7 @@ export async function drawTicket(a) {
   c = top.getContext('2d'); c.setTransform(8, 0, 0, 8, W - 176, H - 216);
   for (const p of buildFrames({ ...a.char, view: 'S', anim: 'none' }).frames[0]) { c.fillStyle = p.f; c.fillRect(p.x, p.y, 1, 1); }
   const out = layer(), o = out.getContext('2d'); for (const l of [cv, tk, top]) o.drawImage(l, 0, 0);
-  const paperTop = Math.max(0, (BAR + (H - BAR) / 2 - TH * k / 2 - 20) / H);   // where the ticket starts, as a share of the picture's height
-  return new Promise((ok, no) => out.toBlob(b => (b ? ok(Object.assign(b, { layers: [cv, tk, top], paperTop })) : no(new Error('No picture'))), 'image/png'));
+  const paperTop = BAR / H;   // the ticket comes out from under the window bar (share of the picture's height)
+  const paperH = Math.min(1, (BAR + (H - BAR) / 2 + TH * k / 2 + 30 - BAR) / H);   // from the bar down to the ticket's lower edge with shadow, same share
+  return new Promise((ok, no) => out.toBlob(b => (b ? ok(Object.assign(b, { layers: [cv, tk, top], paperTop, paperH })) : no(new Error('No picture'))), 'image/png'));
 }

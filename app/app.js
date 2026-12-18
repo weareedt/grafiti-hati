@@ -499,17 +499,18 @@ async function renderTicket() {
   } catch (er) { console.error(er); if (renderTicket.run === run) { $('#ticketState').textContent = t().ticketErr; play('err'); } }
 }
 // The finished picture stays hidden (but keeps its place) while its layers play the printing over it.
-function printOut(img, { layers, paperTop }) {
+function printOut(img, { layers, paperTop, paperH }) {
   if (!layers) return;
   img.style.visibility = 'hidden';
   img.decode().catch(() => {}).then(() => {
-    const r = img.getBoundingClientRect(), m = img.parentElement.getBoundingClientRect(), box = document.createElement('div');
+    const box = document.createElement('div');   // layout position, not on-screen: the page may still be sliding in
     box.className = 'tix-anim'; box.setAttribute('aria-hidden', 'true');
-    box.style.cssText = `left:${r.left - m.left}px;top:${r.top - m.top}px;width:${r.width}px;height:${r.height}px;--top:${paperTop * 100}%`;
-    layers[1].className = 'tix-paper'; box.append(...layers); img.parentElement.append(box);
+    box.style.cssText = `left:${img.offsetLeft}px;top:${img.offsetTop}px;width:${img.offsetWidth}px;height:${img.offsetHeight}px;--top:${paperTop * 100}%;--h:${paperH * 100}%`;
+    const slot = Object.assign(document.createElement('div'), { className: 'tix-slot' });
+    layers[1].className = 'tix-paper'; slot.append(layers[1]); box.append(layers[0], slot, layers[2]); img.parentElement.append(box); play('print');
     const done = () => { box.remove(); img.style.visibility = ''; };
     layers[1].addEventListener('animationend', e => { if (e.animationName === 'tix-punch') done(); });
-    setTimeout(done, 2500);   // in case the animation never ends (tab hidden)
+    setTimeout(done, 3000);   // in case the animation never ends (tab hidden)
   });
 }
 $('#saveTicket').addEventListener('click', async () => {

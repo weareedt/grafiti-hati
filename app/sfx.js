@@ -29,6 +29,8 @@ const SOUNDS = {
   spray: t => { noise(t, 0.32, 5000, 1.2, 0.5, 'bandpass'); noise(t + 0.02, 0.25, 9000, 0.8, 0.25, 'highpass'); },
   // cerita.txt types itself: game-dialogue blip, pitch moves a little each letter
   key: t => tone(520 + Math.random() * 60, t, 0.04, 'square', 0.07),
+  // Tiket Sehala feeding out of the conductor's machine: 18 printer steps, in time with the picture
+  print: t => { for (let i = 1; i <= 18; i++) { const at = t + i * 1.5 / 18; noise(at, 0.045, 1800 + (i % 3) * 300, 3, 0.22, 'bandpass'); tone(110 + (i % 2) * 20, at, 0.03, 'square', 0.05); } },
   // any button press: 12 ms tick
   tap: t => tone(1800, t, 0.012, 'square', 0.12),
   // Tiket Sehala appears: bus conductor's clipper

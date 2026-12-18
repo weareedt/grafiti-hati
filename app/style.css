@@ -137,6 +137,10 @@ input[aria-invalid=true] { border-color: #A3241B; }
 .pin::after { content: ""; position: absolute; inset: -12px -6px; }   /* finger-size tap area */
 .pin.done { background: var(--yellow); }
 .pin.next { outline: 3px solid var(--red); outline-offset: 1px; }
+/* the next station hops now and then, in chunky pixel steps, so people see where to walk */
+.pin.next { animation: pin-hop 1.6s steps(3, end) infinite; z-index: 1; }
+@keyframes pin-hop { 0%, 45%, 100% { transform: translate(-50%, -50%); } 15% { transform: translate(-50%, calc(-50% - 8px)); } 30% { transform: translate(-50%, calc(-50% - 2px)); } }
+@media (prefers-reduced-motion: reduce) { .pin.next { animation: none; } }
 .progress { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; padding: 3px; background: #fff; }
 .progress span { height: 14px; background: var(--sky); }
 .progress span.on { background: var(--blue); }
@@ -164,8 +168,9 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .ticket-main { position: relative; }
 .tix-anim { position: absolute; box-sizing: border-box; border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); overflow: hidden; }
 .tix-anim canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.tix-anim .tix-paper { animation: tix-print 1.5s steps(18, end) both, tix-punch .28s 1.55s ease-out; }
-@keyframes tix-print { from { clip-path: inset(0 0 calc(100% - var(--top)) 0); transform: translateY(-2.5%); } to { clip-path: inset(0); transform: none; } }
+.tix-slot { position: absolute; inset: 0; clip-path: inset(var(--top) 0 0 0); }   /* the ticket is only seen below the window bar it comes out from under */
+.tix-slot .tix-paper { animation: tix-feed 1.5s steps(18, end) both, tix-punch .28s 1.55s ease-out; }
+@keyframes tix-feed { from { transform: translateY(calc(-1 * var(--h))); } to { transform: none; } }
 @keyframes tix-punch { 30% { transform: rotate(-1.4deg) scale(.99); } 70% { transform: rotate(.7deg); } }
 .draw-tools { display: flex; gap: 6px; align-items: center; }
 .draw-tools .bv { padding: 4px 10px; font-family: VT323, monospace; font-size: 18px; }

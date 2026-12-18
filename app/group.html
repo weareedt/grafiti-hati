@@ -57,7 +57,7 @@ const $ = s => document.querySelector(s);
 const T = {
   BM: {
     bar: 'PEMANDU', howTitle: 'cara_guna.txt', loading: 'Memuatkan…',
-    how: 'Tekan <b>Kumpulan baru mula sekarang</b> bila kumpulan anda imbas kod QR di permulaan. Dinding DAG kemudian hanya tunjuk orang yang masuk dari saat itu. Tiada apa yang dipadam.',
+    how: 'Tekan <b>Kumpulan baru mula sekarang</b> <b>sebelum</b> kumpulan anda imbas kod QR di permulaan. Sesiapa yang sudah masuk sebelum butang ditekan tidak akan muncul. Dinding DAG kemudian hanya tunjuk orang yang masuk selepas itu. Tiada apa yang dipadam.',
     go: 'Kumpulan baru mula sekarang', undo: 'Tertekan tanpa sengaja? Tunjuk kumpulan sebelum ini juga',
     started: t => `Kumpulan mula pukul ${t}`, none: 'Belum ada kumpulan: dinding tunjuk 20 orang terbaru',
     count: (n, full) => `${n} orang sudah masuk sejak itu${full ? ' (dinding tunjuk 20)' : ''}.`,
@@ -69,7 +69,7 @@ const T = {
   },
   EN: {
     bar: 'GUIDES', howTitle: 'how_it_works.txt', loading: 'Loading…',
-    how: 'Press <b>New group starts now</b> when your group scans the QR at the start. The DAG walls then show only people who join from now on. Nothing is deleted.',
+    how: 'Press <b>New group starts now</b> <b>before</b> your group scans the QR at the start. Anyone who joined before the press will not appear. The DAG walls then show only people who join after it. Nothing is deleted.',
     go: 'New group starts now', undo: 'Pressed by mistake? Show earlier groups too',
     started: t => `Group started at ${t}`, none: 'No group started: the walls show the newest 20 people',
     count: (n, full) => `${n} ${n === 1 ? 'person has' : 'people have'} joined since then${full ? ' (the walls show 20)' : ''}.`,
