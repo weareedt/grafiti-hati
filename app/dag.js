@@ -24,10 +24,10 @@ const BIG = 2;   // people: wall pixels per character pixel
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const rnd = (a, b) => a + Math.random() * (b - a);
-// One art pixel is one projector pixel when the screen gives the page 3840 x 1700 real pixels. Smaller screens get a smooth picture, so no line of pixels is dropped.
-// The picture always fills the whole window, stretched if needed, so the four areas sit where the projection template has them at any output size.
+// Like a 3840 x 1700 video: always exactly 3840 x 1700 real pixels from the top-left corner, never resized, one art pixel = one projector pixel.
+// A smaller window shows only part of it, so give it a 3840 x 1700 output (OBS browser source). Copies inside control.html shrink to fit instead.
 const fit = () => {
-  const x = innerWidth / 3840, y = innerHeight / 1700, real = Math.min(x, y) * devicePixelRatio;
+  const inside = window.top !== window, x = inside ? innerWidth / 3840 : 1 / devicePixelRatio, y = inside ? innerHeight / 1700 : x, real = Math.min(x, y) * devicePixelRatio;
   $('#stage').style.transform = `scale(${x}, ${y})`; $('#stage').classList.toggle('small', real < .999);
   if ($('#check')) sharp(real);
 };
