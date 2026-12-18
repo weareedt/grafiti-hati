@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Grafiti Hati · Guides</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px; max-width: 480px; margin-inline: auto; background: #C3C1BA; color: #16161D; font: 17px/1.45 "IBM Plex Sans", system-ui, sans-serif; }
+h1 { font-size: 24px; margin: 0 0 4px; }
+.card { background: #FBFAF6; border: 2px solid #16161D; padding: 14px; margin: 14px 0; }
+.big { font-size: 20px; font-weight: 700; margin: 0; }
+.note { margin: 6px 0 0; color: #4A4F5E; }
+#names { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+#names li { background: #E4E2DB; border: 1px solid #8E8C85; padding: 2px 8px; font-size: 15px; }
+button { width: 100%; min-height: 64px; border: 3px solid #16161D; background: #FFE14A; font: 700 20px/1.2 inherit; font-family: inherit; cursor: pointer; }
+button.small { min-height: 44px; font-size: 15px; background: #E4E2DB; border-width: 2px; margin-top: 10px; }
+button:disabled { opacity: .5; }
+button:focus-visible { outline: 3px solid #1D4FB8; outline-offset: 2px; }
+#msg { min-height: 1.4em; font-weight: 600; } .bad { color: #A3241B; }
+</style>
+</head>
+<body>
+<h1>Grafiti Hati · Guides</h1>
+<p class="note">For the guide of each group. Keep this page open on your phone.</p>
+
+<section class="card" aria-live="polite">
+  <p class="big" id="now">Loading…</p>
+  <p class="note" id="count"></p>
+  <ul id="names"></ul>
+</section>
+
+<section class="card">
+  <button type="button" id="go" disabled>New group starts now</button>
+  <p class="note">Press it when your group scans the QR at the start. The DAG walls then show only people who join from now on. Nothing is deleted.</p>
+  <button type="button" class="small" id="undo" hidden>Pressed by mistake? Show earlier groups too</button>
+  <p id="msg" role="status"></p>
+</section>
+
+<script type="module">
+import { newGroup, watchWall, watchRoom } from './db.js';
+const $ = s => document.querySelector(s);
+const hhmm = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+let from = 0, list = [];
+const draw = () => {
+  $('#now').textContent = from ? `Group started at ${hhmm(new Date(from))}` : 'No group started: the walls show the newest 20 people';
+  const mine = list.filter(p => (p.createdAt?.toMillis?.() ?? Infinity) >= from).slice(0, 20);
+  $('#count').textContent = from ? `${mine.length} ${mine.length === 1 ? 'person has' : 'people have'} joined since then${mine.length >= 20 ? ' (the walls show 20)' : ''}.` : '';
+  $('#names').replaceChildren(...(from ? mine : []).map(p => Object.assign(document.createElement('li'), { textContent: p.penName })));
+  $('#undo').hidden = !from;
+};
+const fail = er => { console.error(er); $('#now').textContent = 'No connection. Check the signal, then reload this page.'; };
+watchWall(d => { from = d.from?.toMillis?.() ?? 0; $('#go').disabled = false; draw(); }, fail).catch(fail);
+watchRoom('', 60, l => { list = l; draw(); }, fail).catch(fail);
+setInterval(draw, 30000);
+const press = async (on, ask) => {
+  if (!confirm(ask)) return;
+  $('#go').disabled = $('#undo').disabled = true; $('#msg').className = ''; $('#msg').textContent = 'Saving…';
+  try { await newGroup(on); $('#msg').textContent = on ? 'Done. The walls now wait for your group.' : 'Done. The walls show earlier groups too.'; }
+  catch (er) { console.error(er); $('#msg').className = 'bad'; $('#msg').textContent = 'Not saved. Check the signal and try again.'; }
+  $('#go').disabled = $('#undo').disabled = false;
+};
+$('#go').addEventListener('click', () => press(true, 'Start a new group now? The walls will show only people who join from now on.'));
+$('#undo').addEventListener('click', () => press(false, 'Show earlier groups on the walls again?'));
+</script>
+</body>
+</html>

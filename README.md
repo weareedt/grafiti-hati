@@ -52,6 +52,7 @@ Open http://127.0.0.1:5173. Saves go to the live database, also from localhost. 
 - Room laptop: open `/dag.html` full screen. It follows the control board (which session, which work) and shows at most the newest 20 people. `?sesi=sab-1` fixes one session, `&tahan` stays on Grafiti Hati, `?demo` shows 60 made-up people (`?demo=20` for another number).
 - Every drawing shows on the stamp straight away. Staff can take one off on the control room (the stamp then shows the 1850 word).
 - `/dag.html?demo` shows 60 made-up people plus the real entries of session `cuba` (`&sesi=` for another), so phones can be tried on the demo link.
+- Groups: the printed QR (`/#welcome`) has no session. Guides open `/group.html` (no key) and press "New group starts now" when their group scans the QR; the DAG walls then show only people who joined after that (`wall/main.from`). The control board has the same button. Nothing is deleted.
 - Hide an entry on every screen on the control board. On this laptop only: double-click its ticket; `U` brings the last one back.
 - If the control board cannot be used, open `/check.html` in a second window of the same browser on the room laptop.
 - Tests: use the session `cuba`. The control board can delete everyone in it.

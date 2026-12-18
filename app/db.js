@@ -123,6 +123,12 @@ export async function watchRoom(session, max, onChange, onError, all = false) {
 }
 
 // What staff chose on control.html for the DAG laptop: { session, slot }. No slot = the loop plays.
+// group.html: a guide starts a new group on the DAG walls, no key. firestore.rules lets anyone signed in change only wall/main.from.
+export async function newGroup(on = true) {
+  const c = await connect(); if (!c) throw new Error('This phone is in test mode (?ujian).');
+  return c.fs.updateDoc(c.fs.doc(c.db, 'wall', 'main'), { from: on ? c.fs.serverTimestamp() : null, updatedAt: c.fs.serverTimestamp() });
+}
+
 export async function watchWall(onChange, onError) {
   const { db, fs } = await reader();
   return fs.onSnapshot(fs.doc(db, 'wall', 'main'), s => onChange(s.data() || {}), onError);
@@ -149,7 +155,7 @@ export async function staff(key) {
   return {
     set: (id, data) => fs.updateDoc(person(id), data),
     find: id => fs.updateDoc(person(id), { waveAt: fs.serverTimestamp() }),
-    wall: data => fs.setDoc(fs.doc(db, 'wall', 'main'), { ...data, updatedAt: fs.serverTimestamp() }, { merge: true }),
+    wall: data => fs.setDoc(fs.doc(db, 'wall', 'main'), { ...data, ...data.from === 'now' && { from: fs.serverTimestamp() }, updatedAt: fs.serverTimestamp() }, { merge: true }),   // from: 'now' = server time, not this device's clock
     screens: (onChange, onError) => fs.onSnapshot(fs.collection(db, 'screens'), s => onChange(s.docs.map(d => ({ id: d.id, ...d.data(), at: d.data().at?.toMillis() ?? Date.now() }))), onError),
     forget: id => fs.deleteDoc(fs.doc(db, 'screens', id)),
     // Everyone ever saved, with every answer, read once (one read per person and per answer).
