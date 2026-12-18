@@ -49,7 +49,11 @@ import { watchWall, remote } from './db.js';
 const $ = s => document.querySelector(s);
 const fail = er => { console.error(er); $('#msg').textContent = 'Did not work. Check the signal and try again.'; };
 const act = data => { $('#msg').textContent = ''; remote(data).catch(fail); };
-document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => act({ mode: b.dataset.mode })));
+const ask = { pameran: 'Switch every DAG screen to Exhibition? Tickets will open by themselves.', tiba: 'Switch every DAG screen to Arrival? Open tickets close, and new ones open only on Find me.' };
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+  if (b.getAttribute('aria-pressed') === 'true') return;   // already in this mode
+  if (confirm(ask[b.dataset.mode])) act({ mode: b.dataset.mode });
+}));
 $('#reload').addEventListener('click', () => { if (confirm('Reload every DAG screen now? Each goes blank for a few seconds.')) act({ cmd: { to: 'all', what: 'reload', at: Date.now() } }); });
 watchWall(d => {
   const arrival = d.mode === 'tiba';
