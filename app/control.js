@@ -128,6 +128,7 @@ function drawScreens() {
     return make('div', { className: 'screen' },
       make('div', { className: 'feed' }, s.pic ? make('img', { src: s.pic, alt: `Last picture from ${name}` }) : make('div', { className: 'nofeed', textContent: 'No picture' }), tags),
       make('div', { className: 'meta' }, make('b', { textContent: name }), make('span', {}, stamp(s.at), ` · ${s.people} people · ${s.ms} ms a frame · open since ${time(s.since)}`)),
+      ...s.here ? [make('p', { className: 'note', textContent: `On screen now: ${s.here.length} real ${s.here.length === 1 ? 'person' : 'people'}, ${s.people - s.here.length} made-up${s.here.length ? ` · ${s.here.join(', ')}` : ''}` })] : [],
       make('p', { className: 'note', textContent: s.open?.length ? `Tickets open: ${s.open.join(', ')}` : `${s.tickets || 'No'} tickets open` }),
       ...s.error ? [make('p', { className: 'note', textContent: `Last error: ${s.error}` })] : [],
       make('div', { className: 'row' }, ...on ? [

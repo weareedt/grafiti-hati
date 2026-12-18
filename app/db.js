@@ -45,7 +45,7 @@ export function startSession(raw, fresh = false) {
   if (!read('gh.pending')) write('gh.day', day);
   const sesi = (raw || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20);
   const was = read('gh.session', '');
-  if (!sesi || (sesi === was && !fresh)) return;
+  if (sesi === was && !fresh) return;   // no ?sesi= is the live session '', so a test phone moves back to it, and ?baru works there too
   if ((was || fresh) && !read('gh.pending')) {
     ['gh.state', 'gh.participant', 'gh.answers'].forEach(k => localStorage.removeItem(k));
     write('gh.fresh', true);

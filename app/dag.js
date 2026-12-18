@@ -676,7 +676,8 @@ if (mode() !== 'local' && window.top === window) {
       tickets: document.querySelectorAll('#over .ticket').length, fps: Math.round(tele.n / secs), ms: tele.n ? Math.round(tele.ms / tele.n * 10) / 10 : 0,
       w: Math.round(innerWidth * devicePixelRatio), h: Math.round(innerHeight * devicePixelRatio), scale: Math.round(real * 1000) / 1000, sharp: Math.round(innerWidth * devicePixelRatio) === 3840 && Math.round(innerHeight * devicePixelRatio) === 1700,
       errors: tele.errors, error: tele.error, day: Math.round(lightNow().day * 1000) / 1000, pic: pic(), device,
-      open: [...document.querySelectorAll('#over .ticket')].map(e => String(e.dataset.who || '').slice(0, 40)).slice(0, 30) };
+      open: [...document.querySelectorAll('#over .ticket')].map(e => String(e.dataset.who || '').slice(0, 40)).slice(0, 30),
+      here: [...people.values()].filter(p => !fake?.some(f => f.id === p.id)).map(p => String(p.penName || '').slice(0, 40)).slice(0, 60) };   // real people on screen, not the made-up ones
     tele.n = tele.ms = 0;
     beat(id, data).catch(er => console.warn('report to control board', er));
   };

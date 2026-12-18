@@ -22,12 +22,13 @@ service cloud.firestore {
     match /screens/{id} {
       allow read, delete: if staff();
       allow create, update: if request.auth != null && id.matches('[a-z0-9]{6,20}')
-        && request.resource.data.keys().hasOnly(['at', 'since', 'session', 'demo', 'people', 'tickets', 'fps', 'ms', 'w', 'h', 'scale', 'sharp', 'errors', 'error', 'day', 'pic', 'device', 'open'])
+        && request.resource.data.keys().hasOnly(['at', 'since', 'session', 'demo', 'people', 'tickets', 'fps', 'ms', 'w', 'h', 'scale', 'sharp', 'errors', 'error', 'day', 'pic', 'device', 'open', 'here'])
         && request.resource.data.at == request.time
         && request.resource.data.get('error', '') is string && request.resource.data.get('error', '').size() < 300
         && request.resource.data.get('session', '') is string && request.resource.data.get('session', '').size() <= 20
         && request.resource.data.get('device', '') is string && request.resource.data.get('device', '').size() <= 150
         && request.resource.data.get('open', []) is list && request.resource.data.get('open', []).size() <= 30
+        && request.resource.data.get('here', []) is list && request.resource.data.get('here', []).size() <= 60
         && request.resource.data.get('pic', '') is string && request.resource.data.get('pic', '').size() < 300000;
     }
 
