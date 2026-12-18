@@ -109,6 +109,7 @@ function show(name, push = true) {
   if (name === 'room') say('#findState');
   if (push && name === 'caught') { play('spray'); play('catch', 0.3); }   // forward only: Back or a reload stays quiet
   if (push && name === 'complete') play('fanfare');
+  if (push && name === 'ticket') punchDue = true;
   const h = sc.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
 addEventListener('popstate', e => show((e.state && e.state.s) || 'welcome', false));
@@ -470,7 +471,7 @@ function renderComplete() {
   sprite($('#doneChar'), { ...S.char, view: 'E', anim: 'walk' });   // walking off toward DAG
 }
 // the final piece: drawn once per visit, shown as a picture (long-press also saves it) and shared or downloaded
-let ticket = null;
+let ticket = null, punchDue = false;   // punch once when the ticket is reached, not on a language redraw
 async function renderTicket() {
   const img = $('#ticketImg'), btn = $('#saveTicket');
   btn.disabled = true; img.hidden = true; $('#ticketState').textContent = t().ticketWait;
@@ -482,6 +483,7 @@ async function renderTicket() {
     URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob);
     img.alt = `${t().ticketH1}: ${STATIONS.map(s => S.done[s.year]).join(' / ')}`;
     img.hidden = false; btn.disabled = false; $('#ticketState').textContent = '';
+    if (punchDue) { punchDue = false; play('punch'); }
   } catch (er) { console.error(er); if (renderTicket.run === run) $('#ticketState').textContent = t().ticketErr; }
 }
 $('#saveTicket').addEventListener('click', async () => {

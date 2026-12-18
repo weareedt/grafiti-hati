@@ -29,6 +29,8 @@ const SOUNDS = {
   spray: t => { noise(t, 0.32, 5000, 1.2, 0.5, 'bandpass'); noise(t + 0.02, 0.25, 9000, 0.8, 0.25, 'highpass'); },
   // any button press: 12 ms tick
   tap: t => tone(1800, t, 0.012, 'square', 0.12),
+  // Tiket Sehala appears: bus conductor's clipper
+  punch: t => { noise(t, 0.05, 2500, 0.7, 0.7, 'lowpass'); tone(160, t, 0.06, 'triangle', 0.4); noise(t + 0.06, 0.04, 6000, 1, 0.2, 'bandpass'); },
   // ILHAM DITANGKAP!
   catch: t => { tone(988, t, 0.08, 'square', 0.18); tone(1319, t + 0.08, 0.3, 'square', 0.18); },
   // all five caught
