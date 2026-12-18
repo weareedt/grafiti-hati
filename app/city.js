@@ -203,7 +203,7 @@ function office(c, o, x, y, dx, dy, side, h, name, roof) {
 // A block of shops. No two need look alike: seven plans, and inside them lots of any width, height and kind.
 const PLANS = ['shops', 'office', 'terrace', 'market', 'shops', 'hotel', 'court', 'terrace', 'flats', 'shops', 'office'];
 const SETS = [['lama', 'lama', 'deko'], ['moden', 'deko', 'moden'], ['lama', 'gebel', 'lama'], ['deko', 'lama', 'moden'], ['lama', 'moden']];
-function shophouses(c, o, i, j, plan = PLANS[((i * 3 + j * 4) % PLANS.length + PLANS.length) % PLANS.length]) {
+function shophouses(c, o, i, j, plan = PLANS[((i * 3 + j * 4) % PLANS.length + PLANS.length) % PLANS.length], mid) {   // mid: a landmark on the L side's first 42 px, drawn before the shops in front of it
   const k = Math.abs(i * 7 + j * 3 + 40), set = SETS[k % SETS.length], D = 36;
   const floors = kind => Math.max(1, UP[kind] + (rand() < .3 ? 1 : rand() < .25 ? -1 : 0) + (kind === 'moden' && rand() < .25 ? 1 : 0));
   // a run of lots from a to b along one side; a terrace is the same house over and over
@@ -214,7 +214,7 @@ function shophouses(c, o, i, j, plan = PLANS[((i * 3 + j * 4) % PLANS.length + P
   const corner = (d = D) => { const kind = some(set.filter(q => q !== 'gebel')); lot(c, o, B - d, B - d, d, d, 'LR', kind, Math.floor(rand() * 12), some(NAMES), floors(kind)); };
   yard(c, o);
   if (plan === 'office') { run('R', 4, 34); office(c, o, B - 46, 34, 46, 44, some([bands, glass, grid]), between(38, 66) | 0, some(NAMES)); run('L', 4, B - D); corner(); }
-  else if (plan === 'terrace') { const kind = some(['lama', 'deko', 'gebel']), same = { kind, up: kind === 'gebel' ? 2 : 1, v: Math.floor(rand() * 9), coats: [some(PAINT[kind]), some(PAINT[kind])] }; run('R', 4, B - 30, 30, same); run('L', 4, B - 30, 30, same); corner(30); }
+  else if (plan === 'terrace') { const kind = some(['lama', 'deko', 'gebel']), same = { kind, up: kind === 'gebel' ? 2 : 1, v: Math.floor(rand() * 9), coats: [some(PAINT[kind]), some(PAINT[kind])] }; run('R', 4, B - 30, 30, same); mid?.(); run('L', mid ? 42 : 4, B - 30, 30, same); corner(30); }
   else if (plan === 'market') {   // an old godown: one long zinc roof, low, with a lorry yard beside it
     const h = 26, w = n => front(n, h, g => { rect(g, 0, 0, n, h, '#C9B98F'); rect(g, 0, 0, n, 2, '#EFE6D2'); for (let x = 4; x < n - 10; x += 14) { rect(g, x, 8, 10, 18, '#3A2A2A'); rect(g, x + 1, 9, 8, 17, lit(.6)); rect(g, x, 8, 10, 3, '#3F6474'); } stain(g, n, 2, 14); });
     run('R', 4, 56); box(c, o, 10, B - 48, B - 10, 48, w(B - 10), w(48), '#8C9196', '#EFE6D2'); for (let n = 0; n < 24; n++) flat(c, o, 12, B - 2 - n * 2, B - 14, 2, n % 4 === 3 ? '#6C7178' : n < 12 ? '#A9AFB4' : '#858B91', h + Math.round(Math.min(n, 23 - n) * .8));
@@ -270,6 +270,13 @@ function kedai24(c, o, i, j) {
   box(c, o, 46, 46, 66, 66, side('KEDAI')(66), side('24 JAM')(66), '#B4B0A6', '#E9E6DC');
   const ac = front(10, 8, g => { rect(g, 0, 0, 10, 8, '#D9D7CE'); rect(g, 2, 2, 5, 4, '#8E8C85'); }); box(c, [o[0], o[1] - 38], 56, 60, 10, 10, ac, ac, '#C9C6BA', '#E6E9EC');
 }
+// Sri Mahamariamman: its own yard and gopuram, where the first shops of the row would be
+function temple(c, o) {
+  flat(c, o, 4, 78, 37, 36, '#C4B79F');
+  const tint = ['#C9473F', '#3F8CA8', '#E0A63A', '#4F9A62', '#B85A8E'];
+  for (let n = 0; n < 6; n++) { const w = 30 - n * 4, h = n ? 9 : 16, z = n ? 16 + (n - 1) * 9 : 0, f = n ? front(w, h, k => { rect(k, 0, 0, w, h, '#E9D9B4'); rect(k, 0, h - 2, w, 2, tint[n % 5]); for (let x = 1; x < w - 1; x += 3) { rect(k, x, 2, 2, h - 4, tint[(x + n) % 5]); rect(k, x, 1, 2, 2, '#F3D9B8'); } }) : front(w, h, k => { rect(k, 0, 0, w, h, '#D9C9A3'); for (let y = 1; y < h; y += 4) rect(k, 0, y, w, 1, '#B3241C'); rect(k, w / 2 - 4, 3, 9, 13, '#3A2418'); rect(k, w / 2 - 3, 4, 7, 12, '#FFD98A'); }); box(c, [o[0], o[1] - z], 7 + n * 2, 80 + n * 2, w, w, f, f, '#E9D9B4', tint[(n + 2) % 5]); }
+  for (let x = 0; x < 3; x++) rect(c, o[0] + 22 - 95 - 4 + x * 4, o[1] + 58 - 66, 2, 5, '#E8C860');
+}
 const BLOCKS = {
   ...Object.fromEntries(['1,2', '-2,5', '7,-3', '-4,5'].map(k => [k, (c, o) => mamak(c, o, ...k.split(',').map(Number))])),
   ...Object.fromEntries(['2,1', '-3,5', '6,-3', '8,-5'].map(k => [k, (c, o) => kedai24(c, o, ...k.split(',').map(Number))])),
@@ -289,10 +296,7 @@ const BLOCKS = {
   '4,-3': (c, o) => highrise(c, o, 200, merdeka, '#8FB6CC', 3),
   // Jalan Tun H.S. Lee: the gopuram of Sri Mahamariamman between the shops
   '0,1': (c, o) => {
-    shophouses(c, o, 0, 0, 'terrace'); flat(c, o, 4, 78, 37, 36, '#C4B79F');
-    const tint = ['#C9473F', '#3F8CA8', '#E0A63A', '#4F9A62', '#B85A8E'];
-    for (let n = 0; n < 6; n++) { const w = 30 - n * 4, h = n ? 9 : 16, z = n ? 16 + (n - 1) * 9 : 0, f = n ? front(w, h, k => { rect(k, 0, 0, w, h, '#E9D9B4'); rect(k, 0, h - 2, w, 2, tint[n % 5]); for (let x = 1; x < w - 1; x += 3) { rect(k, x, 2, 2, h - 4, tint[(x + n) % 5]); rect(k, x, 1, 2, 2, '#F3D9B8'); } }) : front(w, h, k => { rect(k, 0, 0, w, h, '#D9C9A3'); for (let y = 1; y < h; y += 4) rect(k, 0, y, w, 1, '#B3241C'); rect(k, w / 2 - 4, 3, 9, 13, '#3A2418'); rect(k, w / 2 - 3, 4, 7, 12, '#FFD98A'); }); box(c, [o[0], o[1] - z], 7 + n * 2, 80 + n * 2, w, w, f, f, '#E9D9B4', tint[(n + 2) % 5]); }
-    for (let x = 0; x < 3; x++) rect(c, o[0] + 22 - 95 - 4 + x * 4, o[1] + 58 - 66, 2, 5, '#E8C860');
+    shophouses(c, o, 0, 0, 'terrace', () => temple(c, o));
   },
   // Petaling Street: the gate, the green roof over the stalls, shops on both sides
   '1,1': (c, o) => {
