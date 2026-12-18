@@ -17,6 +17,7 @@ const T = {
     mapH1: 'PETA', savedCloud: 'Disimpan.', savedLocal: 'Disimpan dalam telefon ini (mod ujian).', saving: 'Menyimpan...', saveErr: 'Tak dapat simpan. Cuba lagi.',
     here: 'AKU DI STESEN {y}',
     mapAll: 'Kesemua ilham sudah ditangkap. Jumpa di DAG!', mtn: 'MULA · MTN', station: 'STESEN',
+    guideTitle: 'pemandu.exe', guideTag: '● TAKLIMAT', guideH1: 'PEMANDU LAWATAN', guideBody: 'Ini pemandu lawatan anda dan kompangnya. Ikut pemandu sepanjang perjalanan.', guideNote: 'Paluan kompang itu penting. Bila ia berbunyi, berhenti dan dengar betul-betul.', guideGo: 'FAHAM',
     pauseTitle: 'luar_talian.exe', pauseH1: 'SIMPAN TELEFONMU', pauseBody: 'Tutup fon anda sebentar dan fokus pada ilham yang terzahir.', pauseNote: 'Ikut paluan kompang untuk aksi seterusnya.', pauseGo: 'AKU SUDAH KEMBALI',
     appears: 'ILHAM MENJELMA!', catchIt: 'TANGKAP ILHAM', play: '▶ MAIN', pause: '❚❚ JEDA', loading: 'MEMUAT...', playErr: 'Audio tak dapat dimainkan. Semak talian dan cuba lagi.', more: 'BACA LAGI', drawArea: 'Ruang melukis', undo: 'Undur', clear: 'Padam semua', sketchOpt: 'Lakar rentak bunyi itu sambil mendengar', tagIt: 'CONTENG!',
     caught: 'ILHAM DITANGKAP!', backMap: 'TERUSKAN PERJALANAN', progress: '{n} / 5 ditemui',
@@ -35,6 +36,7 @@ const T = {
     mapH1: 'MAP', savedCloud: 'Saved.', savedLocal: 'Saved on this phone (test mode).', saving: 'Saving...', saveErr: 'Could not save. Try again.',
     here: 'I’M AT STATION {y}',
     mapAll: 'All inspirations caught. See you at DAG!', mtn: 'START · MTN', station: 'STATION',
+    guideTitle: 'guide.exe', guideTag: '● BRIEFING', guideH1: 'TOUR GUIDE', guideBody: 'This is your tour guide and their kompang. Follow the guide along the walk.', guideNote: 'The kompang beat matters. When it sounds, stop and listen closely.', guideGo: 'GOT IT',
     pauseTitle: 'offline.exe', pauseH1: 'PHONE AWAY', pauseBody: 'Put your phone down for a moment and focus on the inspiration taking shape.', pauseNote: 'Follow the kompang beat for what comes next.', pauseGo: 'I\'M BACK',
     appears: 'INSPIRATION APPEARS!', catchIt: 'CATCH IT', play: '▶ PLAY', pause: '❚❚ PAUSE', loading: 'LOADING...', playErr: 'Could not play the audio. Check your signal and try again.', more: 'READ MORE', drawArea: 'Drawing area', undo: 'Undo', clear: 'Clear all', sketchOpt: 'Sketch the rhythm of the sound while you listen', tagIt: 'TAG IT!',
     caught: 'INSPIRATION CAUGHT!', backMap: 'KEEP WALKING', progress: '{n} / 5 found',
@@ -87,12 +89,12 @@ const say = (sel, key = '') => { const el = $(sel); if (key) SAYS.set(el, key); 
 
 // ---------- router ----------
 let current = null;
-const STEP = { welcome: ['LITERATUR', '19.12.2026'], penname: ['GRAFITI HATI', '1 / 2'], character: ['GRAFITI HATI', '2 / 2'], story: ['GRAFITI HATI', ''], map: ['GRAFITI HATI', ''], artist: ['GRAFITI HATI', ''], pause: ['GRAFITI HATI', ''], listen: ['GRAFITI HATI', ''], station: ['GRAFITI HATI', ''], input: ['GRAFITI HATI', ''], caught: ['GRAFITI HATI', ''], complete: ['GRAFITI HATI', ''], room: ['GRAFITI HATI', ''], ticket: ['GRAFITI HATI', ''] };
+const STEP = { welcome: ['LITERATUR', '19.12.2026'], penname: ['GRAFITI HATI', '1 / 2'], character: ['GRAFITI HATI', '2 / 2'], guide: ['GRAFITI HATI', ''], story: ['GRAFITI HATI', ''], map: ['GRAFITI HATI', ''], artist: ['GRAFITI HATI', ''], pause: ['GRAFITI HATI', ''], listen: ['GRAFITI HATI', ''], station: ['GRAFITI HATI', ''], input: ['GRAFITI HATI', ''], caught: ['GRAFITI HATI', ''], complete: ['GRAFITI HATI', ''], room: ['GRAFITI HATI', ''], ticket: ['GRAFITI HATI', ''] };
 const WALK = ['map', 'artist', 'pause', 'listen', 'station', 'input', 'caught', 'complete', 'room', 'ticket'];
 // The bar's back button, for a tap made too soon. Not after a catch: that answer is already saved.
-const BACK = { penname: 'welcome', character: 'penname', story: 'character', map: 'story', artist: 'map', pause: 'artist', listen: 'artist', station: 'pause', input: 'station', complete: 'map', room: 'complete', ticket: 'room' };
+const BACK = { penname: 'welcome', character: 'penname', guide: 'character', story: 'guide', map: 'story', artist: 'map', pause: 'artist', listen: 'artist', station: 'pause', input: 'station', complete: 'map', room: 'complete', ticket: 'room' };
 function show(name, push = true) {
-  if ((name === 'character' || name === 'story') && !S.penName) name = 'penname';
+  if (['character', 'guide', 'story'].includes(name) && !S.penName) name = 'penname';
   if (WALK.includes(name) && !S.penName) name = 'welcome';
   if (['artist', 'pause', 'station', 'listen', 'input', 'caught'].includes(name) && !byYear(S.cur)) name = 'map';
   const listening = byYear(S.cur)?.kind === 'listen';   // Khairul's 2026: artist > listen (dark) > station > input, no phones-away screen
@@ -109,7 +111,7 @@ function show(name, push = true) {
   [$('#barTitle').textContent, $('#barStep').textContent] = STEP[name];
   if (WALK.includes(name)) $('#barStep').textContent = `${doneCount()} / 5`;
   current = name;
-  $('.app').classList.toggle('offline', ['pause', 'listen'].includes(name));   // the dark screens: phones away, and the 2026 listen
+  $('.app').classList.toggle('offline', ['guide', 'pause', 'listen'].includes(name));   // the dark screens: guide briefing, phones away, and the 2026 listen
   let back = BACK[name];
   if (back === 'pause' && listening) back = 'listen';
   $('#backBtn').hidden = !back; $('#backBtn').dataset.go = back || '';
@@ -307,7 +309,7 @@ $('#charDone').addEventListener('click', async () => {
   const btn = $('#charDone');
   btn.disabled = true;
   say('#saveState', 'saving');
-  show('story');
+  show('guide');
   try {
     const r = await saveParticipant({ penName: S.penName, char: S.char, lang: S.lang });
     say('#saveState', r.mode === 'firebase' ? 'savedCloud' : 'savedLocal');

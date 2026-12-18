@@ -109,6 +109,22 @@
     </div>
   </section>
 
+  <!-- 2a · Guide briefing (dark): the tour guide leads, the kompang calls everyone's attention -->
+  <section class="screen" data-screen="guide" hidden>
+    <main class="main center">
+      <div class="win">
+        <div class="win-title"><span data-t="guideTitle"></span><span class="win-ctrl" aria-hidden="true"><span class="bv">_</span><span class="bv">□</span><span class="bv">×</span></span></div>
+        <div class="win-body">
+          <p class="mono" aria-hidden="true" data-t="guideTag"></p>
+          <h1 class="h1" data-t="guideH1"></h1>
+          <p class="lead" data-t="guideBody"></p>
+          <p class="lead" data-t="guideNote"></p>
+        </div>
+      </div>
+    </main>
+    <button type="button" class="primary" data-go="story" data-t="guideGo"></button>
+  </section>
+
   <!-- 2b · Story -->
   <section class="screen" data-screen="story" hidden>
     <main class="main center">
