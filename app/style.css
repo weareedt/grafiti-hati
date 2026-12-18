@@ -153,15 +153,20 @@ input[aria-invalid=true] { border-color: #A3241B; }
 .flavour i { width: 16px; height: 16px; border: 2px solid var(--ink); flex: none; }
 .draw-wrap { display: flex; flex-direction: column; gap: 6px; }
 #drawCanvas { width: 100%; height: auto; aspect-ratio: 300 / 220; background: #fff; touch-action: none; cursor: crosshair; }
+/* no double-tap zoom on quick taps (pinch zoom still works) */
+html { touch-action: manipulation; }
 /* the phone is a game, not a page: a long press (drawing, tapping) must not select text or open the iPhone menu; typing fields still can */
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 .ticket-img { -webkit-touch-callout: default; }   /* long-press saves the ticket picture */
-/* Tiket Sehala comes out of the conductor's machine line by line, then gets punched */
-.ticket-img.print { animation: tix-print 1.5s steps(18, end) both, tix-punch .28s 1.55s ease-out; }
-@keyframes tix-print { from { clip-path: inset(0 0 100% 0); transform: translateY(-48px); } to { clip-path: inset(0 -12px -12px 0); transform: none; } }
-@keyframes tix-punch { 30% { transform: rotate(-1.6deg) scale(.985); } 70% { transform: rotate(.8deg); } }
-@media (prefers-reduced-motion: reduce) { .ticket-img.print { animation: none; } }
+/* Tiket Sehala: the map and window stay still, only the paper ticket comes out line by line, then gets punched.
+   Layers from ticket.js laid exactly over the finished picture, which shows again when the punch is done. */
+.ticket-main { position: relative; }
+.tix-anim { position: absolute; box-sizing: border-box; border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); overflow: hidden; }
+.tix-anim canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tix-anim .tix-paper { animation: tix-print 1.5s steps(18, end) both, tix-punch .28s 1.55s ease-out; }
+@keyframes tix-print { from { clip-path: inset(0 0 calc(100% - var(--top)) 0); transform: translateY(-2.5%); } to { clip-path: inset(0); transform: none; } }
+@keyframes tix-punch { 30% { transform: rotate(-1.4deg) scale(.99); } 70% { transform: rotate(.7deg); } }
 .draw-tools { display: flex; gap: 6px; align-items: center; }
 .draw-tools .bv { padding: 4px 10px; font-family: VT323, monospace; font-size: 18px; }
 .sign { align-self: flex-start; background: #2c8a4b; color: #fff; border: 2px solid var(--ink); padding: 2px 10px; font-family: Silkscreen, monospace; font-size: 14px; }

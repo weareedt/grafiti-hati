@@ -86,7 +86,9 @@ export async function drawTicket(a) {
   const street = `${x1900.slice(0, 1)}${x1900.slice(1).toLowerCase()} ${a.done['1900']}`.trim();
   const [map, sketch] = await Promise.all([load('assets/map.png'), a.extra['1850']?.drawing ? strokes(a.extra['1850'].drawing).catch(() => null) : null,
     ...[mono(12), hand(27), sans(12), crt(22)].map(f => document.fonts.load(f, 'Aa').catch(() => {}))]);
-  const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = cv.getContext('2d');
+  const layer = () => Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const cv = layer(), tk = layer(), top = layer();   // map behind, the paper ticket, the character in front: the phone prints only the ticket
+  let c = cv.getContext('2d');
   c.textBaseline = 'alphabetic';
 
   // the walking map behind, with the route in yellow
@@ -108,6 +110,7 @@ export async function drawTicket(a) {
   const SIG = BODY + bodyH, FOOT = SIG + 92, TH = FOOT + 42;
   const k = Math.min(2.95, (H - BAR - 130) / TH);
 
+  c = tk.getContext('2d'); c.textBaseline = 'alphabetic';
   c.translate(W / 2, BAR + (H - BAR) / 2); c.rotate(-.02); c.scale(k, k); c.translate(-150, -TH / 2);
   // paper with a torn top edge and five real holes: the map shows through them
   const holeY = i => BODY + 18 + i * (bodyH - 48) / 4;
@@ -157,7 +160,9 @@ export async function drawTicket(a) {
   c.restore();
 
   // their character waits beside the ticket
-  c.setTransform(8, 0, 0, 8, W - 176, H - 216);
+  c = top.getContext('2d'); c.setTransform(8, 0, 0, 8, W - 176, H - 216);
   for (const p of buildFrames({ ...a.char, view: 'S', anim: 'none' }).frames[0]) { c.fillStyle = p.f; c.fillRect(p.x, p.y, 1, 1); }
-  return new Promise((ok, no) => cv.toBlob(b => (b ? ok(b) : no(new Error('No picture'))), 'image/png'));
+  const out = layer(), o = out.getContext('2d'); for (const l of [cv, tk, top]) o.drawImage(l, 0, 0);
+  const paperTop = Math.max(0, (BAR + (H - BAR) / 2 - TH * k / 2 - 20) / H);   // where the ticket starts, as a share of the picture's height
+  return new Promise((ok, no) => out.toBlob(b => (b ? ok(Object.assign(b, { layers: [cv, tk, top], paperTop })) : no(new Error('No picture'))), 'image/png'));
 }

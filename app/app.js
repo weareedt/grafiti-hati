@@ -491,12 +491,26 @@ async function renderTicket() {
     URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob);
     img.alt = `${t().ticketH1}: ${STATIONS.map(s => S.done[s.year]).join(' / ')}`;
     img.hidden = false; btn.disabled = false; $('#ticketState').textContent = '';
-    if (punchDue) { punchDue = false; img.classList.remove('print'); img.offsetWidth; img.classList.add('print'); play('punch', reduced ? 0 : 1.55); }   // prints out, then the punch lands
+    if (punchDue) { punchDue = false; play('punch', reduced || !blob.layers ? 0 : 1.55); if (!reduced) printOut(img, blob); }   // the ticket prints out, then the punch lands
     // keep a copy for staff; sent again on the next visit to this page if it failed, skipped if this exact ticket is already there
     const sig = JSON.stringify([S.penName, S.lang, S.done]);
     if (localStorage.getItem('gh.ticketSent') !== sig) saveTicket(blob, S.penName)
       .then(() => localStorage.setItem('gh.ticketSent', sig)).catch(er => console.warn('Ticket not stored yet', er));
   } catch (er) { console.error(er); if (renderTicket.run === run) { $('#ticketState').textContent = t().ticketErr; play('err'); } }
+}
+// The finished picture stays hidden (but keeps its place) while its layers play the printing over it.
+function printOut(img, { layers, paperTop }) {
+  if (!layers) return;
+  img.style.visibility = 'hidden';
+  img.decode().catch(() => {}).then(() => {
+    const r = img.getBoundingClientRect(), m = img.parentElement.getBoundingClientRect(), box = document.createElement('div');
+    box.className = 'tix-anim'; box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = `left:${r.left - m.left}px;top:${r.top - m.top}px;width:${r.width}px;height:${r.height}px;--top:${paperTop * 100}%`;
+    layers[1].className = 'tix-paper'; box.append(...layers); img.parentElement.append(box);
+    const done = () => { box.remove(); img.style.visibility = ''; };
+    layers[1].addEventListener('animationend', e => { if (e.animationName === 'tix-punch') done(); });
+    setTimeout(done, 2500);   // in case the animation never ends (tab hidden)
+  });
 }
 $('#saveTicket').addEventListener('click', async () => {
   if (navigator.canShare?.({ files: [ticket] })) {
