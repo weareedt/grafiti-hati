@@ -34,11 +34,12 @@ function connect() {
 export const mode = () => (firebaseConfig && firebaseConfig.apiKey && !sessionStorage.getItem('gh.ujian') ? 'firebase' : 'local');
 
 // Called once at load with the ?sesi= value. A new session on a used phone starts a new entry, so the earlier one is kept.
-export function startSession(raw) {
+// &baru (for testing) starts a new person even in the same session.
+export function startSession(raw, fresh = false) {
   const sesi = (raw || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20);
   const was = read('gh.session', '');
-  if (!sesi || sesi === was) return;
-  if (was && !read('gh.pending')) {
+  if (!sesi || (sesi === was && !fresh)) return;
+  if ((was || fresh) && !read('gh.pending')) {
     ['gh.state', 'gh.participant', 'gh.answers'].forEach(k => localStorage.removeItem(k));
     write('gh.fresh', true);
   }

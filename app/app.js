@@ -50,7 +50,9 @@ const GLITCH = {
 
 // ---------- state (kept on the phone so a refresh does not lose progress) ----------
 // One QR at the start opens /?sesi=<name>. It tags every entry, so DAG can show that session's group.
-startSession(new URLSearchParams(location.search).get('sesi'));
+const opened = new URLSearchParams(location.search);
+startSession(opened.get('sesi'), opened.has('baru'));
+if (opened.has('baru')) { opened.delete('baru'); history.replaceState(null, '', '?' + opened); }   // a reload keeps this new person
 const saved = JSON.parse(localStorage.getItem('gh.state') || '{}');
 const S = Object.assign({
   lang: 'BM', penName: '', view: 0, slot: 'hair', done: {}, extra: {}, cur: null,
