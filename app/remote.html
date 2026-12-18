@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#C3C1BA">
+<meta name="robots" content="noindex">
+<title>Grafiti Hati · Remote</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Sans:wght@400;600;700&family=VT323&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+/* Open remote for the DAG screens, no key: only the mode and reloading every screen (see firestore.rules). */
+.mode { display: block; width: 100%; padding: 12px; text-align: left; font-family: Silkscreen, monospace; font-size: 18px; }
+.mode small { display: block; margin-top: 2px; font-family: VT323, monospace; font-size: 18px; color: var(--muted); }
+.mode[aria-pressed=true] { background: var(--yellow); box-shadow: inset 2px 2px 0 #B89A1A, inset -2px -2px 0 #FFF6B8; }
+.mode[aria-pressed=true] small { color: var(--ink); }
+#msg:empty { display: none; }
+#msg { margin: 0; font-weight: 600; color: #A3241B; }
+</style>
+</head>
+<body>
+<div class="app tex-grey">
+  <header class="bar">
+    <span class="bar-title">LITERATUR</span>
+    <span class="bar-right"><span class="bar-step">DAG REMOTE</span></span>
+  </header>
+  <section class="screen">
+    <main class="main">
+      <div class="win">
+        <div class="win-title"><span>remote.exe</span><span class="win-ctrl" aria-hidden="true"><span class="bv">_</span><span class="bv">□</span><span class="bv">×</span></span></div>
+        <div class="win-body">
+          <h1 class="h1 sm" id="now" aria-live="polite">Loading…</h1>
+          <p class="helper">Every DAG screen follows within a few seconds.</p>
+          <button type="button" class="bv mode" data-mode="pameran" aria-pressed="false">Exhibition<small>Tickets open by themselves</small></button>
+          <button type="button" class="bv mode" data-mode="tiba" aria-pressed="false">Arrival<small>Everyone walks. Tickets only on Find me</small></button>
+          <p id="msg" role="alert"></p>
+        </div>
+      </div>
+    </main>
+    <button type="button" class="primary" id="reload">RELOAD ALL SCREENS</button>
+  </section>
+</div>
+<script type="module">
+import { watchWall, remote } from './db.js';
+const $ = s => document.querySelector(s);
+const fail = er => { console.error(er); $('#msg').textContent = 'Did not work. Check the signal and try again.'; };
+const act = data => { $('#msg').textContent = ''; remote(data).catch(fail); };
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => act({ mode: b.dataset.mode })));
+$('#reload').addEventListener('click', () => { if (confirm('Reload every DAG screen now? Each goes blank for a few seconds.')) act({ cmd: { to: 'all', what: 'reload', at: Date.now() } }); });
+watchWall(d => {
+  const arrival = d.mode === 'tiba';
+  $('#now').textContent = arrival ? 'Now: Arrival' : 'Now: Exhibition';
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === (arrival ? 'tiba' : 'pameran'))));
+}, fail).catch(fail);
+</script>
+</body>
+</html>

@@ -46,6 +46,14 @@ service cloud.firestore {
         && validSession(request.resource.data)
         && (!('slot' in request.resource.data) || request.resource.data.slot == null || request.resource.data.slot in [0, 1, 2, 3, 4])
         && (!('mode' in request.resource.data) || request.resource.data.mode in ['pameran', 'tiba']);
+      // remote.html (no key): only the mode (exhibition / arrival) and "reload every screen". Worst case a screen reloads or switches mode.
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mode', 'cmd', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (!('mode' in request.resource.data) || request.resource.data.mode in ['pameran', 'tiba'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['cmd'])
+          || (request.resource.data.cmd.keys().hasOnly(['to', 'what', 'at']) && request.resource.data.cmd.to == 'all'
+            && request.resource.data.cmd.what == 'reload' && request.resource.data.cmd.at is number));
       // group.html (guides, no key): only the time the new group starts, set to now, or cleared.
       allow update: if request.auth != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['from', 'updatedAt'])

@@ -17,8 +17,8 @@
 #names li { background: #E4E2DB; border: 2px solid var(--ink); padding: 2px 8px; font-family: VT323, monospace; font-size: 20px; }
 #names:empty { display: none; }
 #msg:empty { display: none; }
-#msg { margin: 0; font-weight: 600; }
-.error#msg { color: #A3241B; }
+#msg { margin: 0; font-weight: 600; color: #A3241B; }
+#clear[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -33,45 +33,63 @@
         <div class="win-title"><span>group.exe</span><span class="win-ctrl" aria-hidden="true"><span class="bv">_</span><span class="bv">□</span><span class="bv">×</span></span></div>
         <div class="win-body" aria-live="polite">
           <h1 class="h1 sm" id="now"></h1>
-          <p class="helper" data-t="check"></p>
+          <p class="helper" id="help"></p>
           <ul id="names"></ul>
+          <button type="button" class="secondary" id="clear" hidden></button>
+          <p id="msg" role="alert"></p>
         </div>
       </div>
     </main>
+    <button type="button" class="primary" id="start"></button>
   </section>
 </div>
 
 <script type="module">
-import { watchRoom } from './db.js';
+import { watchRoom, watchWall, groupStart } from './db.js';
 const $ = s => document.querySelector(s);
-// Staff page: BM first, EN on the button (same as the phone page). shortcut: BM drafted, not yet checked by the team.
+// Guides' page, no key: MULA starts the group's clock (wall/main.from), the list shows who joined since then. BM first, EN on the button.
+const hm = d => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const T = {
   BM: {
-    bar: 'FASILITATOR', loading: 'Memuatkan…', check: 'Pastikan bilangan ini sama dengan kumpulan anda sebelum mula.',
-    today: n => `${n} orang sudah daftar hari ini`, none: 'Belum ada sesiapa daftar hari ini',
-    off: 'Tiada sambungan. Semak isyarat, kemudian muat semula halaman ini.',
+    bar: 'FASILITATOR', loading: 'Memuatkan…',
+    idle: 'Belum mula', idleHelp: 'Tekan MULA bila kumpulan anda sudah sedia. Senarai di bawah menunjukkan siapa yang daftar selepas itu.',
+    since: (n, t) => `${n} orang sudah sertai sejak ${t}`, sinceHelp: 'Pastikan bilangan ini sama dengan kumpulan anda.',
+    start: 'MULA', again: 'MULA SEMULA', clear: 'Kosongkan',
+    askAgain: 'Mula semula sekarang? Senarai akan bermula dari kosong.', askClear: 'Kosongkan masa mula?',
+    off: 'Tiada sambungan. Semak isyarat, kemudian muat semula halaman ini.', fail: 'Tidak berjaya. Semak isyarat dan cuba lagi.',
     switchTo: 'Switch to English'
   },
   EN: {
-    bar: 'GUIDES', loading: 'Loading…', check: 'Check this matches your group before you start.',
-    today: n => `${n} ${n === 1 ? 'person has' : 'people have'} signed up today`, none: 'Nobody has signed up today yet',
-    off: 'No connection. Check the signal, then reload this page.',
+    bar: 'GUIDES', loading: 'Loading…',
+    idle: 'Not started', idleHelp: 'Press START when your group is ready. The list below shows who signs up after that.',
+    since: (n, t) => `${n} ${n === 1 ? 'person has' : 'people have'} joined since ${t}`, sinceHelp: 'Check this matches your group.',
+    start: 'START', again: 'START AGAIN', clear: 'Clear',
+    askAgain: 'Start again now? The list starts from empty.', askClear: 'Clear the start time?',
+    off: 'No connection. Check the signal, then reload this page.', fail: 'Did not work. Check the signal and try again.',
     switchTo: 'Tukar ke Bahasa Melayu'
   }
 };
-let lang = localStorage.getItem('gh.guideLang') === 'EN' ? 'EN' : 'BM', list = [], loaded = false, offline = false;
+let lang = localStorage.getItem('gh.guideLang') === 'EN' ? 'EN' : 'BM', list = [], from = null, loaded = 0, offline = false;
 const t = () => T[lang];
 const draw = () => {
   document.documentElement.lang = lang === 'BM' ? 'ms' : 'en';
-  for (const el of document.querySelectorAll('[data-t]')) el.innerHTML = t()[el.dataset.t];
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t()[el.dataset.t];
   $('#langBtn').textContent = lang === 'BM' ? 'EN' : 'BM'; $('#langBtn').setAttribute('aria-label', t().switchTo);
-  const today = list.filter(p => (p.createdAt?.toMillis?.() ?? Infinity) >= new Date().setHours(0, 0, 0, 0));   // one session a day: today's people, newest first
-  $('#now').textContent = offline ? t().off : !loaded ? t().loading : today.length ? t().today(today.length) : t().none;
-  $('#names').replaceChildren(...today.map(p => Object.assign(document.createElement('li'), { textContent: p.penName })));
+  const on = from && from >= new Date().setHours(0, 0, 0, 0);   // a start left from an earlier day counts as not started
+  const joined = on ? list.filter(p => (p.createdAt?.toMillis?.() ?? Infinity) >= from) : [];
+  $('#now').textContent = offline ? t().off : loaded !== 3 ? t().loading : on ? t().since(joined.length, hm(new Date(from))) : t().idle;
+  $('#help').textContent = on ? t().sinceHelp : t().idleHelp;
+  $('#names').replaceChildren(...joined.map(p => Object.assign(document.createElement('li'), { textContent: p.penName })));
+  $('#start').textContent = on ? t().again : t().start;
+  $('#clear').textContent = t().clear; $('#clear').hidden = !on;
 };
 const fail = er => { console.error(er); offline = true; draw(); };
-watchRoom('', 200, l => { list = l; loaded = true; offline = false; draw(); }, fail).catch(fail);
+const press = on => { $('#msg').textContent = ''; groupStart(on).catch(er => { console.error(er); $('#msg').textContent = t().fail; }); };
+watchRoom('', 200, l => { list = l; loaded |= 1; offline = false; draw(); }, fail).catch(fail);
+watchWall(d => { from = d.from?.toMillis?.() ?? null; loaded |= 2; draw(); }, fail).catch(fail);
 setInterval(draw, 30000);
+$('#start').addEventListener('click', () => { if (!$('#clear').hidden && !confirm(t().askAgain)) return; press(true); });
+$('#clear').addEventListener('click', () => { if (confirm(t().askClear)) press(false); });
 $('#langBtn').addEventListener('click', () => { lang = lang === 'BM' ? 'EN' : 'BM'; localStorage.setItem('gh.guideLang', lang); draw(); });
 draw();
 </script>

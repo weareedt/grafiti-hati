@@ -157,6 +157,21 @@ export async function beat(id, data) {
   return c.fs.setDoc(c.fs.doc(c.db, 'screens', id), { ...data, at: c.fs.serverTimestamp() });
 }
 
+// remote.html: open to anyone, no key. firestore.rules let it change only the mode and send "reload every screen".
+export async function remote(data) {
+  const c = await connect(); if (!c) throw new Error('Not connected to the database');
+  return c.fs.setDoc(c.fs.doc(c.db, 'wall', 'main'), { ...data, updatedAt: c.fs.serverTimestamp() }, { merge: true });
+}
+
+// group.html (guides, no key): start the group's clock now (on) or clear it. firestore.rules allow only this.
+export async function groupStart(on) {
+  const c = await connect(); if (!c) throw new Error('Not connected to the database');
+  const b = c.fs.writeBatch(c.db), now = c.fs.serverTimestamp();
+  b.set(c.fs.doc(c.db, 'wall', 'main'), { from: on ? now : null, updatedAt: now }, { merge: true });
+  b.set(c.fs.doc(c.fs.collection(c.db, 'groups')), { at: now, on, by: 'guide' });
+  return b.commit();
+}
+
 // Staff actions for control.html, opened with ?key=. A separate anonymous sign-in, so it never replaces the visitor's own on the same browser.
 // The key makes a desk document for this browser once; from then on firestore.rules treat it as staff, with or without the key.
 export async function staff(key) {
