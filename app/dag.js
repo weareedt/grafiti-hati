@@ -9,7 +9,13 @@
 import { watchRoom, watchWall, mode, beat } from './db.js';
 import { SLOTS } from './slots.js';
 import { STATIONS, endDot, waitingFor } from './stations.js';
-import { STAIN, serial, strokes } from './ticket.js';
+import { STAIN, serial, strokes, spill } from './ticket.js';
+// The phone ticket's ice-cream stain, drawn once per person (about 10 ms) and kept, so a ticket opening again costs nothing.
+const stains = new Map();
+const stainFor = (key, taste, name) => {
+  if (!stains.has(key)) { const k = Object.assign(document.createElement('canvas'), { width: 240, height: 178 }); spill(k.getContext('2d'), taste, name, [40, 140, 55, 70]); stains.set(key, k.toDataURL()); }
+  return stains.get(key);
+};
 import { cleanPerson, drawingKey } from './checks.js';
 import { startFloor } from './floor.js';
 import { tinted, tinter, lightNow, street, rainfall, castOf, castImage } from './light.js';
@@ -416,7 +422,7 @@ function unfold(p) {
   write(one, 'Aku masih menunggu ', a['2010'] && waitingFor(a['2010']));
   write(one, '', a['1994'] && endDot(a['1994']));
   const taste = extra['2010']?.choice, tones = Object.hasOwn(STAIN, taste) ? STAIN[taste] : [];
-  one.style.backgroundImage = tones.map((c, i) => `radial-gradient(circle ${tones.length > 1 ? 32 : 46}px at ${tones.length > 1 ? 112 + i * 34 : 150}px ${116 + [0, 10, -4][i]}px, ${c}8C, ${c}30 75%, ${c}00)`).join();
+  if (tones.length) one.style.background = `url(${stainFor(p.id + taste, taste, p.penName || p.id)}) 0 0 / 100% 100% no-repeat, #F1D3C2`;
   const stamp = make('div', 'stamp'), pic = extra['1850']?.drawing;
   stamp.append(make('em', '', a['1850'] || ''), make('small', '', '1850'));
   if (pic) strokes(pic).then(s => {
