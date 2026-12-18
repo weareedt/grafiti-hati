@@ -22,11 +22,9 @@ import { startFloor } from './floor.js';
 import { tinted, tinter, lightNow, street, rainfall, castOf, castImage } from './light.js';
 import { cats } from './cats.js';
 import { Z, W, H, WALLS, P, S, R, C, sx, sy, buildCity, buildTraffic } from './city.js';
-// Room sound: city traffic under everything, a bling per "Find me" press. OBS needs "Control audio via OBS" ticked.
-const bling = new Audio('assets/bling.mp3'), ambience = Object.assign(new Audio('assets/traffic.mp3'), { loop: true, volume: 0.4 });
+// Room sound: only a bling per "Find me" press. OBS needs "Control audio via OBS" ticked.
+const bling = new Audio('assets/bling.mp3');
 const ding = () => { bling.currentTime = 0; bling.play().catch(() => {}); };
-const hum = () => ambience.play().catch(() => {});
-hum(); ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, hum, { once: true }));   // a plain browser lets sound start only after a click or key
 
 // ---------- the loop ----------
 const CARS = 55, MAX = 60, FILL = 20, CHAR = 45, READ = 8000, WAVE = 10000, LATE = 20000;   // people in the city; made-up people while the room is nearly empty; ms per written letter; ms a ticket stays once written; ms a "find me" lasts at least; ms before someone gives up on a bus that is stuck
