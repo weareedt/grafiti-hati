@@ -41,7 +41,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['session', 'slot', 'updatedAt', 'cmd', 'from', 'mode'])
         && (!('cmd' in request.resource.data) || (request.resource.data.cmd.keys().hasOnly(['to', 'what', 'at'])
           && request.resource.data.cmd.to is string && request.resource.data.cmd.to.size() <= 20 && request.resource.data.cmd.what in ['reload', 'look', 'test']))
-        && (!('from' in request.resource.data) || request.resource.data.from == null || request.resource.data.from == request.time)
+        && (!('from' in request.resource.data) || request.resource.data.from == null || request.resource.data.from == request.time
+          || (resource != null && 'from' in resource.data && request.resource.data.from == resource.data.from))   // an old group start left in the doc must not block other buttons
         && validSession(request.resource.data)
         && (!('slot' in request.resource.data) || request.resource.data.slot == null || request.resource.data.slot in [0, 1, 2, 3, 4])
         && (!('mode' in request.resource.data) || request.resource.data.mode in ['pameran', 'tiba']);
