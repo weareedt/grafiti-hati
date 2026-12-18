@@ -1,5 +1,5 @@
 // DAG room screen. Opens on the room laptop, full screen.
-//   dag.html             the DAG laptop: follows control.html (session and work); newest 60 people until it is set
+//   dag.html             the DAG laptop: follows control.html (session and work); today's newest 60 people, made-up fillers up to 20
 //   dag.html?sesi=sab-1  always that session        &tahan   stay on Grafiti Hati, no loop (for testing)
 //   dag.html?demo        60 made-up people (?demo=20 for another number) plus the real entries of session cuba (&sesi= another)
 //   dag.html?demo&kering 20 made-up people, the real cuba entries on top (no rain on any wall now; ?hujan brings it back)
@@ -638,9 +638,10 @@ if (DEMO) {
   }
 } else {
   // Shows one session at a time. A feed that stops (no signal, database refused) is opened again.
-  // Always the newest MAX people: a new group joins in and its people take the places of the earliest ones, so the wall is never emptied.
+  // One session a day: today's newest MAX people, topped up to FILL with made-up people. At midnight the wall drops back to the fillers.
   let showing = null, stop = Promise.resolve(() => {}), held, last = [];
-  const show = () => sync(fill(last));
+  const show = () => sync(fill(last.filter(p => (p.createdAt?.toMillis?.() ?? Infinity) >= new Date().setHours(0, 0, 0, 0))));
+  setInterval(show, 60000);
   const follow = sesi => {
     if (sesi === showing) return;
     showing = sesi; stop.then(f => f()); last = []; show();

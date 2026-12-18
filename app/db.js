@@ -131,28 +131,14 @@ export async function watchRoom(session, max, onChange, onError, all = false) {
   return end;
 }
 
-// What staff chose on control.html for the DAG laptop: { session, slot }. No slot = the loop plays.
-// group.html: a guide starts a new group on the DAG walls, no key. firestore.rules lets anyone signed in change only wall/main.from.
-export async function newGroup(on = true) {
-  const c = await connect(); if (!c) throw new Error('This phone is in test mode (?ujian).');
-  const b = c.fs.writeBatch(c.db);   // the wall setting and its history entry are saved together or not at all
-  b.set(c.fs.doc(c.db, 'wall', 'main'), { from: on ? c.fs.serverTimestamp() : null, updatedAt: c.fs.serverTimestamp() }, { merge: true });   // merge: also creates the record on a fresh database
-  b.set(c.fs.doc(c.fs.collection(c.db, 'groups')), { at: c.fs.serverTimestamp(), on, by: 'guide' });
-  return b.commit();
-}
-// Every group start and undo, newest first (see firestore.rules: groups).
-export async function watchGroups(max, onChange, onError) {
-  const { db, fs } = await reader();
-  return fs.onSnapshot(fs.query(fs.collection(db, 'groups'), fs.orderBy('at', 'desc'), fs.limit(max)), s => onChange(s.docs.map(d => ({ id: d.id, ...d.data() }))), onError);
-}
-
-// The newest `max` participant records, without answers: the groups list on control.html.
+// The newest `max` participant records, without answers: the Days list on control.html.
 export async function watchPeople(max, onChange, onError) {
   const { db, fs } = await reader();
   const q = fs.query(fs.collection(db, 'participants'), fs.orderBy('createdAt', 'desc'), fs.limit(max));
   return fs.onSnapshot(q, s => onChange(s.docs.map(d => ({ id: d.id, ...d.data() }))), onError);
 }
 
+// What staff chose on control.html for the DAG laptop: { session, slot }. No slot = the loop plays.
 export async function watchWall(onChange, onError) {
   const { db, fs } = await reader();
   return fs.onSnapshot(fs.doc(db, 'wall', 'main'), s => onChange(s.data() || {}), onError);
