@@ -20,10 +20,11 @@ const HOURS = [
 const RAIN = [.49, .53, .63, .67], WET = [.505, .54, .68, .78], during = ([a, b, c, d], t) => Math.max(0, Math.min(1, (t - a) / (b - a), (d - t) / (d - c)));
 const CLOUD = [.47, .52, .61];
 const fixed = new URLSearchParams(location.search).get('cahaya');   // dag.html?cahaya=0.72 holds one moment
+const dry = new URLSearchParams(location.search).has('kering');   // dag.html?kering: the day goes on, but no rain and no wet street
 export function lightNow() {
   const t = fixed !== null ? Math.min(1, Math.max(0, +fixed || 0)) : (Date.now() % DAY) / DAY, n = Math.max(1, HOURS.findIndex(h => h[0] >= t)), a = HOURS[n - 1], b = HOURS[n], k = (t - a[0]) / (b[0] - a[0]);
   const mix = (x, y, k) => x.map ? x.map((v, i) => mix(v, y[i], k)) : x + (y - x) * k, [, clear, shine, [left, right, top], cast, bulbs, flash] = a.map((v, i) => i ? mix(v, b[i], k) : t);
-  const rain = during(RAIN, t), wet = during(WET, t), sky = mix(clear, CLOUD, rain * .9), sun = shine.map(v => v * (1 - rain * .92)), lamps = Math.max(bulbs, rain * .8), dark = 1 - rain * .75;   // dark: how strong shadows are
+  const rain = dry ? 0 : during(RAIN, t), wet = dry ? 0 : during(WET, t), sky = mix(clear, CLOUD, rain * .9), sun = shine.map(v => v * (1 - rain * .92)), lamps = Math.max(bulbs, rain * .8), dark = 1 - rain * .75;   // dark: how strong shadows are
   const on = f => sky.map((v, i) => v + sun[i] * f), ground = on(top);
   // the colour a shadow multiplies the street by: what is left when the sun is taken away, and a little darker
   return { day: t, faces: [on(.6), on(left), on(right), ground], sunny: [0, left, right, 0], cast, lamps, flash: flash * (1 - rain), rain, wet, dark, shadow: css(ground.map((v, i) => 1 - (1 - sky[i] / v * .78) * dark)) };
