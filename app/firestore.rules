@@ -40,7 +40,7 @@ service cloud.firestore {
       allow create, update: if staff()
         && request.resource.data.keys().hasOnly(['session', 'slot', 'updatedAt', 'cmd'])
         && (!('cmd' in request.resource.data) || (request.resource.data.cmd.keys().hasOnly(['to', 'what', 'at'])
-          && request.resource.data.cmd.to is string && request.resource.data.cmd.to.size() <= 20 && request.resource.data.cmd.what in ['reload', 'look']))
+          && request.resource.data.cmd.to is string && request.resource.data.cmd.to.size() <= 20 && request.resource.data.cmd.what in ['reload', 'look', 'test']))
         && validSession(request.resource.data)
         && (!('slot' in request.resource.data) || request.resource.data.slot == null || request.resource.data.slot in [0, 1, 2, 3, 4]);
     }

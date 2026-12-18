@@ -60,11 +60,13 @@ function play(i, hold = false) {
   }
   if (!hold && SLOTS.length > 1) slotTimer = setTimeout(() => play((i + 1) % SLOTS.length), s.seconds * 1000);
 }
+// Key T, or "Test pattern" on control.html for screens nobody can type on (OBS, Resolume).
+const toggleCheck = () => { if ($('#check')) $('#check').remove(); else { $('#stage').append(Object.assign(document.createElement('canvas'), { id: 'check', width: 3840, height: 1700 })); fit(); } };
 addEventListener('keydown', e => {
   if (e.key === '0') play(slot);
   else if (SLOTS[e.key - 1]) play(e.key - 1, true);
   else if (e.key === 'u') { off.pop(); decide(); }
-  else if (e.key === 't') { if ($('#check')) $('#check').remove(); else { $('#stage').append(Object.assign(document.createElement('canvas'), { id: 'check', width: 3840, height: 1700 })); fit(); } }
+  else if (e.key === 't') toggleCheck();
   else if (e.key === 'f' && people.size) wave([...people.values()][Math.floor(rnd(0, people.size))]);
 });
 
@@ -635,6 +637,7 @@ if (mode() !== 'local' && window.top === window) {
     const k = Object.assign(document.createElement('canvas'), { width: 960, height: 425 }), c = k.getContext('2d'), f = 960 / 3840;
     c.fillStyle = '#000'; c.fillRect(0, 0, 960, 425);
     c.drawImage($('#city'), 0, 0, 960, 558 * f); c.drawImage($('#floor'), 916 * f, 558 * f, 1775 * f, 1142 * f);
+    if ($('#check')) { c.drawImage($('#check'), 0, 0, 960, 425); return k.toDataURL('image/jpeg', .8); }   // the test pattern is what the projectors show
     const st = $('#stage').getBoundingClientRect(), g = 960 / st.width;   // tickets and name tags are page elements: drawn as boxes with the name
     for (const e of document.querySelectorAll('#over .ticket, #over .tag')) {
       const r = e.getBoundingClientRect(); if (!r.width) continue;
@@ -667,6 +670,6 @@ if (mode() !== 'local' && window.top === window) {
     if (seen === undefined || now === seen) { seen = now; return; }
     seen = now;
     if (d.cmd?.to !== 'all' && d.cmd?.to !== id) return;
-    if (d.cmd.what === 'reload') location.reload(); else send();
+    if (d.cmd.what === 'reload') location.reload(); else { if (d.cmd.what === 'test') toggleCheck(); send(); }
   }, er => console.warn('control room commands', er)).catch(er => console.warn('control room commands', er));
 }

@@ -98,6 +98,7 @@ function drawScreens() {
       ...s.error ? [make('p', { className: 'note', textContent: `Last error: ${s.error}` })] : [],
       make('div', { className: 'row' }, ...on ? [
         make('button', { type: 'button', className: 'btn small primary', textContent: 'Picture now', onclick: () => tell(s.id, 'look') }),
+        make('button', { type: 'button', className: 'btn small', textContent: 'Test pattern on / off', onclick: () => tell(s.id, 'test') }),
         make('button', { type: 'button', className: 'btn small', textContent: 'Refresh this screen', onclick: () => { if (confirm(`Reload ${name}? It goes blank for a few seconds.`)) tell(s.id, 'reload'); } })]
         : [make('button', { type: 'button', className: 'btn small', textContent: 'Forget this screen', onclick: () => act(desk.forget(s.id)) })]));
   }));
