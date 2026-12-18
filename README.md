@@ -59,7 +59,7 @@ Open http://127.0.0.1:5173. Saves go to the live database, also from localhost. 
   - OBS: base and output size 3840 x 1700, 60 fps. Browser source 3840 x 1700, custom frame rate 60, "Shutdown source when not visible" and "Refresh browser when scene becomes active" off. Keys work through Interact.
   - Spout2 plugin ([obs-spout2-plugin](https://github.com/Off-World-Live/obs-spout2-plugin), the release that matches the OBS version): Tools > Spout Output Settings, start the output, AutoStart on.
   - Resolume: composition 3840 x 1700, 60 fps, the OBS Spout source at 100% size.
-  - Areas (x, y, width x height): left wall 0, 0, 920 x 558; centre 920, 0, 1779 x 558; right 2699, 0, 1141 x 558; floor 920, 558, 1779 x 1142.
+  - Areas (x, y, width x height): left wall 0, 0, 920 x 558; centre 920, 0, 1779 x 558; right 2699, 0, 1141 x 558; floor 916, 558, 1775 x 1142 (measured from the KK_DAG_loop30s reference video).
   - `/check.html` cannot reach a wall inside OBS (another browser): use the control board.
 - Shown straight from a browser instead: output 3840 wide, browser zoom 100%, full screen.
 - Keys on the room laptop: `F` tests "find me", `T` checks if the projector picture is sharp, `U` brings back the last person taken off.

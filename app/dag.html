@@ -6,13 +6,13 @@
 <title>Grafiti Hati · DAG</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&family=IBM+Plex+Mono:wght@400;500&family=Reenie+Beanie&display=swap">
 <style>
-/* Stage = the DAG mapping template in real projector pixels: LEFT 920, CENTRE 1779, RIGHT 1141, all 558 high; FLOOR 1779 x 1142 under the centre. */
+/* Stage = the DAG mapping template in real projector pixels: LEFT 920, CENTRE 1779, RIGHT 1141, all 558 high; FLOOR 1775 x 1142 at x 916, as in the KK_DAG_loop30s reference video. */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 #stage { position: absolute; left: 0; top: 0; width: 3840px; height: 1700px; transform-origin: 0 0; background: #000; }
 .small canvas { image-rendering: auto !important; }
 #city { position: absolute; left: 0; top: 0; width: 3840px; height: 558px; image-rendering: pixelated; }
-#floor { position: absolute; left: 920px; top: 558px; width: 1779px; height: 1142px; image-rendering: pixelated; }
+#floor { position: absolute; left: 916px; top: 558px; width: 1775px; height: 1142px; image-rendering: pixelated; }
 /* Tickets and name tags live in here. It ends where the walls end, so nothing can reach the floor. */
 #over { position: absolute; left: 0; top: 0; width: 2079px; height: 302.1px; overflow: hidden; }
 #over, #show { transform: scale(calc(3840 / 2079)); transform-origin: 0 0; }   /* tickets, tags and films use the template's own units */
@@ -60,7 +60,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 <body>
 <div id="stage">
   <canvas id="city" width="3840" height="558"></canvas>
-  <canvas id="floor" width="1779" height="1142"></canvas>
+  <canvas id="floor" width="1775" height="1142"></canvas>
   <div id="over"></div>
   <div id="show" hidden></div>
 </div>

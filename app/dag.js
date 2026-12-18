@@ -35,7 +35,7 @@ const fit = () => {
 function sharp(real) {
   const k = $('#check'), c = k.getContext('2d'), good = Math.abs(real - 1) < .001, text = (s, x, y, size, f) => { c.font = `${size}px Silkscreen, monospace`; c.fillStyle = f; c.fillText(s, x, y); };
   c.fillStyle = '#000'; c.fillRect(0, 0, 3840, 1700); c.textAlign = 'center';
-  for (const [x, y, w, h, name] of [...WALLS.map(([a, b], i) => [a, 0, b - a, H, ['LEFT', 'CENTRE', 'RIGHT'][i]]), [920, H, 1779, 1142, 'FLOOR']]) {
+  for (const [x, y, w, h, name] of [...WALLS.map(([a, b], i) => [a, 0, b - a, H, ['LEFT', 'CENTRE', 'RIGHT'][i]]), [916, H, 1775, 1142, 'FLOOR']]) {
     c.strokeStyle = '#FFE14A'; c.lineWidth = 2; c.strokeRect(x + 1, y + 1, w - 2, h - 2);
     text(`${name} ${w} x ${h}`, x + w / 2, y + 120, 48, '#FBFAF6');
     for (let i = 0; i < 120; i++) for (const [dx, v] of [[-260, 0], [140, 1]]) { c.fillStyle = i % 2 ? '#000' : '#fff'; const a = x + (w >> 1) + dx, b = y + 170; v ? c.fillRect(a, b + i, 120, 1) : c.fillRect(a + i, b, 1, 120); }   // 1-pixel lines: even stripes when sharp, waves or grey when not
@@ -634,7 +634,7 @@ if (mode() !== 'local' && window.top === window) {
   const pic = () => {
     const k = Object.assign(document.createElement('canvas'), { width: 960, height: 425 }), c = k.getContext('2d'), f = 960 / 3840;
     c.fillStyle = '#000'; c.fillRect(0, 0, 960, 425);
-    c.drawImage($('#city'), 0, 0, 960, 558 * f); c.drawImage($('#floor'), 920 * f, 558 * f, 1779 * f, 1142 * f);
+    c.drawImage($('#city'), 0, 0, 960, 558 * f); c.drawImage($('#floor'), 916 * f, 558 * f, 1775 * f, 1142 * f);
     const st = $('#stage').getBoundingClientRect(), g = 960 / st.width;   // tickets and name tags are page elements: drawn as boxes with the name
     for (const e of document.querySelectorAll('#over .ticket, #over .tag')) {
       const r = e.getBoundingClientRect(); if (!r.width) continue;
