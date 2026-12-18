@@ -32,14 +32,20 @@ const fit = () => {
   if ($('#check')) sharp(real);
 };
 // Key T: is the projector sharp? Outlines every surface and says what the screen really gives.
+let template;   // DAG's mapping template, 2 MB: loaded the first time the test pattern is shown
 function sharp(real) {
   const k = $('#check'), c = k.getContext('2d'), good = Math.abs(real - 1) < .001, text = (s, x, y, size, f) => { c.font = `${size}px Silkscreen, monospace`; c.fillStyle = f; c.fillText(s, x, y); };
   c.fillStyle = '#000'; c.fillRect(0, 0, 3840, 1700); c.textAlign = 'center';
+  // DAG's own mapping template underneath, pixel for pixel: our yellow outlines must sit on its borders.
+  template ??= Object.assign(new Image(), { src: 'mapping-template.png' });
+  if (!template.complete) { template.onload = () => $('#check') && sharp(real); } else if (template.naturalWidth) c.drawImage(template, 0, 0);
   for (const [x, y, w, h, name] of [...WALLS.map(([a, b], i) => [a, 0, b - a, H, ['LEFT', 'CENTRE', 'RIGHT'][i]]), [916, H, 1775, 1142, 'FLOOR']]) {
     c.strokeStyle = '#FFE14A'; c.lineWidth = 2; c.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    c.fillStyle = 'rgba(0, 0, 0, .75)'; c.fillRect(x + w / 2 - 330, y + 70, 660, 230);
     text(`${name} ${w} x ${h}`, x + w / 2, y + 120, 48, '#FBFAF6');
     for (let i = 0; i < 120; i++) for (const [dx, v] of [[-260, 0], [140, 1]]) { c.fillStyle = i % 2 ? '#000' : '#fff'; const a = x + (w >> 1) + dx, b = y + 170; v ? c.fillRect(a, b + i, 120, 1) : c.fillRect(a + i, b, 1, 120); }   // 1-pixel lines: even stripes when sharp, waves or grey when not
   }
+  c.fillStyle = 'rgba(0, 0, 0, .8)'; c.fillRect(1009, 340, 1600, 140);
   text(good ? 'SHARP: 1 ART PIXEL = 1 SCREEN PIXEL' : 'NOT 1:1. SET THIS DISPLAY TO 3840 WIDE, BROWSER ZOOM 100%, FULL SCREEN', 1809, 390, good ? 48 : 32, good ? '#3BE08A' : '#FF6B5E');
   text(`SCREEN GIVES ${Math.round(innerWidth * devicePixelRatio)} x ${Math.round(innerHeight * devicePixelRatio)}   PICTURE SIZE ${Math.round(real * 100)}%`, 1809, 450, 32, '#FBFAF6');
 }
