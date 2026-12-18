@@ -9,8 +9,8 @@ export const STATIONS = [
       EN: 'Born and raised in Kuala Lumpur. Sometimes writes, draws and screams.'
     },
     keepsake: { BM: 'PAPAN TANDA', EN: 'STREET SIGN' },
-    BM: { story: 'Dari Kline Street ke Jalan Hang Lekiu, kota ini gemar bersalin nama. Namun jejak langkah lama masih bersarang di kaki lima.', status: 'TULIS', prompt: 'Jalan ini pernah memakai nama lain. Namakan semula, ikut ingatanmu sendiri.', label: 'Tidak lebih 3 patah perkataan' },
-    EN: { story: 'From Kline Street to Jalan Hang Lekiu, this city loves changing names, yet old footsteps still linger along the five-foot ways.', status: 'WRITE', prompt: 'This street once went by another name. Rename it from your own memory.', label: '3 words max' }
+    BM: { story: 'Dari Klyne Street ke Jalan Hang Lekiu, kota ini gemar bersalin nama. Namun jejak langkah lama masih bersarang di kaki lima.', status: 'TULIS', prompt: 'Jalan ini pernah memakai nama lain. Namakan semula, ikut ingatanmu sendiri.', label: 'Tidak lebih 3 patah perkataan' },
+    EN: { story: 'From Klyne Street to Jalan Hang Lekiu, this city loves changing names, yet old footsteps still linger along the five-foot ways.', status: 'WRITE', prompt: 'This street once went by another name. Rename it from your own memory.', label: '3 words max' }
   },
   {
     year: '1850', place: 'Bukit Nanas', kind: 'draw', pos: [58.3, 20.6], maxWords: 2, writer: 'Tharwa Wajihah', avatar: 'assets/avatars/tharwa-wajihah.webp',

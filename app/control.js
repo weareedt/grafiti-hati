@@ -69,7 +69,7 @@ $('#sesi').addEventListener('change', () => { session = $('#sesi').value; localS
 function buttons() {
   const held = SLOTS[wall.slot], on = wall.session || '';
   const since = wall.from?.toDate?.();
-  $('#now').textContent = `People: ${on || 'newest 20 from every session'}${since ? `, only who joined after ${since.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}.${SLOTS.length > 1 ? ` Screen: ${held ? `staying on ${held.title}` : 'playing the loop'}.` : ''}`;
+  $('#now').textContent = `People: ${on || 'newest 60 from every session'}${since ? `, only who joined after ${since.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}.${SLOTS.length > 1 ? ` Screen: ${held ? `staying on ${held.title}` : 'playing the loop'}.` : ''}`;
   const b = (text, data, pressed) => make('button', { type: 'button', className: 'btn small', textContent: text, ariaPressed: String(pressed), onclick: () => act(desk.wall(data)) });
   $('#slots').replaceChildren(
     b(session ? `Show people from ${session}` : 'Show people from every session', { session }, on === session),
@@ -142,7 +142,7 @@ function follow() {
   const mine = ++turn;
   stop.then(f => f()); people = []; draw(); $('#feed').textContent = 'Loading...';
   const lost = er => { console.error(er); if (mine === turn) { $('#feed').textContent = `${why(er)} Trying again every 20 seconds.`; setTimeout(() => { if (mine === turn) follow(); }, 20000); } return () => {}; };
-  stop = watchRoom(session, 60, list => { if (mine !== turn) return; people = list; $('#feed').textContent = ''; draw(); }, lost, true).catch(lost);
+  stop = watchRoom(session, 100, list => { if (mine !== turn) return; people = list; $('#feed').textContent = ''; draw(); }, lost, true).catch(lost);
 }
 function draw() {
   kpis(); today();

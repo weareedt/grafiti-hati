@@ -17,6 +17,9 @@
 #names li { background: #E4E2DB; border: 2px solid var(--ink); padding: 2px 8px; font-family: VT323, monospace; font-size: 20px; }
 #names:empty { display: none; }
 #msg:empty { display: none; }
+.steps { margin: 0 0 10px; padding-left: 1.4em; font-size: 17px; line-height: 1.5; }
+.steps li + li { margin-top: 6px; }
+.note { margin: 0 0 10px; font-size: 15px; }
 #msg { margin: 0; font-weight: 600; }
 .error#msg { color: #A3241B; }
 </style>
@@ -40,7 +43,8 @@
       <div class="win">
         <div class="win-title"><span data-t="howTitle"></span></div>
         <div class="win-body">
-          <p class="lead" data-t="how"></p>
+          <ol class="steps" data-t="how"></ol>
+          <p class="note" data-t="note"></p>
           <button type="button" class="secondary" id="undo" data-t="undo" hidden></button>
           <p id="msg" role="status"></p>
         </div>
@@ -53,14 +57,16 @@
 <script type="module">
 import { newGroup, watchWall, watchRoom } from './db.js';
 const $ = s => document.querySelector(s);
+const WALL = 60;   // the most people one DAG wall shows (MAX in dag.js)
 // Staff page: BM first, EN on the button (same as the phone page). shortcut: BM drafted, not yet checked by the team.
 const T = {
   BM: {
-    bar: 'FASILITATOR', howTitle: 'cara_guna.txt', loading: 'Memuatkan…',
-    how: 'Tekan <b>Kumpulan baru mula sekarang</b> <b>sebelum</b> kumpulan anda imbas kod QR di permulaan. Sesiapa yang sudah masuk sebelum butang ditekan tidak akan muncul. Dinding DAG kemudian hanya tunjuk orang yang masuk selepas itu. Tiada apa yang dipadam.',
+    bar: 'FASILITATOR', howTitle: 'tugas_anda.txt', loading: 'Memuatkan…',
+    how: '<li><b>Sebelum</b> kumpulan anda imbas kod QR, tekan butang kuning <b>Kumpulan baru mula sekarang</b> di bawah. Sekali sahaja.</li><li>Minta semua imbas kod QR dan cipta nama pena. Nama mereka muncul dalam senarai di atas. Pastikan semua ada.</li><li>Bawa kumpulan ikut peta: 1900, 1850, 2026, 2010, 1994, kemudian ke DAG.</li><li>Di DAG, dinding tunjuk watak kumpulan anda sahaja (hingga 60 orang).</li>',
+    note: 'Sesiapa yang masuk sebelum butang ditekan tidak muncul di dinding. Tiada apa yang dipadam.',
     go: 'Kumpulan baru mula sekarang', undo: 'Tertekan tanpa sengaja? Tunjuk kumpulan sebelum ini juga',
-    started: t => `Kumpulan mula pukul ${t}`, none: 'Belum ada kumpulan: dinding tunjuk 20 orang terbaru',
-    count: (n, full) => `${n} orang sudah masuk sejak itu${full ? ' (dinding tunjuk 20)' : ''}.`,
+    started: t => `Kumpulan mula pukul ${t}`, none: `Belum ada kumpulan: dinding tunjuk ${WALL} orang terbaru`,
+    count: (n, full) => `${n} orang sudah masuk sejak itu${full ? ` (dinding tunjuk ${WALL})` : ''}.`,
     askGo: 'Mulakan kumpulan baru sekarang? Dinding hanya akan tunjuk orang yang masuk dari sekarang.',
     askUndo: 'Tunjuk kumpulan sebelum ini di dinding semula?',
     saving: 'Menyimpan…', doneGo: 'Siap. Dinding kini menunggu kumpulan anda.', doneUndo: 'Siap. Dinding tunjuk kumpulan sebelum ini juga.',
@@ -68,11 +74,12 @@ const T = {
     switchTo: 'Switch to English'
   },
   EN: {
-    bar: 'GUIDES', howTitle: 'how_it_works.txt', loading: 'Loading…',
-    how: 'Press <b>New group starts now</b> <b>before</b> your group scans the QR at the start. Anyone who joined before the press will not appear. The DAG walls then show only people who join after it. Nothing is deleted.',
+    bar: 'GUIDES', howTitle: 'your_job.txt', loading: 'Loading…',
+    how: '<li><b>Before</b> your group scans the QR code, press the yellow <b>New group starts now</b> button below. Once only.</li><li>Ask everyone to scan the QR code and make a pen name. Their names appear in the list above. Check that everyone is there.</li><li>Lead the group by the map: 1900, 1850, 2026, 2010, 1994, then to DAG.</li><li>At DAG, the walls show only your group\'s characters (up to 60 people).</li>',
+    note: 'Anyone who joined before the press does not appear on the walls. Nothing is deleted.',
     go: 'New group starts now', undo: 'Pressed by mistake? Show earlier groups too',
-    started: t => `Group started at ${t}`, none: 'No group started: the walls show the newest 20 people',
-    count: (n, full) => `${n} ${n === 1 ? 'person has' : 'people have'} joined since then${full ? ' (the walls show 20)' : ''}.`,
+    started: t => `Group started at ${t}`, none: `No group started: the walls show the newest ${WALL} people`,
+    count: (n, full) => `${n} ${n === 1 ? 'person has' : 'people have'} joined since then${full ? ` (the walls show ${WALL})` : ''}.`,
     askGo: 'Start a new group now? The walls will show only people who join from now on.',
     askUndo: 'Show earlier groups on the walls again?',
     saving: 'Saving…', doneGo: 'Done. The walls now wait for your group.', doneUndo: 'Done. The walls show earlier groups too.',
@@ -88,15 +95,15 @@ const draw = () => {
   for (const el of document.querySelectorAll('[data-t]')) el.innerHTML = t()[el.dataset.t];
   $('#langBtn').textContent = lang === 'BM' ? 'EN' : 'BM'; $('#langBtn').setAttribute('aria-label', t().switchTo);
   $('#now').textContent = offline ? t().off : !loaded ? t().loading : from ? t().started(hhmm(new Date(from))) : t().none;
-  const mine = list.filter(p => (p.createdAt?.toMillis?.() ?? Infinity) >= from).slice(0, 20);
-  $('#count').textContent = from && loaded ? t().count(mine.length, mine.length >= 20) : '';
+  const mine = list.filter(p => (p.createdAt?.toMillis?.() ?? Infinity) >= from).slice(0, WALL);
+  $('#count').textContent = from && loaded ? t().count(mine.length, mine.length >= WALL) : '';
   $('#names').replaceChildren(...(from ? mine : []).map(p => Object.assign(document.createElement('li'), { textContent: p.penName })));
   $('#undo').hidden = !from;
   $('#msg').textContent = said && t()[said];
 };
 const fail = er => { console.error(er); offline = true; draw(); };
 watchWall(d => { from = d.from?.toMillis?.() ?? 0; loaded = true; offline = false; $('#go').disabled = false; draw(); }, fail).catch(fail);
-watchRoom('', 60, l => { list = l; draw(); }, fail).catch(fail);
+watchRoom('', 100, l => { list = l; draw(); }, fail).catch(fail);
 setInterval(draw, 30000);
 $('#langBtn').addEventListener('click', () => { lang = lang === 'BM' ? 'EN' : 'BM'; localStorage.setItem('gh.guideLang', lang); draw(); });
 const press = async (on, ask) => {

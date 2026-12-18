@@ -1,5 +1,5 @@
 // DAG room screen. Opens on the room laptop, full screen.
-//   dag.html             the DAG laptop: follows control.html (session and work); newest 20 people until it is set
+//   dag.html             the DAG laptop: follows control.html (session and work); newest 60 people until it is set
 //   dag.html?sesi=sab-1  always that session        &tahan   stay on Grafiti Hati, no loop (for testing)
 //   dag.html?demo        60 made-up people (?demo=20 for another number) plus the real entries of session cuba (&sesi= another)
 // Keys: F finds a random person (to test),
@@ -23,7 +23,7 @@ import { cats } from './cats.js';
 import { Z, W, H, WALLS, P, S, R, C, sx, sy, buildCity, buildTraffic } from './city.js';
 
 // ---------- the loop ----------
-const CARS = 55, MAX = 20, CHAR = 45, READ = 8000, WAVE = 10000, LATE = 20000;   // people in the city; ms per written letter; ms a ticket stays once written; ms a "find me" lasts at least; ms before someone gives up on a bus that is stuck
+const CARS = 55, MAX = 60, FILL = 20, CHAR = 45, READ = 8000, WAVE = 10000, LATE = 20000;   // people in the city; made-up people while the room is nearly empty; ms per written letter; ms a ticket stays once written; ms a "find me" lasts at least; ms before someone gives up on a bus that is stuck
 
 const BIG = 2;   // people: wall pixels per character pixel
 
@@ -261,7 +261,7 @@ function sync(all) {
 function wave(p) {
   if (!SLOTS[slot].room) { p.wait = true; return; }
   if (p.board) { p.wait = true; return; }   // stepping onto the bus: found as soon as they are aboard
-  if (p.gone) back(p, place());
+  if (p.gone) { p.wait = true; return; }   // riding: they get off at the next stop and wave there
   const now = performance.now();
   p.wave = now + WAVE; p.wait = false;
   if (p.ride?.open) p.ride.until = p.wave = Math.max(p.ride.until, p.wave);
@@ -375,16 +375,20 @@ function board(p, dt, now) {
 }
 function back(p, where) { const bus = p.off; Object.assign(p, where); p.gone = p.off = p.last = null; if (bus) release(bus); }
 // Riders get off at a later stop: from their own bus, or from another one when theirs has left the walls.
+// Nobody appears out of nowhere: they always step off a bus. A rider who waited long, or pressed "find me", takes the nearest free bus stop.
 function ashore(p, now) {
   if (p.off) {
     const v = p.off;
-    if (vehicles.has(v) && Math.abs(v.u - v.stop) < 1.5) return back(p, kerb(v, v.stop) || place());
-    if (!vehicles.has(v)) p.off = null;
+    if (vehicles.has(v) && Math.abs(v.u - v.stop) < 1.5) {
+      const k = kerb(v, v.stop);
+      if (k) { back(p, k); if (p.wait) wave(p); return; }
+      p.off = null; release(v);   // no pavement there after all: ride on to another stop
+    } else if (vehicles.has(v)) return;
+    else p.off = null;
   }
-  if (now - p.gone > 25000) return back(p, place());
-  if (p.off || now - p.gone < 3000) return;
-  const free = [...vehicles].filter(v => !v.call && traffic.buses.includes(v.kind)), own = free.includes(p.last);
-  for (const v of own ? [p.last] : vehicles.has(p.last) ? [] : free) for (let d = own ? 130 : 40; d < 400; d += 8) {
+  if (now - p.gone < 3000) return;
+  const free = [...vehicles].filter(v => !v.call && traffic.buses.includes(v.kind)), soon = p.wait || now - p.gone > 25000, own = !soon && free.includes(p.last);
+  for (const v of own ? [p.last] : soon || !vehicles.has(p.last) ? free : []) for (let d = own ? 130 : 40; d < 400; d += 8) {
     const u = v.u + v.dir * d, k = ((u % P) + P) % P;
     if (k < C + 28 || k > P - 28 || !kerb(v, u)) continue;
     v.call = v.easy = true; v.stop = u; p.off = v; return;
@@ -605,9 +609,9 @@ const DEMO = params.has('demo') || mode() === 'local';
     c.fillStyle = '#fff'; c.fillRect(0, 0, 300, 220); c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.stroke(new Path2D(d)); return k.toDataURL();
   });
   const some = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, pick(v)]));
-  const crowd = Array.from({ length: DEMO ? +params.get('demo') || 60 : MAX }, (_, i) => names[i % names.length] + (i < names.length ? '' : Math.floor(i / names.length) + 1));
+  const crowd = Array.from({ length: DEMO ? +params.get('demo') || 60 : FILL }, (_, i) => names[i % names.length] + (i < names.length ? '' : Math.floor(i / names.length) + 1));
   fake = crowd.map(n => { const answers = some(A), drawing = sketches[A['1850'].indexOf(answers['1850'])]; return { id: n, penName: n, char: some(look), answers, extra: { '1850': { drawing }, '2010': { choice: pick(Object.keys(STAIN)) } } }; });
-  fill = list => [...list, ...fake.slice(0, Math.max(0, MAX - list.length))];
+  fill = list => [...list, ...fake.slice(0, Math.max(0, FILL - list.length))];
   if (DEMO) sync(fake);
 }
 if (DEMO) {
