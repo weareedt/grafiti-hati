@@ -52,7 +52,14 @@ Open http://127.0.0.1:5173. Saves go to the live database, also from localhost. 
 - Hide an entry on every screen on the control board. On this laptop only: double-click its ticket; `U` brings the last one back.
 - If the control board cannot be used, open `/check.html` in a second window of the same browser on the room laptop.
 - Tests: use the session `cuba`. The control board can delete everyone in it.
-- Sharp picture: the DAG page is 3840 x 1700 real pixels. Set the laptop's output to 3840 wide, browser zoom 100%, full screen, then press `T`: it says SHARP, or what to change. `T` again closes it.
+- Sharp picture: the DAG page is 3840 x 1700 real pixels. Press `T`: it says SHARP, or what to change. `T` again closes it.
+- On the DAG screens: web page > OBS > Spout2 > Resolume, on Windows (planned, not tested there yet).
+  - OBS: base and output size 3840 x 1700, 60 fps. Browser source 3840 x 1700, custom frame rate 60, "Shutdown source when not visible" and "Refresh browser when scene becomes active" off. Keys work through Interact.
+  - Spout2 plugin ([obs-spout2-plugin](https://github.com/Off-World-Live/obs-spout2-plugin), the release that matches the OBS version): Tools > Spout Output Settings, start the output, AutoStart on.
+  - Resolume: composition 3840 x 1700, 60 fps, the OBS Spout source at 100% size.
+  - Areas (x, y, width x height): left wall 0, 0, 920 x 558; centre 920, 0, 1779 x 558; right 2699, 0, 1141 x 558; floor 920, 558, 1779 x 1142.
+  - `/check.html` cannot reach a wall inside OBS (another browser): use the control board.
+- Shown straight from a browser instead: output 3840 wide, browser zoom 100%, full screen.
 - Keys on the room laptop: `F` tests "find me", `T` checks if the projector picture is sharp, `U` brings back the last person taken off.
 - The wall plays Grafiti Hati only. Other videos can be added to the list in `slots.js`.
 
