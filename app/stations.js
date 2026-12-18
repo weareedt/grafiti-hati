@@ -29,8 +29,8 @@ export const STATIONS = [
       EN: 'Drawn to poetry and prose, photography, film and music. One half of Orkes Jahanam, with Petak Daud.'
     },
     keepsake: { BM: 'EARPHONE', EN: 'EARPHONES' },
-    BM: { story: 'Malam hari bekerja di tengah kota. Lampu masih menyala, tapi jiwa terasa jauh. Pasang fon telinga, dan dengar apa yang terasing di sekelilingmu.', status: 'DENGAR', prompt: 'Di celah bunyi malam ini, apakah satu bunyi yang membuatmu terasa asing (atau jauh dari rumah)?', label: 'Satu bunyi' },
-    EN: { story: 'A weekday night in the heart of the city. Lights still blazing, yet the mind drifts elsewhere. Put on your earphones and listen to what feels out of place.', status: 'LISTEN', prompt: 'Among tonight’s sounds, which one makes you feel out of place (or far from home)?', label: 'One sound' }
+    BM: { story: 'Malam hari bekerja di tengah kota. Lampu masih menyala, tapi jiwa terasa jauh.', status: 'DENGAR', prompt: 'Di celah bunyi malam ini, apakah satu bunyi yang membuatmu terasa asing (atau jauh dari rumah)?', label: 'Satu bunyi' },
+    EN: { story: 'A weekday night in the heart of the city. Lights still blazing, yet the mind drifts elsewhere.', status: 'LISTEN', prompt: 'Among tonight’s sounds, which one makes you feel out of place (or far from home)?', label: 'One sound' }
   },
   {
     year: '2010', place: 'Perhentian Bas', kind: 'pick', pos: [48.2, 58.2], maxChars: 60, writer: 'Mia Sabrina Mahadir', avatar: 'assets/avatars/mia-sabrina-mahadir.webp',

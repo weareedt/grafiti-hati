@@ -100,11 +100,13 @@ setInterval(groups, 60000);   // "today" moves on at midnight
 
 function buttons() {
   const held = SLOTS[wall.slot], on = wall.session || '';
-  $('#now').textContent = `People: today's newest 60 from ${on || 'every session'}.${SLOTS.length > 1 ? ` Screen: ${held ? `staying on ${held.title}` : 'playing the loop'}.` : ''}`;
+  $('#now').textContent = `Mode: ${wall.mode === 'tiba' ? 'arrival (tickets only on Find me)' : 'exhibition (tickets open by themselves)'}. People: today's newest 60 from ${on || 'every session'}.${SLOTS.length > 1 ? ` Screen: ${held ? `staying on ${held.title}` : 'playing the loop'}.` : ''}`;
   const b = (text, data, pressed) => make('button', { type: 'button', className: 'btn small', textContent: text, ariaPressed: String(pressed), onclick: () => act(desk.wall(data)) });
   $('#slots').replaceChildren(
     b(session ? `Show people from ${session}` : 'Show people from every session', { session }, on === session),
     ...SLOTS.length > 1 ? [b('Play the loop', { slot: null }, !held), ...SLOTS.map((s, i) => b(`Stay on ${s.title}`, { slot: i }, wall.slot === i))] : []);
+  // Every DAG screen follows this at once (it watches wall/main), in OBS or a browser.
+  $('#modes').replaceChildren(b('Exhibition mode: tickets open by themselves', { mode: 'pameran' }, wall.mode !== 'tiba'), b('Arrival mode: tickets only on Find me', { mode: 'tiba' }, wall.mode === 'tiba'));
 }
 
 // ---------- screens: what each DAG page reported ----------

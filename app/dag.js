@@ -152,7 +152,7 @@ function drive(v, dt) {
     const k = v.dir > 0 ? e / P : -(e + C) / P, road = v.n * P;
     if (v.idle > 6 || (v.call && !v.easy) || hurry) v.pushTo = e;   // stuck too long, called by someone, or in the way of a called bus: go through this junction anyway
     const push = v.pushTo === e, crossing = !push && [...vehicles].some(o => o.axis !== v.axis && o.n === k && o.u + o.kind.len / 2 > road && o.u - o.kind.len / 2 < road + C);
-    const walker = [...people.values()].some(p => { if (p.held || p.gone) return false; const [a, b] = v.axis === 'x' ? [p.x, p.y] : [p.y, p.x]; return a > k * P - 2 && a < k * P + C + 2 && b > road + S - 2 && b < road + S + R + 2; });
+    const walker = [...people.values()].some(p => { if (p.held) return false; const [a, b] = v.axis === 'x' ? [p.x, p.y] : [p.y, p.x]; return a > k * P - 2 && a < k * P + C + 2 && b > road + S - 2 && b < road + S + R + 2; });
     if (crossing || walker || (!push && slow && room < e + C + v.kind.len + 4)) limit = Math.min(limit, e - half - 1);
   }
   const left = Math.max(0, limit - q), top = Math.min(v.call && !v.easy ? 120 : hurry ? 100 : v.max, left * 2.2 + (left > .5 ? 5 : 0));
@@ -251,7 +251,7 @@ function sync(all) {
   for (const p of list) { const d = p.extra['1850']; if (d.drawing && !mayShow(p, drawingKey(p.id, d.drawing))) d.drawing = undefined; }
   report();
   const ids = new Set(list.map(p => p.id));
-  for (const [id, p] of people) if (!ids.has(id)) { const bus = p.ride?.bus || p.board?.bus || p.off; drop(p); p.tag?.remove(); people.delete(id); if (bus) release(bus); }
+  for (const [id, p] of people) if (!ids.has(id)) { const bus = p.ride?.bus; drop(p); p.tag?.remove(); people.delete(id); if (bus) release(bus); }
   for (const d of list) {
     const waved = d.waveAt?.toMillis?.() ?? 0;
     const p = people.get(d.id);
@@ -260,12 +260,10 @@ function sync(all) {
     if (waved > p.waved) { p.waved = waved; wave(p); if (SLOTS[slot].room) ding(); }   // one bling per press
   }
 }
-// "Find me": wave and spotlight at once, and the next bus brings the ticket. A ticket already open stays open.
+// "Find me": wave and grow at once, and the next bus brings the ticket. A ticket already open stays open for at least WAVE more.
 // p.wait = still needs a bus: during the student works, or when there is no free place for their ticket.
 function wave(p) {
-  if (!SLOTS[slot].room) { p.wait = true; return; }
-  if (p.board) { p.wait = true; return; }   // stepping onto the bus: found as soon as they are aboard
-  if (p.gone) { p.wait = true; return; }   // riding: they get off at the next stop and wave there
+  if (!SLOTS[slot].room) { p.wait = p.due = true; return; }   // the student works are on: found as soon as the city is back
   const now = performance.now();
   if (!(p.shout > now - GROW)) p.shout = now;   // the moment they are found: they grow for a moment
   p.wave = now + WAVE; p.wait = false;
@@ -299,8 +297,8 @@ const tagOf = p => { const b = boxOf(p), w = p.penName.length * 22 + 30; return 
 const tint = p => (found(p) ? FOUND : p.tint);
 // Where a ticket can go: over the owner's head, beside them, or under their feet. null when every place is taken.
 function spotFor(p, z, me, ride) {
-  const others = [...people.values()].filter(q => q !== p && !q.gone), w = TW * SIZE, h = TH * SIZE, mid = me.x + me.w / 2;
-  const keepOff = others.flatMap(q => (q.ride ? [q.ride.spot, q.ride.park, boxOf(q)] : q.board || found(q) ? [boxOf(q)] : [])).concat(others.filter(q => found(q) && !q.ride?.open).map(tagOf)), crowd = others.filter(q => !q.ride).map(boxOf);
+  const others = [...people.values()].filter(q => q !== p), w = TW * SIZE, h = TH * SIZE, mid = me.x + me.w / 2;
+  const keepOff = others.flatMap(q => (q.ride ? [q.ride.spot, q.ride.park, boxOf(q)] : found(q) ? [boxOf(q)] : [])).concat(others.filter(q => found(q) && !q.ride?.open).map(tagOf)), crowd = others.filter(q => !q.ride).map(boxOf);
   if (keepOff.some(o => meet(me, o, 4) || meet(ride, o))) return null;   // owners stay apart from each other too
   const places = [];
   for (let k = 20; k <= w - 20; k += 10) places.push([mid - k, me.y - GAP - h, 0], [mid - k, me.y + me.h + GAP, 30]);
@@ -339,7 +337,7 @@ function call(p) {
     vehicles.add(bus = v);
   }
   // the colour whose nearest other wearer is furthest away
-  const away = t => Math.min(9999, ...[...people.values()].filter(q => q !== p && (q.ride || q.board) && q.tint === t).map(q => Math.hypot(sx(q.x, q.y) - sx(p.x, p.y), sy(q.x, q.y) - sy(p.x, p.y))));
+  const away = t => Math.min(9999, ...[...people.values()].filter(q => q !== p && q.ride && q.tint === t).map(q => Math.hypot(sx(q.x, q.y) - sx(p.x, p.y), sy(q.x, q.y) - sy(p.x, p.y))));
   p.tint = [...TINTS].sort(() => Math.random() - .5).sort((s, t) => away(t) - away(s))[0]; p.wait = false; p.waitFrom = 0; p.said = performance.now(); bus.owner = p;
   p.ride = { bus, spot, park, from: p.said, until: Infinity, open: false };
   return true;
@@ -364,61 +362,24 @@ function summon(p) {
   if (!uncovered(p)) { const s = all.find(s => uncovered(Object.assign(p, s))); if (!s) Object.assign(p, was); }
   return false;
 }
-// Tickets open and close one after another, never in step. Found people get a shorter wait.
+// Other tickets open one after another, never in step.
 let moved = 0;
 function turn(p) {
   const now = performance.now();
-  if (now - moved < (found(p) ? 500 : 1500)) return false;
+  if (found(p)) return true;   // someone who pressed "find me" never waits: presses at the same time open together
+  if (now - moved < 1500) return false;
   moved = now; return true;
 }
-// A bus drives on once nobody is waiting for it, boarding it or getting off it.
+// A bus drives on once nobody is waiting for it.
 function release(bus) {
-  if (![...people.values()].some(q => q.ride?.bus === bus || q.board?.bus === bus || q.off === bus)) { bus.call = bus.easy = false; bus.stop = bus.owner = null; }
+  if (![...people.values()].some(q => q.ride?.bus === bus)) { bus.call = bus.easy = false; bus.stop = bus.owner = null; }
 }
-// The ticket folds up, then its owner gets on the bus.
+// The ticket folds up, the bus drives on and its owner walks on (nobody boards the bus).
 function drop(p) {
   const r = p.ride; if (!r) return;
-  p.ride = null; clearInterval(r.timer);
-  if (!r.el) return release(r.bus);
-  r.el.classList.remove('in'); setTimeout(() => r.el.remove(), 900);
-  if (vehicles.has(r.bus) && Math.abs(r.bus.u - r.bus.stop) < 2) p.board = { bus: r.bus, from: performance.now() + 900 }; else release(r.bus);
-}
-function board(p, dt, now) {
-  const { bus, from } = p.board, [x, y] = at(bus), side = bus.axis === 'x' ? [0, Math.sign(p.y - y) * 9] : [Math.sign(p.x - x) * 9, 0];
-  if (now < from) return;
-  const dx = x + side[0] - p.x, dy = y + side[1] - p.y, d = Math.hypot(dx, dy), n = Math.min(d, 26 * dt);
-  if (d > 1) { p.x += dx / d * n; p.y += dy / d * n; p.go = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]; return; }
-  p.board = null; p.gone = now; p.last = bus; p.tint = null; release(bus);
-  if (p.wait) wave(p);
-}
-function back(p, where) { const bus = p.off; Object.assign(p, where); p.gone = p.off = p.last = null; if (bus) release(bus); }
-// Riders get off at a later stop: from their own bus, or from another one when theirs has left the walls.
-// Nobody appears out of nowhere: they always step off a bus. A rider who waited long, or pressed "find me", takes the nearest free bus stop.
-function ashore(p, now) {
-  if (p.off) {
-    const v = p.off;
-    if (vehicles.has(v) && Math.abs(v.u - v.stop) < 1.5) {
-      const k = kerb(v, v.stop);
-      if (k) { back(p, k); if (p.wait) wave(p); return; }
-      p.off = null; release(v);   // no pavement there after all: ride on to another stop
-    } else if (vehicles.has(v)) return;
-    else p.off = null;
-  }
-  if (now - p.gone < 3000) return;
-  const free = [...vehicles].filter(v => !v.call && traffic.buses.includes(v.kind)), soon = p.wait || now - p.gone > 25000, own = !soon && free.includes(p.last);
-  for (const v of own ? [p.last] : soon || !vehicles.has(p.last) ? free : []) for (let d = own ? 130 : 40; d < 400; d += 8) {
-    const u = v.u + v.dir * d, k = ((u % P) + P) % P;
-    if (k < C + 28 || k > P - 28 || !kerb(v, u)) continue;
-    v.call = v.easy = true; v.stop = u; p.off = v; return;
-  }
-  if (own) p.last = null;   // no more stops on this road
-}
-// The pavement beside a bus at u, or null when people cannot see or use it.
-function kerb(v, u) {
-  const n = v.n * 2 + ((v.axis === 'x') === (v.dir > 0) ? 0 : 1), m = Math.floor(u / P) * 2 + 1, s = Math.random() < .5 ? 1 : -1, to = s > 0 ? m + 1 : m, x = v.axis === 'x';
-  const [a, b] = x ? [u, line(n)] : [line(n), u];
-  if (!(x ? walkable(m, n, [1, 0]) : walkable(n, m, [0, 1])) || !zoneAt(sx(a, b), sy(a, b)) || hidden(a, b)) return null;
-  return { x: a, y: b, ox: 0, oy: 0, go: x ? [s, 0] : [0, s], a: x ? to : n, b: x ? n : to };
+  p.ride = null; p.tint = null; clearInterval(r.timer);
+  if (r.el) { r.el.classList.remove('in'); setTimeout(() => r.el.remove(), 900); }
+  release(r.bus);
 }
 // Tiket Sehala on its side, with every part of the phone ticket: punched holes, flavour stain, serial number and their own drawing as the stamp.
 function unfold(p) {
@@ -479,16 +440,18 @@ function unfold(p) {
 setInterval(() => {
   if (performance.now() - last > 1000) return;   // the picture is paused (hidden tab, busy computer): no bus could drive away, so call none
   if (!SLOTS[slot].room) return;
-  const now = performance.now(), all = [...people.values()].filter(p => !p.gone && !p.board);
+  const now = performance.now(), all = [...people.values()];
   for (const p of all) {
     if (p.ride && !p.ride.open && now - p.ride.from > LATE) { if (found(p)) { p.wait = true; p.waitFrom = now; } drop(p); }
     if (!p.wait) continue;
+    if (p.due) { p.due = false; p.shout = now; }   // pressed during the student works: they grow now
     if (!hasPiece(p)) { p.wait = false; wave(p); continue; }
     p.waitFrom ||= now; p.wave = now + WAVE;
     if (p.ride || summon(p)) continue;
     // no room: close someone else's ticket early
     if (now - p.waitFrom > 2000) { const q = all.find(q => q.ride?.open && !found(q) && q.ride.until > now); if (q) { q.ride.until = 0; p.waitFrom = now; } }
   }
+  if (quiet) return;   // arrival mode: no tickets by themselves, only for Find me
   for (const z of ZONES) {
     const here = all.filter(p => zoneAt(sx(p.x, p.y), sy(p.x, p.y)) === z);
     if (here.some(p => p.wait) || here.filter(p => p.ride).length >= z.slots || Math.random() < .4) continue;
@@ -498,8 +461,8 @@ setInterval(() => {
 
 // The picture of a person at this moment. Shadows use it without the coloured edge.
 function poseOf(p, now, edge) {
-  const hi = p.wave > now, [i, j] = p.go, still = p.ride || (p.board && now < p.board.from), view = hi || still ? 'S' : i > 0 ? 'SE' : i < 0 ? 'NW' : j > 0 ? 'SW' : 'NE';
-  const s = sprite(p.char, view, still || hi ? (hi || (p.ride && (now - p.ride.from) % 5000 < 3000) ? 'wave' : 'idle') : p.held ? 'idle' : 'walk', edge && (hi || p.ride || p.board) ? tint(p) : null);
+  const hi = p.wave > now, [i, j] = p.go, still = p.ride, view = hi || still ? 'S' : i > 0 ? 'SE' : i < 0 ? 'NW' : j > 0 ? 'SW' : 'NE';
+  const s = sprite(p.char, view, still || hi ? (hi || (p.ride && (now - p.ride.from) % 5000 < 3000) ? 'wave' : 'idle') : p.held ? 'idle' : 'walk', edge && (hi || p.ride) ? tint(p) : null);
   return s.frames[Math.floor(now / 1000 * s.fps) % s.frames.length];
 }
 // Everyone's name under their feet, when they can be seen. Names that would lie on each other move apart.
@@ -533,10 +496,8 @@ function frame(now) {
   const t0 = performance.now(); tele.n++;
   if (vehicles.size < CARS && Math.random() < 1.6 * dt) addTraffic();
   for (const v of vehicles) drive(v, dt);
-  for (const p of people.values()) if (p.board) board(p, dt, now); else if (p.gone) ashore(p, now);
-  const all = [...people.values()].filter(p => !p.gone);
+  const all = [...people.values()];
   for (const p of all) {
-    if (p.board) continue;
     if (!p.ride) { if (!found(p)) walk(p, dt); }   // found people stand still and wave
     else if (!p.ride.open && Math.abs(p.ride.bus.u - p.ride.bus.stop) < 1.5 && turn(p)) unfold(p);   // only once their own bus is there
     if (p.ride && !p.ride.open && found(p)) p.wave = Math.max(p.wave, now + 2000);
@@ -591,7 +552,7 @@ function frame(now) {
   ctx.drawImage(town.canopy, 0, 0);
   if (rain) shower.air(ctx, rain, dt);
   // found people and everyone with a ticket are drawn over the city; a spotlight falls on the found ones
-  const lit = all.filter(p => p.wave > now || p.ride || p.board).sort((a, b) => a.x + a.y - b.x - b.y);
+  const lit = all.filter(p => p.wave > now || p.ride).sort((a, b) => a.x + a.y - b.x - b.y);
   for (const p of lit) if (p.wave > now) {
     const a = Math.round(sx(p.x, p.y)), b = Math.round(sy(p.x, p.y)), top = Math.max(0, b - 80 * BIG);
     for (let y = top; y < b + 7; y++) { const w = y < b ? 6 * BIG + Math.floor((y - top) / 7) : 14 + 6 * BIG - (y - b) * 3; ctx.fillStyle = 'rgba(255,236,190,.34)'; ctx.fillRect(a - w, y, w * 2, 1); }
@@ -622,6 +583,14 @@ requestAnimationFrame(frame);
 play(0, params.has('tahan'));
 
 // ---------- data ----------
+// Exhibition mode (pameran, default): tickets open by themselves. Arrival mode (tiba): everyone just walks, tickets open only for Find me.
+// Set on control.html (wall/main mode); dag.html?tiba forces arrival mode on this screen.
+let quiet = params.has('tiba');
+function setQuiet(on) {
+  if (on === quiet) return;
+  quiet = on;
+  if (on) for (const p of people.values()) if (p.ride && !found(p)) { if (p.ride.open) p.ride.until = 0; else drop(p); }   // close the random tickets now
+}
 let fill, fake;
 // Made-up people: the whole crowd on the demo link, and fillers on the real walls until real people take their places.
 const DEMO = params.has('demo') || mode() === 'local';
@@ -715,6 +684,7 @@ if (mode() !== 'local' && window.top === window) {
   // Buttons on control.html: { cmd: { to: screen id or 'all', what: 'reload' | 'look' } }. Only a new command counts, not the one already there.
   let seen;
   watchWall(d => {
+    setQuiet(params.has('tiba') || d.mode === 'tiba');
     const now = JSON.stringify(d.cmd ?? null);
     if (seen === undefined || now === seen) { seen = now; return; }
     seen = now;

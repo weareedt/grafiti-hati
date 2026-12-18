@@ -33,9 +33,16 @@ function connect() {
 
 export const mode = () => (firebaseConfig && firebaseConfig.apiKey && !sessionStorage.getItem('gh.ujian') ? 'firebase' : 'local');
 
-// Called once at load with the ?sesi= value. A new session on a used phone starts a new entry, so the earlier one is kept.
+// Called once at load with the ?sesi= value. A new session or a new day on a used phone starts a new entry, so the earlier one is kept.
 // &baru (for testing) starts a new person even in the same session.
 export function startSession(raw, fresh = false) {
+  // One go per phone per day: on a new day (KL time) the phone starts as a new person, and yesterday's entry is kept.
+  const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
+  if (read('gh.day', day) !== day && !read('gh.pending')) {
+    ['gh.state', 'gh.participant', 'gh.answers', 'gh.ticketSent'].forEach(k => localStorage.removeItem(k));
+    write('gh.fresh', true);
+  }
+  if (!read('gh.pending')) write('gh.day', day);
   const sesi = (raw || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20);
   const was = read('gh.session', '');
   if (!sesi || (sesi === was && !fresh)) return;
