@@ -18,10 +18,12 @@ export const COL = {
 
 // ---------- words ----------
 // Refused anywhere inside a word. ALLOW holds harmless words that contain one of them.
-const PART = ['babi', 'bodoh', 'sial', 'pukimak', 'kimak', 'lancau', 'lanciao', 'celaka', 'pantat', 'butoh', 'pundek', 'pantek', 'bangsat', 'haramjadah', 'jubur', 'kontol', 'memek', 'ngentot', 'cibai', 'cheebye', 'fuck', 'shit', 'bitch', 'cunt', 'nigger', 'nigga', 'faggot', 'asshole', 'whore', 'porn', 'pussy', 'penis', 'vagina', 'hitler'];
+const PART = ['babi', 'bodoh', 'sial', 'pukimak', 'kimak', 'lancau', 'lanciao', 'celaka', 'pantat', 'butoh', 'pundek', 'pantek', 'bangsat', 'haramjadah', 'jubur', 'kontol', 'memek', 'ngentot', 'cibai', 'cheebye', 'fuck', 'shit', 'bitch', 'cunt', 'nigger', 'nigga', 'faggot', 'asshole', 'whore', 'porn', 'pussy', 'penis', 'vagina', 'hitler', 'fvck', 'fcuk', 'phuck', 'bangang', 'lahanat', 'keparat', 'bahalul'];
 // Refused only as a whole word, because they are short or sit inside ordinary words.
-const WHOLE = ['puki', 'kote', 'konek', 'burit', 'sundal', 'lucah', 'bontot', 'tetek', 'keling', 'pariah', 'pondan', 'dick', 'cock', 'slut', 'rape', 'nazi', 'anal', 'cum', 'tits', 'wtf', 'fk', 'fck', 'fuk', 'kkk'];
-const ALLOW = /sosial\w*|spesial\w*|babita|shiitake|shitake|mishit/g;
+const WHOLE = ['puki', 'kote', 'konek', 'burit', 'sundal', 'lucah', 'bontot', 'tetek', 'keling', 'pariah', 'pondan', 'dick', 'cock', 'slut', 'rape', 'nazi', 'anal', 'cum', 'tits', 'wtf', 'fk', 'fck', 'fuk', 'kkk', 'bodo', 'barua'];
+// Refused when the words run together across spaces (haram jadah).
+const JOINED = ['haramjadah'];
+const ALLOW = /sosial\w*|spesial\w*|babita|shiitake|shitake|mishit|\b(?:ter|di|pem|mem|ke)?babit(?:kan|an|nya)?\b|\bmemek(?:ik|ak)(?:kan|nya)?\b|\bsialang\b/g;
 const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', '$': 's', '!': 'i' };
 export function rude(text) {
   const plain = String(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(ALLOW, ' ');
@@ -30,11 +32,17 @@ export function rude(text) {
     const words = s.split(/[^a-z]+/).filter(Boolean);
     // letters typed apart (b a b i) are read together
     words.push(...((' ' + s + ' ').match(/[^a-z][a-z](?:[^a-z]+[a-z](?![a-z]))+/g) || []).map(r => r.replace(/[^a-z]/g, '')));
-    return words.some(w => [w, w.replace(/(.)\1+/g, '$1')].some(v => PART.some(b => v.includes(b)) || WHOLE.includes(v)));
+    if (words.some(w => [w, w.replace(/(.)\1+/g, '$1')].some(v => PART.some(b => v.includes(b)) || WHOLE.includes(v)))) return true;
+    if (JOINED.some(b => s.replace(/[^a-z]/g, '').includes(b))) return true;
+    // a star for a letter (b*bi, fu*k): any bad word of that shape
+    return (s.match(/[a-z*]*[a-z][a-z*]*/g) || []).filter(w => w.includes('*')).some(w => {
+      const shape = new RegExp('^' + w.replace(/\*/g, '[a-z]') + '$');
+      return PART.some(b => shape.test(b)) || WHOLE.some(b => shape.test(b));
+    });
   });
 }
 // Links, emails, handles and phone numbers do not belong on a public wall.
-export const contact = text => /https?:|www\.|\S@\S|(^|\s)@\w|\.(com|net|org|my|io|me|co|link|xyz)\b/i.test(text) || (text.match(/\d/g) || []).length > 6;
+export const contact = text => /https?:|www\.|\S@\S|(^|\s)@\w|\.(com|net|org|my|io|me|co|link|xyz)\b/i.test(text) || (text.replace(/\b(?:18|19|20)\d\d\b/g, '').match(/\d/g) || []).length > 6;   // years like 1994 are not phone digits
 // Invisible and stacked characters can break the layout.
 export const tidy = text => String(text).normalize('NFC').replace(/[\p{C}]/gu, '').replace(/(\p{M})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim();
 export const okName = n => typeof n === 'string' && /^[\p{L}\p{N}_. ]{2,20}$/u.test(n) && !rude(n);
