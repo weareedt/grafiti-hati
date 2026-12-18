@@ -18,6 +18,7 @@
       <a href="#top" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v4h-7zM14 11h7v10h-7zM3 14h7v7H3z"/></svg>Overview</a>
       <a href="#screens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20v11H2zM8 20h8M12 16v4"/></svg>Screens</a>
       <a href="#people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.8 3 2.5 3.5 5.2"/></svg>People</a>
+      <a href="#archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/></svg>Archive</a>
       <a href="#try"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h10v20H7zM11 18h2"/></svg>Test run</a>
       <a href="#help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg>If something goes wrong</a>
     </nav>
@@ -60,9 +61,8 @@
       <h2 class="section" id="screens">Screens</h2>
       <div class="layout">
         <section class="panel" aria-labelledby="liveH">
-          <div class="panel-head"><h3 id="liveH">Live screens</h3><button type="button" class="btn small" id="watch" aria-pressed="false">Watch a live copy here</button></div>
+          <div class="panel-head"><h3 id="liveH">Live screens</h3><button type="button" class="btn small" id="reloadAll">Refresh all screens</button></div>
           <div class="panel-body">
-            <div class="feed" id="copyBox" hidden><iframe id="copy" title="A live copy of the DAG wall" tabindex="-1"></iframe><div class="tags"><span class="badge">Copy on this computer</span></div></div>
             <div id="screenList"><p class="empty">No DAG screen has reported yet. Open dag.html on the DAG computer; it reports every 30 seconds.</p></div>
           </div>
         </section>
@@ -96,6 +96,13 @@
         <div id="list"></div>
       </section>
 
+      <h2 class="section" id="archive">Archive</h2>
+      <section class="panel" aria-labelledby="archH">
+        <div class="panel-head"><h3 id="archH">Every ticket saved</h3>
+          <div class="row"><button type="button" class="btn small primary" id="archOpen">Open archive</button><button type="button" class="btn small" id="archCsv" disabled>Download spreadsheet (CSV)</button><button type="button" class="btn small" id="archJson" disabled>Download everything with drawings</button></div></div>
+        <div class="panel-body"><p class="note" id="archNote">Every entry stays in the database after the event, hidden ones too. Uses the session name above; empty = every session.</p><div class="archive" id="archList"></div></div>
+      </section>
+
       <h2 class="section" id="try">Test run</h2>
       <section class="panel" aria-labelledby="tryH">
         <div class="panel-head"><h3 id="tryH">Test the whole journey here</h3><button type="button" id="tryNew" class="btn small primary">Start as a new test person</button></div>
@@ -107,7 +114,7 @@
 
       <h2 class="section" id="help">If something goes wrong</h2>
       <section class="panel">
-        <details class="faq"><summary>A screen says offline</summary><p>It has not reported for over a minute. Check the DAG computer is on and has internet, and that dag.html is in front (a hidden tab does not report). Reload the page there. The wall keeps running with the people it has while the internet is out.</p></details>
+        <details class="faq"><summary>A screen says offline</summary><p>It has not reported for over a minute. Check the DAG computer is on and has internet, and that dag.html is in front (a hidden tab does not report). Try Refresh on its card, or reload the page there. The wall keeps running with the people it has while the internet is out.</p></details>
         <details class="faq"><summary>Someone wrote or drew something rude</summary><p>Find them under People. "Take drawing off" removes only the drawing; "Hide" takes the whole person off every wall. Both can be undone. Words are filtered before they reach the wall; a crossed-out answer is one the filter stopped.</p></details>
         <details class="faq"><summary>A visitor can't find themself</summary><p>Press "Find on wall" on their card: their character waves and their name shows. Only the newest 20 people of a session walk in the city.</p></details>
         <details class="faq"><summary>The screen picture is blurry or the wrong size</summary><p>The screen card shows the size the page gets. It should read 3840 × 1700 and "sharp". On the DAG computer press T on the wall for the sharpness test, and set OBS's browser source to 3840 × 1700.</p></details>

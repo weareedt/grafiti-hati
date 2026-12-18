@@ -37,7 +37,7 @@ staff(localStorage.getItem('gh.key')).then(d => {
 });
 // shortcut: the wall setting is watched without a retry timer; reload the board if the signal was lost while opening it.
 const watchScreen = () => watchWall(d => { wall = d; buttons(); }, er => link(why(er), 'bad')).catch(er => link(why(er), 'bad'));
-setInterval(() => { $('#clock').textContent = new Date().toLocaleTimeString('en-GB'); if (desk) { kpis(); drawScreens(); } }, 1000);
+setInterval(() => { $('#clock').textContent = new Date().toLocaleTimeString('en-GB'); if (desk) { kpis(); drawScreens(); document.querySelectorAll('[data-at]').forEach(e => { e.textContent = `Picture from ${ago(+e.dataset.at)}`; }); } }, 1000);
 
 // ---------- session, links, QR ----------
 let qrLib = null, qrUrl = '';
@@ -63,7 +63,7 @@ $('#sesi').addEventListener('input', () => {
   const clean = $('#sesi').value.toLowerCase().replace(/[^a-z0-9-]/g, '');
   if (clean !== $('#sesi').value) $('#sesi').value = clean;
 });
-$('#sesi').addEventListener('change', () => { session = $('#sesi').value; localStorage.setItem('gh.board', session); links(); buttons(); follow(); if (!$('#copyBox').hidden) copy(); });
+$('#sesi').addEventListener('change', () => { session = $('#sesi').value; localStorage.setItem('gh.board', session); links(); buttons(); follow(); });
 
 // ---------- the DAG laptop ----------
 function buttons() {
@@ -76,27 +76,30 @@ function buttons() {
 }
 
 // ---------- screens: what each DAG page reported ----------
-const copy = () => { $('#copy').src = session ? `dag.html?sesi=${session}&tahan` : 'dag.html'; };
-$('#watch').addEventListener('click', () => {
-  const on = $('#copyBox').hidden; $('#copyBox').hidden = !on; $('#watch').ariaPressed = String(on);
-  if (on) copy(); else $('#copy').src = 'about:blank';
-});
+// Every screen watches wall/main; a new cmd makes the named screen (or all) reload or send a picture now.
+const tell = (to, what) => act(desk.wall({ cmd: { to, what, at: Date.now() } }));
+$('#reloadAll').addEventListener('click', () => { if (confirm('Reload every DAG screen now? Each goes blank for a few seconds.')) tell('all', 'reload'); });
 let shown = '';
+const stamp = at => { const e = make('span', { textContent: `Picture from ${ago(at)}` }); e.dataset.at = at; return e; };   // its text is updated every second
 function drawScreens() {
   const list = screens.filter(s => Date.now() - s.at < 86400000).sort((a, b) => b.at - a.at);
-  const key = JSON.stringify(list.map(s => [s.id, s.at, ago(s.at)]));
+  const key = JSON.stringify(list.map(s => [s.id, s.at, Date.now() - s.at < ONLINE]));
   if (key === shown) return; shown = key;
   if (!list.length) return $('#screenList').replaceChildren(make('p', { className: 'empty', textContent: 'No DAG screen has reported yet. Open dag.html on the DAG computer; it reports every 30 seconds.' }));
   $('#screenList').replaceChildren(...list.map(s => {
     const on = Date.now() - s.at < ONLINE, tag = (t, k = '') => make('span', { className: `badge ${k}`, textContent: t });
-    const tags = make('div', { className: 'tags' }, tag(on ? 'Live' : 'Offline', on ? '' : 'bad'), tag(`${s.fps} fps`, s.fps < 40 ? 'warn' : ''),
+    const tags = make('div', { className: 'tags' }, tag(on ? 'Live' : 'Offline', on ? '' : 'bad'), ...String(s.device).startsWith('OBS') ? [tag('OBS', 'warn')] : [], tag(`${s.fps} fps`, s.fps < 40 ? 'warn' : ''),
       tag(s.sharp ? 'Sharp' : `${s.w} × ${s.h}`, s.sharp ? '' : 'warn'), ...s.errors ? [tag(`${s.errors} errors`, 'bad')] : []);
-    const name = s.demo ? `Demo wall · ${s.session}` : s.session ? `Wall · ${s.session}` : 'DAG laptop (follows this board)';
+    const name = `${s.demo ? `Demo wall · ${s.session}` : s.session ? `Wall · ${s.session}` : 'DAG laptop (follows this board)'} · ${s.device || 'older version: reload it to see which computer'}`;
     return make('div', { className: 'screen' },
       make('div', { className: 'feed' }, s.pic ? make('img', { src: s.pic, alt: `Last picture from ${name}` }) : make('div', { className: 'nofeed', textContent: 'No picture' }), tags),
-      make('div', { className: 'meta' }, make('b', { textContent: name }), make('span', { textContent: `Picture from ${ago(s.at)} · ${s.people} people · ${s.tickets} tickets open · ${s.ms} ms a frame · open since ${time(s.since)}` })),
+      make('div', { className: 'meta' }, make('b', { textContent: name }), make('span', {}, stamp(s.at), ` · ${s.people} people · ${s.ms} ms a frame · open since ${time(s.since)}`)),
+      make('p', { className: 'note', textContent: s.open?.length ? `Tickets open: ${s.open.join(', ')}` : `${s.tickets || 'No'} tickets open` }),
       ...s.error ? [make('p', { className: 'note', textContent: `Last error: ${s.error}` })] : [],
-      ...on ? [] : [make('div', { className: 'row' }, make('button', { type: 'button', className: 'btn small', textContent: 'Forget this screen', onclick: () => act(desk.forget(s.id)) }))]);
+      make('div', { className: 'row' }, ...on ? [
+        make('button', { type: 'button', className: 'btn small primary', textContent: 'Picture now', onclick: () => tell(s.id, 'look') }),
+        make('button', { type: 'button', className: 'btn small', textContent: 'Refresh this screen', onclick: () => { if (confirm(`Reload ${name}? It goes blank for a few seconds.`)) tell(s.id, 'reload'); } })]
+        : [make('button', { type: 'button', className: 'btn small', textContent: 'Forget this screen', onclick: () => act(desk.forget(s.id)) })]));
   }));
 }
 
@@ -168,6 +171,29 @@ $('#wipe').addEventListener('click', () => {
   const list = people.filter(d => d.session === TEST);
   if (list.length && confirm(`Delete ${list.length} test people from ${TEST}, with their answers? This cannot be undone.`)) act(Promise.all(list.map(d => desk.remove(d.id))));
 });
+
+// ---------- archive ----------
+let archive = [];
+const text = (y, a) => !a ? '' : y === '1900' ? `${a.choice || ''} ${a.text || ''}`.trim() : a.text || a.choice || '';
+const save = (name, body, type) => { const a = make('a', { href: URL.createObjectURL(new Blob([body], { type })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+const stampName = () => `grafiti-hati-${session || 'semua'}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}`;
+$('#archOpen').addEventListener('click', () => act((async () => {
+  $('#archNote').textContent = 'Loading...';
+  archive = (await desk.archive(session)).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
+  $('#archNote').textContent = `${archive.length} people${session ? ` in ${session}` : ' in every session'}, ${archive.filter(p => p.answers['1850']?.drawing).length} drawings. Oldest first.`;
+  $('#archCsv').disabled = $('#archJson').disabled = !archive.length;
+  $('#archList').replaceChildren(make('table', {}, make('tr', {}, ...['When', 'Pen name', 'Session', ...YEARS, 'Drawing'].map(t => make('th', { textContent: t }))),
+    ...archive.map(p => make('tr', { className: p.hidden ? 'off' : '' }, make('td', { textContent: p.createdAt ? new Date(p.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '' }),
+      make('td', { textContent: p.penName + (p.hidden ? ' (hidden)' : '') }), make('td', { textContent: p.session || '' }),
+      ...YEARS.map(y => make('td', { textContent: text(y, p.answers[y]) })),
+      make('td', {}, ...p.answers['1850']?.drawing ? [make('img', { src: p.answers['1850'].drawing, alt: `Drawing by ${p.penName}`, loading: 'lazy' })] : [])))));
+})()));
+$('#archCsv').addEventListener('click', () => {
+  const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['when', 'pen name', 'session', 'hidden', ...YEARS, 'has drawing', 'id'], ...archive.map(p => [p.createdAt ? new Date(p.createdAt).toISOString() : '', p.penName, p.session, p.hidden ? 'yes' : '', ...YEARS.map(y => text(y, p.answers[y])), p.answers['1850']?.drawing ? 'yes' : '', p.id])];
+  save(stampName() + '.csv', '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv');   // \ufeff: Excel reads the BM letters right
+});
+$('#archJson').addEventListener('click', () => save(stampName() + '.json', JSON.stringify(archive, null, 1), 'application/json'));
 
 // ---------- test run ----------
 $('#tryNew').addEventListener('click', () => {

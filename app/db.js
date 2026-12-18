@@ -152,6 +152,12 @@ export async function staff(key) {
     wall: data => fs.setDoc(fs.doc(db, 'wall', 'main'), { ...data, updatedAt: fs.serverTimestamp() }, { merge: true }),
     screens: (onChange, onError) => fs.onSnapshot(fs.collection(db, 'screens'), s => onChange(s.docs.map(d => ({ id: d.id, ...d.data(), at: d.data().at?.toMillis() ?? Date.now() }))), onError),
     forget: id => fs.deleteDoc(fs.doc(db, 'screens', id)),
+    // Everyone ever saved, with every answer, read once (one read per person and per answer).
+    async archive(session) {
+      const col = fs.collection(db, 'participants'), q = session ? fs.query(col, fs.where('session', '==', session)) : col;
+      return Promise.all((await fs.getDocs(q)).docs.map(async d => ({ id: d.id, ...d.data(), createdAt: d.data().createdAt?.toMillis?.() ?? null,
+        answers: Object.fromEntries((await fs.getDocs(fs.collection(db, 'participants', d.id, 'answers'))).docs.map(a => [a.id, { ...a.data(), createdAt: a.data().createdAt?.toMillis?.() ?? null }])) })));
+    },
     async remove(id) {
       const b = fs.writeBatch(db);
       (await fs.getDocs(fs.collection(db, 'participants', id, 'answers'))).forEach(d => b.delete(d.ref));

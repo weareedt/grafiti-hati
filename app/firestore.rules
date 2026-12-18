@@ -22,10 +22,12 @@ service cloud.firestore {
     match /screens/{id} {
       allow read, delete: if staff();
       allow create, update: if request.auth != null && id.matches('[a-z0-9]{6,20}')
-        && request.resource.data.keys().hasOnly(['at', 'since', 'session', 'demo', 'people', 'tickets', 'fps', 'ms', 'w', 'h', 'scale', 'sharp', 'errors', 'error', 'day', 'pic'])
+        && request.resource.data.keys().hasOnly(['at', 'since', 'session', 'demo', 'people', 'tickets', 'fps', 'ms', 'w', 'h', 'scale', 'sharp', 'errors', 'error', 'day', 'pic', 'device', 'open'])
         && request.resource.data.at == request.time
         && request.resource.data.get('error', '') is string && request.resource.data.get('error', '').size() < 300
         && request.resource.data.get('session', '') is string && request.resource.data.get('session', '').size() <= 20
+        && request.resource.data.get('device', '') is string && request.resource.data.get('device', '').size() <= 150
+        && request.resource.data.get('open', []) is list && request.resource.data.get('open', []).size() <= 30
         && request.resource.data.get('pic', '') is string && request.resource.data.get('pic', '').size() < 300000;
     }
 
@@ -36,7 +38,9 @@ service cloud.firestore {
     match /wall/main {
       allow read: if true;
       allow create, update: if staff()
-        && request.resource.data.keys().hasOnly(['session', 'slot', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['session', 'slot', 'updatedAt', 'cmd'])
+        && (!('cmd' in request.resource.data) || (request.resource.data.cmd.keys().hasOnly(['to', 'what', 'at'])
+          && request.resource.data.cmd.to is string && request.resource.data.cmd.to.size() <= 20 && request.resource.data.cmd.what in ['reload', 'look']))
         && validSession(request.resource.data)
         && (!('slot' in request.resource.data) || request.resource.data.slot == null || request.resource.data.slot in [0, 1, 2, 3, 4]);
     }

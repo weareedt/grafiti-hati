@@ -25,9 +25,10 @@ const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const rnd = (a, b) => a + Math.random() * (b - a);
 // One art pixel is one projector pixel when the screen gives the page 3840 x 1700 real pixels. Smaller screens get a smooth picture, so no line of pixels is dropped.
+// The picture always fills the whole window, stretched if needed, so the four areas sit where the projection template has them at any output size.
 const fit = () => {
-  const s = Math.min(innerWidth / 3840, innerHeight / 1700), real = s * devicePixelRatio;
-  $('#stage').style.transform = `scale(${s})`; $('#stage').classList.toggle('small', real < .999);
+  const x = innerWidth / 3840, y = innerHeight / 1700, real = Math.min(x, y) * devicePixelRatio;
+  $('#stage').style.transform = `scale(${x}, ${y})`; $('#stage').classList.toggle('small', real < .999);
   if ($('#check')) sharp(real);
 };
 // Key T: is the projector sharp? Outlines every surface and says what the screen really gives.
@@ -253,7 +254,7 @@ function wave(p) {
   else if (!p.ride) { p.wait = hasPiece(p); p.waitFrom = now; summon(p); }
 }
 
-const hasPiece = p => Object.values(p.answers || {}).some(Boolean);
+const hasPiece = p => Object.values(p.answers || {}).filter(Boolean).length >= 3;   // a ticket needs three answers, so none opens nearly blank
 const found = q => q.wait || q.wave > performance.now();
 
 // ---------- tickets: a bus pulls up beside someone, then their ticket opens right next to them ----------
@@ -386,7 +387,7 @@ function kerb(v, u) {
 // Tiket Sehala on its side, with every part of the phone ticket: punched holes, flavour stain, serial number and their own drawing as the stamp.
 function unfold(p) {
   const r = p.ride, { spot } = r, el = document.createElement('div'), typed = [], a = p.answers, extra = p.extra || {};
-  r.open = true; el.className = 'ticket'; el.style.setProperty('--c', tint(p));
+  r.open = true; el.className = 'ticket'; el.dataset.who = p.penName; el.style.setProperty('--c', tint(p));
   Object.assign(el.style, { left: spot.x * Z / SIZE + 'px', top: spot.y * Z / SIZE + 'px', zoom: SIZE });
   // it comes out of their hand and goes back there
   el.style.setProperty('--dx', (sx(p.x, p.y) - spot.x) * Z / SIZE + 'px'); el.style.setProperty('--dy', (sy(p.x, p.y) - 14 * BIG - spot.y) * Z / SIZE + 'px');
@@ -574,7 +575,10 @@ startFloor($('#floor'));
 play(0, params.has('tahan'));
 
 // ---------- data ----------
-if (params.has('demo') || mode() === 'local') {
+let fill;
+// Made-up people: the whole crowd on the demo link, and fillers on the real walls until real people take their places.
+const DEMO = params.has('demo') || mode() === 'local';
+{
   const names = ['Anak Tangga', 'kucingoren', 'merpati', 'Mak_Su', 'kopioren', 'busakhir', 'surat.lama', 'hujanpetang', 'radiosenyap', 'lampukuning', 'gitarjauh', 'nanasmalam', 'menaralama', 'telefonbiru', 'kopilaju', 'bas13', 'rindu_kecil', 'payungmerah', 'tiketsehala', 'abangsayur'];
   const A = {
     '1900': ['Jalan Lampu Dapur', 'Lorong Pagi Raya', 'Jalan Rindu', 'Lorong Kedai Mak', 'Jalan Balik Lambat'], '1850': ['kunci rumah', 'periuk nenek', 'gambar ayah', 'lampu suluh', 'buku lama'],
@@ -587,9 +591,12 @@ if (params.has('demo') || mode() === 'local') {
     c.fillStyle = '#fff'; c.fillRect(0, 0, 300, 220); c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.stroke(new Path2D(d)); return k.toDataURL();
   });
   const some = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, pick(v)]));
-  const crowd = Array.from({ length: +params.get('demo') || 60 }, (_, i) => names[i % names.length] + (i < names.length ? '' : Math.floor(i / names.length) + 1));
+  const crowd = Array.from({ length: DEMO ? +params.get('demo') || 60 : MAX }, (_, i) => names[i % names.length] + (i < names.length ? '' : Math.floor(i / names.length) + 1));
   const fake = crowd.map(n => { const answers = some(A), drawing = sketches[A['1850'].indexOf(answers['1850'])]; return { id: n, penName: n, char: some(look), answers, extra: { '1850': { drawing }, '2010': { choice: pick(Object.keys(STAIN)) } } }; });
-  sync(fake);
+  fill = list => [...list, ...fake.slice(0, Math.max(0, MAX - list.length))];
+  if (DEMO) sync(fake);
+}
+if (DEMO) {
   // Real entries from a test session join the made-up crowd, so phones can be tried on the demo link (?demo&sesi=…, default cuba).
   if (mode() !== 'local') {
     const again = er => { console.error('Room feed stopped', er); setTimeout(join, 20000); return () => {}; };
@@ -601,9 +608,9 @@ if (params.has('demo') || mode() === 'local') {
   let showing = null, stop = Promise.resolve(() => {}), held;
   const follow = sesi => {
     if (sesi === showing) return;
-    showing = sesi; stop.then(f => f()); sync([]);
+    showing = sesi; stop.then(f => f()); sync(fill([]));
     const again = er => { console.error('Room feed stopped', er); setTimeout(() => { if (showing === sesi) { showing = null; follow(sesi); } }, 20000); return () => {}; };
-    stop = watchRoom(sesi, MAX, list => { if (showing === sesi) sync(list); }, again).catch(again);
+    stop = watchRoom(sesi, MAX, list => { if (showing === sesi) sync(fill(list)); }, again).catch(again);
   };
   if (params.get('sesi')) follow(params.get('sesi'));
   else {
@@ -628,22 +635,38 @@ if (mode() !== 'local' && window.top === window) {
     const k = Object.assign(document.createElement('canvas'), { width: 960, height: 425 }), c = k.getContext('2d'), f = 960 / 3840;
     c.fillStyle = '#000'; c.fillRect(0, 0, 960, 425);
     c.drawImage($('#city'), 0, 0, 960, 558 * f); c.drawImage($('#floor'), 920 * f, 558 * f, 1779 * f, 1142 * f);
-    const st = $('#stage').getBoundingClientRect(), g = 960 / st.width;   // tickets and name tags are page elements: drawn as plain boxes
+    const st = $('#stage').getBoundingClientRect(), g = 960 / st.width;   // tickets and name tags are page elements: drawn as boxes with the name
     for (const e of document.querySelectorAll('#over .ticket, #over .tag')) {
       const r = e.getBoundingClientRect(); if (!r.width) continue;
-      c.fillStyle = e.classList.contains('tag') ? '#F2C14E' : '#F3E6D2'; c.fillRect((r.x - st.x) * g, (r.y - st.y) * g, r.width * g, r.height * g);
+      const x = (r.x - st.x) * g, y = (r.y - st.y) * g, tag = e.classList.contains('tag');
+      c.fillStyle = tag ? '#F2C14E' : '#F3E6D2'; c.fillRect(x, y, r.width * g, r.height * g);
+      c.fillStyle = '#5A1E2A'; c.font = '600 11px system-ui, sans-serif'; c.fillText(String(tag ? e.textContent : e.dataset.who || '').slice(0, 18), x + 3, y + 12, r.width * g - 6);
     }
     return k.toDataURL('image/jpeg', .6);
   };
+  // Which computer this is, so the control room can tell the DAG PC (OBS on Windows) from laptops. No address or place.
+  const ua = navigator.userAgent, os = /Windows/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iPhone / iPad' : /Mac OS X/.test(ua) ? 'Mac' : /Android/.test(ua) ? 'Android' : /Linux/.test(ua) ? 'Linux' : 'unknown system';
+  const app = window.obsstudio ? `OBS browser source ${window.obsstudio.pluginVersion || ''}`.trim() : /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'a browser';
+  const device = `${app} on ${os} · screen ${screen.width} × ${screen.height}`.slice(0, 150);
   let at = performance.now();
-  setInterval(() => {
-    if (document.hidden) return;
-    const s = Math.min(innerWidth / 3840, innerHeight / 1700), real = s * devicePixelRatio, secs = (performance.now() - at) / 1000; at = performance.now();
+  const send = () => {
+    const real = Math.min(innerWidth / 3840, innerHeight / 1700) * devicePixelRatio, secs = (performance.now() - at) / 1000; at = performance.now();
     const data = { since: tele.since, session: (params.has('demo') ? params.get('sesi') || 'cuba' : params.get('sesi')) || '', demo: params.has('demo'), people: people.size,
       tickets: document.querySelectorAll('#over .ticket').length, fps: Math.round(tele.n / secs), ms: tele.n ? Math.round(tele.ms / tele.n * 10) / 10 : 0,
-      w: Math.round(innerWidth * devicePixelRatio), h: Math.round(innerHeight * devicePixelRatio), scale: Math.round(real * 1000) / 1000, sharp: Math.abs(real - 1) < .001,
-      errors: tele.errors, error: tele.error, day: Math.round(lightNow().day * 1000) / 1000, pic: pic() };
+      w: Math.round(innerWidth * devicePixelRatio), h: Math.round(innerHeight * devicePixelRatio), scale: Math.round(real * 1000) / 1000, sharp: Math.round(innerWidth * devicePixelRatio) === 3840 && Math.round(innerHeight * devicePixelRatio) === 1700,
+      errors: tele.errors, error: tele.error, day: Math.round(lightNow().day * 1000) / 1000, pic: pic(), device,
+      open: [...document.querySelectorAll('#over .ticket')].map(e => String(e.dataset.who || '').slice(0, 40)).slice(0, 30) };
     tele.n = tele.ms = 0;
     beat(id, data).catch(er => console.warn('report to control board', er));
-  }, 30000);   // about 1,300 database writes per screen in a 11-hour day (free limit 20,000)
+  };
+  setInterval(() => { if (!document.hidden) send(); }, 30000);   // about 1,300 database writes per screen in a 11-hour day (free limit 20,000)
+  // Buttons on control.html: { cmd: { to: screen id or 'all', what: 'reload' | 'look' } }. Only a new command counts, not the one already there.
+  let seen;
+  watchWall(d => {
+    const now = JSON.stringify(d.cmd ?? null);
+    if (seen === undefined || now === seen) { seen = now; return; }
+    seen = now;
+    if (d.cmd?.to !== 'all' && d.cmd?.to !== id) return;
+    if (d.cmd.what === 'reload') location.reload(); else send();
+  }, er => console.warn('control room commands', er)).catch(er => console.warn('control room commands', er));
 }
