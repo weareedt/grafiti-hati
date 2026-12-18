@@ -10,7 +10,7 @@ app/       the deployable site (plain HTML/CSS/JS, no build step)
   charengine.js                   pixel character engine
   stations.js                     the 5 stations in walking order: prompts, artist bios, map route
   ticket.js                       draws the final ticket picture (Tiket Sehala) on the phone
-  sfx.js                          short synth sounds: button tap, catch, 5/5 fanfare, find-me bus bell
+  sfx.js                          short synth sounds: button tap, CONTENG! spray, catch, 5/5 fanfare, find-me bus bell
   dag.html, dag.js                DAG room screen: people who show their ticket and board a bus, traffic
   city.js                         draws the isometric KL city: shoplots, landmarks, LRT, streets (landmarks are real, their positions are approximate)
   floor.js                        the DAG floor: the wall's streets carried on, with the five-year walk painted on the road

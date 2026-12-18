@@ -107,7 +107,7 @@ function show(name, push = true) {
   if (RENDER[name]) RENDER[name]();
   if (name !== 'input') $('#bunyi').pause();
   if (name === 'room') say('#findState');
-  if (push && name === 'caught') play('catch');   // forward only: Back or a reload stays quiet
+  if (push && name === 'caught') { play('spray'); play('catch', 0.3); }   // forward only: Back or a reload stays quiet
   if (push && name === 'complete') play('fanfare');
   const h = sc.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }

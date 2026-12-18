@@ -16,7 +16,17 @@ function tone(f, t, d, type, g) {
   e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(0.001, t + d);
   o.connect(e).connect(M); o.start(t); o.stop(t + d + 0.02);
 }
+function noise(t, d, f, q, g, type) {
+  const b = A.createBuffer(1, Math.ceil(A.sampleRate * d), A.sampleRate), c = b.getChannelData(0);
+  for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1;
+  const src = A.createBufferSource(), fl = A.createBiquadFilter(), e = A.createGain();
+  src.buffer = b; fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+  e.gain.setValueAtTime(0.001, t); e.gain.linearRampToValueAtTime(g, t + 0.02); e.gain.exponentialRampToValueAtTime(0.001, t + d);
+  src.connect(fl).connect(e).connect(M); src.start(t);
+}
 const SOUNDS = {
+  // CONTENG!: spray-can psst
+  spray: t => { noise(t, 0.32, 5000, 1.2, 0.5, 'bandpass'); noise(t + 0.02, 0.25, 9000, 0.8, 0.25, 'highpass'); },
   // any button press: 12 ms tick
   tap: t => tone(1800, t, 0.012, 'square', 0.12),
   // ILHAM DITANGKAP!
@@ -31,7 +41,7 @@ const SOUNDS = {
     tone(1250, t + d, 1.1, 'sine', 0.35); tone(3130, t + d, 0.5, 'sine', 0.12); tone(2010, t + d, 0.7, 'triangle', 0.08);
   })
 };
-export function play(name) {
-  try { const a = ctx(); if (a) SOUNDS[name](a.currentTime + 0.01); }
+export function play(name, delay = 0) {
+  try { const a = ctx(); if (a) SOUNDS[name](a.currentTime + 0.01 + delay); }
   catch (er) { console.error(er); }   // a sound must never break the page
 }
