@@ -18,7 +18,6 @@ const stainFor = (key, taste, name) => {
   return stains.get(key);
 };
 import { cleanPerson, drawingKey } from './checks.js';
-import { startFloor } from './floor.js';
 import { tinted, tinter, lightNow, street, rainfall, castOf, castImage } from './light.js';
 import { cats } from './cats.js';
 import { Z, W, H, WALLS, P, S, R, C, sx, sy, buildCity, buildTraffic } from './city.js';
@@ -35,6 +34,7 @@ const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const rnd = (a, b) => a + Math.random() * (b - a);
 // Like a 3840 x 1700 video: always exactly 3840 x 1700 real pixels from the top-left corner, never resized, one art pixel = one projector pixel.
+// Only the top 558 rows (the three walls) are drawn; the floor below stays black, so the projection mapping is unchanged.
 // A smaller window shows only part of it, so give it a 3840 x 1700 output (OBS browser source). Copies inside control.html shrink to fit instead.
 const fit = () => {
   const inside = window.top !== window, x = inside ? innerWidth / 3840 : 1 / devicePixelRatio, y = inside ? innerHeight / 1700 : x, real = Math.min(x, y) * devicePixelRatio;
@@ -49,7 +49,7 @@ function sharp(real) {
   // DAG's own mapping template underneath, pixel for pixel: our yellow outlines must sit on its borders.
   template ??= Object.assign(new Image(), { src: 'mapping-template.png' });
   if (!template.complete) { template.onload = () => $('#check') && sharp(real); } else if (template.naturalWidth) c.drawImage(template, 0, 0);
-  for (const [x, y, w, h, name] of [...WALLS.map(([a, b], i) => [a, 0, b - a, H, ['LEFT', 'CENTRE', 'RIGHT'][i]]), [916, H, 1775, 1142, 'FLOOR']]) {
+  for (const [x, y, w, h, name] of WALLS.map(([a, b], i) => [a, 0, b - a, H, ['LEFT', 'CENTRE', 'RIGHT'][i]])) {
     c.strokeStyle = '#FFE14A'; c.lineWidth = 2; c.strokeRect(x + 1, y + 1, w - 2, h - 2);
     c.fillStyle = 'rgba(0, 0, 0, .75)'; c.fillRect(x + w / 2 - 330, y + 70, 660, 230);
     text(`${name} ${w} x ${h}`, x + w / 2, y + 120, 48, '#FBFAF6');
@@ -101,7 +101,7 @@ function build() {
   covers.clear(); edges.clear(); stands = null;
 }
 let stands = null;   // see standing()
-// Everything happens on the three walls. The floor only has the streets carrying on (floor.js). slots: how many random tickets may be open on a wall at once.
+// Everything happens on the three walls. The floor is not used: it stays black (floor.js is no longer loaded). slots: how many random tickets may be open on a wall at once.
 const ZONES = WALLS.map(([x0, x1], i) => ({ x0, x1, y0: 0, y1: H, slots: [3, 5, 4][i] }));
 const zoneAt = (a, b) => ZONES.find(z => a >= z.x0 + 12 * BIG && a <= z.x1 - 12 * BIG && b >= z.y0 + 29 * BIG && b <= z.y1 - 3);
 const depth = (x, y) => Math.floor(x / P) + Math.floor(y / P);
@@ -600,7 +600,6 @@ function frame(now) {
   tele.ms += performance.now() - t0;
 }
 requestAnimationFrame(frame);
-startFloor($('#floor'));
 play(0, params.has('tahan'));
 
 // ---------- data ----------
@@ -667,7 +666,7 @@ if (mode() !== 'local' && window.top === window) {
   const pic = () => {
     const k = Object.assign(document.createElement('canvas'), { width: 960, height: 425 }), c = k.getContext('2d'), f = 960 / 3840;
     c.fillStyle = '#000'; c.fillRect(0, 0, 960, 425);
-    c.drawImage($('#city'), 0, 0, 960, 558 * f); c.drawImage($('#floor'), 916 * f, 558 * f, 1775 * f, 1142 * f);
+    c.drawImage($('#city'), 0, 0, 960, 558 * f);
     if ($('#check')) { c.drawImage($('#check'), 0, 0, 960, 425); return k.toDataURL('image/jpeg', .8); }   // the test pattern is what the projectors show
     const st = $('#stage').getBoundingClientRect(), g = 960 / st.width;   // tickets and name tags are page elements: drawn as boxes with the name
     for (const e of document.querySelectorAll('#over .ticket, #over .tag')) {

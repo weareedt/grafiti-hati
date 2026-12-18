@@ -13,7 +13,7 @@ app/       the deployable site (plain HTML/CSS/JS, no build step)
   sfx.js                          short synth sounds: button tap, CONTENG! spray, catch, 5/5 fanfare, find-me bus bell, ticket punch, error buzz
   dag.html, dag.js                DAG room screen: people who show their ticket and board a bus, traffic
   city.js                         draws the isometric KL city: shoplots, landmarks, LRT, streets (landmarks are real, their positions are approximate)
-  floor.js                        the DAG floor: the wall's streets carried on, with the five-year walk painted on the road
+  floor.js                        the DAG floor (not loaded since 18 Dec: only the three walls are drawn, the floor stays black)
   checks.js                       checks on every text, drawing and character (used by the phone and the wall); word lists
   control.html, control.js, console.css   staff control room, any device: status, today's counts, live screen pictures, links and QR, what the DAG laptop shows, entries, test run
   slots.js                        what plays in the DAG room, and for how long
