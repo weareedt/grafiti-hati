@@ -17,9 +17,6 @@
 #names li { background: #E4E2DB; border: 2px solid var(--ink); padding: 2px 8px; font-family: VT323, monospace; font-size: 20px; }
 #names:empty { display: none; }
 #msg:empty { display: none; }
-.steps { margin: 0 0 10px; padding-left: 1.4em; font-size: 17px; line-height: 1.5; }
-.steps li + li { margin-top: 6px; }
-.note { margin: 0 0 10px; font-size: 15px; }
 #msg { margin: 0; font-weight: 600; }
 .error#msg { color: #A3241B; }
 </style>
@@ -36,15 +33,8 @@
         <div class="win-title"><span>group.exe</span><span class="win-ctrl" aria-hidden="true"><span class="bv">_</span><span class="bv">□</span><span class="bv">×</span></span></div>
         <div class="win-body" aria-live="polite">
           <h1 class="h1 sm" id="now"></h1>
-          <p class="helper" id="count"></p>
+          <p class="helper" data-t="check"></p>
           <ul id="names"></ul>
-        </div>
-      </div>
-      <div class="win">
-        <div class="win-title"><span data-t="howTitle"></span></div>
-        <div class="win-body">
-          <ol class="steps" data-t="how"></ol>
-          <p class="note" data-t="note"></p>
         </div>
       </div>
     </main>
@@ -54,22 +44,17 @@
 <script type="module">
 import { watchRoom } from './db.js';
 const $ = s => document.querySelector(s);
-const WALL = 60;   // the most people one DAG wall shows (MAX in dag.js)
 // Staff page: BM first, EN on the button (same as the phone page). shortcut: BM drafted, not yet checked by the team.
 const T = {
   BM: {
-    bar: 'FASILITATOR', howTitle: 'tugas_anda.txt', loading: 'Memuatkan…',
-    how: `<li>Minta semua imbas kod QR dan cipta nama pena. Nama mereka muncul dalam senarai di atas. Pastikan semua ada.</li><li>Bawa kumpulan ikut peta: 1900, 1850, 2026, 2010, 1994, kemudian ke DAG.</li><li>Di DAG, watak kumpulan anda muncul di dinding. Dinding tunjuk semua yang masuk hari ini (hingga ${WALL} orang) dan kekal hingga esok.</li>`,
-    note: 'Senarai ini tunjuk semua yang masuk hari ini. Ia bermula semula setiap hari.',
-    today: n => `Hari ini: ${n} orang`, none: 'Belum ada sesiapa hari ini', full: `Dinding tunjuk ${WALL} orang terbaru.`,
+    bar: 'FASILITATOR', loading: 'Memuatkan…', check: 'Pastikan bilangan ini sama dengan kumpulan anda sebelum mula.',
+    today: n => `${n} orang sudah daftar hari ini`, none: 'Belum ada sesiapa daftar hari ini',
     off: 'Tiada sambungan. Semak isyarat, kemudian muat semula halaman ini.',
     switchTo: 'Switch to English'
   },
   EN: {
-    bar: 'GUIDES', howTitle: 'your_job.txt', loading: 'Loading…',
-    how: `<li>Ask everyone to scan the QR code and make a pen name. Their names appear in the list above. Check that everyone is there.</li><li>Lead the group by the map: 1900, 1850, 2026, 2010, 1994, then to DAG.</li><li>At DAG, your group's characters appear on the walls. The walls show everyone who joined today (up to ${WALL} people) and keep them until tomorrow.</li>`,
-    note: 'This list shows everyone who joined today. It starts again each day.',
-    today: n => `Today: ${n} ${n === 1 ? 'person' : 'people'}`, none: 'Nobody has joined today yet', full: `The walls show the newest ${WALL}.`,
+    bar: 'GUIDES', loading: 'Loading…', check: 'Check this matches your group before you start.',
+    today: n => `${n} ${n === 1 ? 'person has' : 'people have'} signed up today`, none: 'Nobody has signed up today yet',
     off: 'No connection. Check the signal, then reload this page.',
     switchTo: 'Tukar ke Bahasa Melayu'
   }
@@ -82,7 +67,6 @@ const draw = () => {
   $('#langBtn').textContent = lang === 'BM' ? 'EN' : 'BM'; $('#langBtn').setAttribute('aria-label', t().switchTo);
   const today = list.filter(p => (p.createdAt?.toMillis?.() ?? Infinity) >= new Date().setHours(0, 0, 0, 0));   // one session a day: today's people, newest first
   $('#now').textContent = offline ? t().off : !loaded ? t().loading : today.length ? t().today(today.length) : t().none;
-  $('#count').textContent = today.length > WALL ? t().full : '';
   $('#names').replaceChildren(...today.map(p => Object.assign(document.createElement('li'), { textContent: p.penName })));
 };
 const fail = er => { console.error(er); offline = true; draw(); };
