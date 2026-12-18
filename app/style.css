@@ -24,6 +24,15 @@ button:focus-visible, input:focus-visible, [role=tab]:focus-visible { outline: 3
 }
 .bar-title { font-family: Silkscreen, monospace; font-size: 12px; }
 .bar-right { display: flex; align-items: center; gap: 10px; }
+.bar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.back::before { content: '◀ '; }
+/* phones away: dark and dim, so the phone stays quiet in a pocket and in the crowd */
+.app.offline { background: #0B1026; background-image: none; color: #C3C1BA; }
+.app.offline .bar { background: #16161D; color: #8E8C85; border-color: #2A2F4A; }
+.app.offline .win { background: #141A36; border-color: #2A2F4A; box-shadow: 4px 4px 0 #05070F; }
+.app.offline .win-title { background: #1F2547; color: #8E8C85; border-color: #2A2F4A; }
+.app.offline .mono { color: #6E7397; }
+.app.offline .primary { filter: brightness(.7); }
 .bar-step { font-family: VT323, monospace; font-size: 20px; }
 .lang { min-width: 44px; height: 30px; background: #E4E2DB; border: 2px solid var(--ink); box-shadow: inset -2px -2px 0 #8E8C85, inset 2px 2px 0 #fff; font-family: VT323, monospace; font-size: 18px; padding: 0 6px; }
 

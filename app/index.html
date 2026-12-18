@@ -17,7 +17,7 @@
   <div class="glitch" id="glitch" aria-hidden="true"></div>
 
   <header class="bar">
-    <span class="bar-title" id="barTitle">LITERATUR</span>
+    <span class="bar-left"><button type="button" class="lang back" id="backBtn" data-t="back" hidden></button><span class="bar-title" id="barTitle">LITERATUR</span></span>
     <span class="bar-right">
       <span class="bar-step" id="barStep">19.12.2026</span>
       <button type="button" class="lang" id="langBtn">EN</button>
@@ -166,7 +166,23 @@
         </div>
       </div>
     </main>
-    <button type="button" class="primary" data-go="station" data-t="next"></button>
+    <button type="button" class="primary" data-go="pause" data-t="next"></button>
+  </section>
+
+  <!-- 4b · Phones away: watch the performance, the guide calls them back -->
+  <section class="screen" data-screen="pause" hidden>
+    <main class="main center">
+      <div class="win">
+        <div class="win-title"><span data-t="pauseTitle"></span><span class="win-ctrl" aria-hidden="true"><span class="bv">_</span><span class="bv">□</span><span class="bv">×</span></span></div>
+        <div class="win-body">
+          <p class="mono" aria-hidden="true">● OFFLINE</p>
+          <h1 class="h1" data-t="pauseH1"></h1>
+          <p class="lead" data-t="pauseBody"></p>
+          <p class="lead" data-t="pauseNote"></p>
+        </div>
+      </div>
+    </main>
+    <button type="button" class="primary" data-go="station" data-t="pauseGo"></button>
   </section>
 
   <!-- 4 · Station intro -->
