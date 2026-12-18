@@ -2,41 +2,51 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#C3C1BA">
 <meta name="robots" content="noindex">
 <title>Grafiti Hati · Guides</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Sans:wght@400;600;700&family=VT323&display=swap">
+<link rel="stylesheet" href="style.css">
 <style>
-* { box-sizing: border-box; }
-body { margin: 0; padding: 20px; max-width: 480px; margin-inline: auto; background: #C3C1BA; color: #16161D; font: 17px/1.45 "IBM Plex Sans", system-ui, sans-serif; }
-h1 { font-size: 24px; margin: 0 0 4px; }
-.card { background: #FBFAF6; border: 2px solid #16161D; padding: 14px; margin: 14px 0; }
-.big { font-size: 20px; font-weight: 700; margin: 0; }
-.note { margin: 6px 0 0; color: #4A4F5E; }
-#names { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
-#names li { background: #E4E2DB; border: 1px solid #8E8C85; padding: 2px 8px; font-size: 15px; }
-button { width: 100%; min-height: 64px; border: 3px solid #16161D; background: #FFE14A; font: 700 20px/1.2 inherit; font-family: inherit; cursor: pointer; }
-button.small { min-height: 44px; font-size: 15px; background: #E4E2DB; border-width: 2px; margin-top: 10px; }
-button:disabled { opacity: .5; }
-button:focus-visible { outline: 3px solid #1D4FB8; outline-offset: 2px; }
-#msg { min-height: 1.4em; font-weight: 600; } .bad { color: #A3241B; }
+#names { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+#names li { background: #E4E2DB; border: 2px solid var(--ink); padding: 2px 8px; font-family: VT323, monospace; font-size: 20px; }
+#names:empty { display: none; }
+#msg:empty { display: none; }
+#msg { margin: 0; font-weight: 600; }
+.error#msg { color: #A3241B; }
 </style>
 </head>
 <body>
-<h1>Grafiti Hati · Guides</h1>
-<p class="note">For the guide of each group. Keep this page open on your phone.</p>
-
-<section class="card" aria-live="polite">
-  <p class="big" id="now">Loading…</p>
-  <p class="note" id="count"></p>
-  <ul id="names"></ul>
-</section>
-
-<section class="card">
-  <button type="button" id="go" disabled>New group starts now</button>
-  <p class="note">Press it when your group scans the QR at the start. The DAG walls then show only people who join from now on. Nothing is deleted.</p>
-  <button type="button" class="small" id="undo" hidden>Pressed by mistake? Show earlier groups too</button>
-  <p id="msg" role="status"></p>
-</section>
+<div class="app tex-grey">
+  <header class="bar">
+    <span class="bar-title">LITERATUR</span>
+    <span class="bar-step">GUIDES</span>
+  </header>
+  <section class="screen">
+    <main class="main">
+      <div class="win">
+        <div class="win-title"><span>group.exe</span><span class="win-ctrl" aria-hidden="true"><span class="bv">_</span><span class="bv">□</span><span class="bv">×</span></span></div>
+        <div class="win-body" aria-live="polite">
+          <h1 class="h1 sm" id="now">Loading…</h1>
+          <p class="helper" id="count"></p>
+          <ul id="names"></ul>
+        </div>
+      </div>
+      <div class="win">
+        <div class="win-title"><span>how_it_works.txt</span></div>
+        <div class="win-body">
+          <p class="lead">Press <b>New group starts now</b> when your group scans the QR at the start. The DAG walls then show only people who join from now on. Nothing is deleted.</p>
+          <button type="button" class="secondary" id="undo" hidden>Pressed by mistake? Show earlier groups too</button>
+          <p id="msg" role="status"></p>
+        </div>
+      </div>
+    </main>
+    <button type="button" class="primary" id="go" disabled>New group starts now</button>
+  </section>
+</div>
 
 <script type="module">
 import { newGroup, watchWall, watchRoom } from './db.js';
@@ -58,7 +68,7 @@ const press = async (on, ask) => {
   if (!confirm(ask)) return;
   $('#go').disabled = $('#undo').disabled = true; $('#msg').className = ''; $('#msg').textContent = 'Saving…';
   try { await newGroup(on); $('#msg').textContent = on ? 'Done. The walls now wait for your group.' : 'Done. The walls show earlier groups too.'; }
-  catch (er) { console.error(er); $('#msg').className = 'bad'; $('#msg').textContent = 'Not saved. Check the signal and try again.'; }
+  catch (er) { console.error(er); $('#msg').className = 'error'; $('#msg').textContent = 'Not saved. Check the signal and try again.'; }
   $('#go').disabled = $('#undo').disabled = false;
 };
 $('#go').addEventListener('click', () => press(true, 'Start a new group now? The walls will show only people who join from now on.'));
