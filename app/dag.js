@@ -2,6 +2,7 @@
 //   dag.html             the DAG laptop: follows control.html (session and work); newest 60 people until it is set
 //   dag.html?sesi=sab-1  always that session        &tahan   stay on Grafiti Hati, no loop (for testing)
 //   dag.html?demo        60 made-up people (?demo=20 for another number) plus the real entries of session cuba (&sesi= another)
+//   dag.html?demo&kering 20 made-up people, the real cuba entries on top, no rain
 // Keys: F finds a random person (to test),
 // T shows if the projector picture is sharp.
 // Double-click a ticket to take that person off this wall; U brings the last one back.
@@ -609,7 +610,7 @@ const DEMO = params.has('demo') || mode() === 'local';
     c.fillStyle = '#fff'; c.fillRect(0, 0, 300, 220); c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.stroke(new Path2D(d)); return k.toDataURL();
   });
   const some = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, pick(v)]));
-  const crowd = Array.from({ length: DEMO ? +params.get('demo') || 60 : FILL }, (_, i) => names[i % names.length] + (i < names.length ? '' : Math.floor(i / names.length) + 1));
+  const crowd = Array.from({ length: DEMO ? +params.get('demo') || (params.has('kering') ? 20 : 60) : FILL }, (_, i) => names[i % names.length] + (i < names.length ? '' : Math.floor(i / names.length) + 1));
   fake = crowd.map(n => { const answers = some(A), drawing = sketches[A['1850'].indexOf(answers['1850'])]; return { id: n, penName: n, char: some(look), answers, extra: { '1850': { drawing }, '2010': { choice: pick(Object.keys(STAIN)) } } }; });
   fill = list => [...list, ...fake.slice(0, Math.max(0, FILL - list.length))];
   if (DEMO) sync(fake);
