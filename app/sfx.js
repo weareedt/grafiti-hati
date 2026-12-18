@@ -1,0 +1,37 @@
+// Short synth sounds, made live with Web Audio: no files to download on the street.
+// iOS plays only after a tap and stays quiet when the phone is on silent; both are fine here.
+let A, M;
+function ctx() {
+  if (!A) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    A = new AC(); M = A.createGain(); M.gain.value = 0.4; M.connect(A.destination);
+  }
+  if (A.state === 'suspended') A.resume();
+  return A;
+}
+function tone(f, t, d, type, g) {
+  const o = A.createOscillator(), e = A.createGain();
+  o.type = type; o.frequency.value = f;
+  e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(0.001, t + d);
+  o.connect(e).connect(M); o.start(t); o.stop(t + d + 0.02);
+}
+const SOUNDS = {
+  // any button press: 12 ms tick
+  tap: t => tone(1800, t, 0.012, 'square', 0.12),
+  // ILHAM DITANGKAP!
+  catch: t => { tone(988, t, 0.08, 'square', 0.18); tone(1319, t + 0.08, 0.3, 'square', 0.18); },
+  // all five caught
+  fanfare: t => {
+    [784, 1047, 1319].forEach((f, i) => tone(f, t + i * 0.11, 0.1, 'square', 0.16));
+    tone(1568, t + 0.33, 0.55, 'square', 0.16); tone(784, t + 0.33, 0.55, 'triangle', 0.2);
+  },
+  // old KL bus bell, ding-ding
+  bell: t => [0, 0.32].forEach(d => {
+    tone(1250, t + d, 1.1, 'sine', 0.35); tone(3130, t + d, 0.5, 'sine', 0.12); tone(2010, t + d, 0.7, 'triangle', 0.08);
+  })
+};
+export function play(name) {
+  try { const a = ctx(); if (a) SOUNDS[name](a.currentTime + 0.01); }
+  catch (er) { console.error(er); }   // a sound must never break the page
+}

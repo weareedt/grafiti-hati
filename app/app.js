@@ -1,5 +1,6 @@
 import { saveParticipant, saveAnswer, findMe, flush, startSession, mode } from './db.js';
 import { drawTicket } from './ticket.js';
+import { play } from './sfx.js';
 import { OPT, COL, rude, contact, tidy } from './checks.js';
 import { STATIONS, MTN_POS, LABELS, ROUTE, byYear } from './stations.js';
 
@@ -106,6 +107,8 @@ function show(name, push = true) {
   if (RENDER[name]) RENDER[name]();
   if (name !== 'input') $('#bunyi').pause();
   if (name === 'room') say('#findState');
+  if (push && name === 'caught') play('catch');   // forward only: Back or a reload stays quiet
+  if (push && name === 'complete') play('fanfare');
   const h = sc.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
 addEventListener('popstate', e => show((e.state && e.state.s) || 'welcome', false));
@@ -264,6 +267,7 @@ function renderYears(el = $('#years')) {
   el.setAttribute('aria-label', fill(t().progress, { n: doneCount() }));
 }
 $('#langBtn').addEventListener('click', () => { S.lang = S.lang === 'BM' ? 'EN' : 'BM'; persist(); applyLang(); });
+document.addEventListener('click', e => { const b = e.target.closest('button, [data-go]'); if (b && !b.disabled) play('tap'); }, true);
 document.addEventListener('click', e => { const go = e.target.closest('[data-go]'); if (go) show(go.dataset.go); });
 
 $('#suggestBtn').addEventListener('click', () => { const n = pick(A) + pick(B); $('#penname').value = n; $('#penname').removeAttribute('aria-invalid'); say('#penErr'); });
@@ -457,7 +461,7 @@ function renderRoom() {
 }
 $('#findBtn').addEventListener('click', async () => {
   const b = $('#findBtn'); b.disabled = true;
-  try { await findMe(); say('#findState', 'findSent'); }
+  try { await findMe(); say('#findState', 'findSent'); play('bell'); }
   catch (er) { console.error(er); say('#findState', 'saveErr'); }
   setTimeout(() => { b.disabled = false; }, 5000);   // one wave at a time
 });
