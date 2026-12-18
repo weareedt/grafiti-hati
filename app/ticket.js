@@ -85,10 +85,36 @@ export async function drawTicket(a) {
   paper(0, 0); c.fillStyle = '#F1D3C2'; c.fill('evenodd'); c.save(); c.clip('evenodd');
   c.fillStyle = 'rgba(90,30,42,.035)'; for (let x = 0; x < 300; x += 5) c.fillRect(x, 0, 2, TH);
   // ice-cream stain, behind the words
+  // a spill that soaked into the paper and dried: merged blobs with a wobbly edge, a blotchy pale middle, a darker tide line where it dried,
+  // a few loose droplets. Worked out pixel by pixel and multiplied into the paper, so the paper lines show through. Same stain for the same person.
   const tones = STAIN[a.extra['2010']?.choice] || [];
+  let seed = [...a.penName].reduce((n, ch) => (n * 31 + ch.codePointAt(0)) % 2147483647, 11);
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const zoom = c.getTransform().a;
+  const sx = 92 + rnd() * (tones.length > 1 ? 120 : 150), sy = BODY + 40 + rnd() * Math.max(0, SIG - BODY - 80);   // a different spot on each person's ticket, anywhere over the poem
   tones.forEach((tone, i) => {
-    const r = tones.length > 1 ? 34 : 48, x = tones.length > 1 ? 188 + i * 37 : 232, y = BODY + 84 + [0, 16, -4][i], g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, tone + '8C'); g.addColorStop(.75, tone + '30'); g.addColorStop(1, tone + '00'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+    const r = tones.length > 1 ? 24 : 32, cx = sx + (tones.length > 1 ? i * 30 : 0), cy = sy + [0, 12, -8][i];
+    const balls = [[0, 0, r * .62]];
+    for (let n = 0; n < 4; n++) { const t = rnd() * 6.3, d = r * (.2 + rnd() * .45); balls.push([Math.cos(t) * d, Math.sin(t) * d * .8, r * (.28 + rnd() * .3)]); }
+    for (let n = 0; n < 3 + rnd() * 4; n++) { const t = rnd() * 6.3, d = r * (1.05 + rnd() * .6); balls.push([Math.cos(t) * d, Math.sin(t) * d * .85, r * (.04 + rnd() * .07)]); }
+    const cell = 7, grid = Array.from({ length: 64 }, () => rnd());   // value noise, two sizes
+    const noise = (x, y, sz) => { x /= sz; y /= sz; const X = Math.floor(x), Y = Math.floor(y), fx = x - X, fy = y - Y, g = (u, v) => grid[((u * 7 + v * 13) % 64 + 64) % 64], sm = q => q * q * (3 - 2 * q);
+      const a1 = g(X, Y) + (g(X + 1, Y) - g(X, Y)) * sm(fx), a2 = g(X, Y + 1) + (g(X + 1, Y + 1) - g(X, Y + 1)) * sm(fx); return a1 + (a2 - a1) * sm(fy); };
+    const span = r * 1.9, w = Math.ceil(span * 2 * zoom), k = Object.assign(document.createElement('canvas'), { width: w, height: w }), q = k.getContext('2d'), img = q.createImageData(w, w);
+    const [R, G, B] = [1, 3, 5].map(o => parseInt(tone.slice(o, o + 2), 16));
+    for (let py = 0; py < w; py++) for (let px = 0; px < w; px++) {
+      const x = px / zoom - span, y = py / zoom - span;
+      let f = 0; for (const [bx, by, br] of balls) f += br * br / ((x - bx) ** 2 + (y - by) ** 2 + .01);
+      f *= .8 + .4 * noise(x + 40, y + 40, cell);   // wobbly edge
+      if (f < .9) continue;
+      const edge = Math.min(1, Math.max(0, (f - .95) / .1)), deep = Math.min(1, (f - 1) / .9);
+      const tide = Math.pow(1 - Math.max(0, deep), 4) * .55, wash = .16 + .2 * noise(x, y, cell * 1.6);
+      const al = Math.min(.8, (wash + tide) * edge), o = (py * w + px) * 4;
+      img.data[o] = R; img.data[o + 1] = G; img.data[o + 2] = B; img.data[o + 3] = al * 255;
+    }
+    q.putImageData(img, 0, 0);
+    c.save(); c.globalCompositeOperation = R + G + B > 690 ? 'source-over' : 'multiply';   // a cream spill would vanish when multiplied
+    c.drawImage(k, cx - span, cy - span, span * 2, span * 2); c.restore();
   });
 
   const say = (t, x, y, font, fill, right) => { c.font = font; c.fillStyle = fill; c.textAlign = right ? 'right' : 'left'; c.fillText(t, x, y); };

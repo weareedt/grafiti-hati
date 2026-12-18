@@ -27,6 +27,8 @@ function noise(t, d, f, q, g, type) {
 const SOUNDS = {
   // CONTENG!: spray-can psst
   spray: t => { noise(t, 0.32, 5000, 1.2, 0.5, 'bandpass'); noise(t + 0.02, 0.25, 9000, 0.8, 0.25, 'highpass'); },
+  // cerita.txt types itself: game-dialogue blip, pitch moves a little each letter
+  key: t => tone(520 + Math.random() * 60, t, 0.04, 'square', 0.07),
   // any button press: 12 ms tick
   tap: t => tone(1800, t, 0.012, 'square', 0.12),
   // Tiket Sehala appears: bus conductor's clipper

@@ -315,7 +315,12 @@ function renderStory() {
   $('#storyName').textContent = S.penName;
   const full = t().story, el = $('#storyType');
   let i = reduced || el.textContent ? full.length : 0;   // types once; a language switch shows the whole text
-  const tick = () => { el.textContent = full.slice(0, i); if (i++ < full.length) typeTimer = setTimeout(tick, /[.,]/.test(full[i - 2]) ? 320 : 38); };
+  let heard = 0;
+  const tick = () => {
+    el.textContent = full.slice(0, i);
+    if (i > 0 && full[i - 1].trim() && performance.now() - heard > 75) { heard = performance.now(); play('key'); }   // a key for each letter, at most ~13 a second
+    if (i++ < full.length) typeTimer = setTimeout(tick, /[.,]/.test(full[i - 2]) ? 320 : 38);
+  };
   tick();
   $('#storyBox').onclick = () => { clearTimeout(typeTimer); el.textContent = full; };
 }
@@ -377,7 +382,8 @@ function renderStation() {
   const s = st();
   $('#stTitle').innerHTML = `${s.year}.ilham <span class="place">${s.place}</span>`;
   $('#stName').textContent = `${t().station} ${s.year}`;
-  brief($('#stStory'), s[S.lang].story);
+  if (['2026', '2010'].includes(s.year)) $('#stStory').textContent = s[S.lang].story;   // short enough to show whole, no BACA LAGI
+  else brief($('#stStory'), s[S.lang].story);
 }
 
 // input screen
@@ -485,7 +491,7 @@ async function renderTicket() {
     URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob);
     img.alt = `${t().ticketH1}: ${STATIONS.map(s => S.done[s.year]).join(' / ')}`;
     img.hidden = false; btn.disabled = false; $('#ticketState').textContent = '';
-    if (punchDue) { punchDue = false; play('punch'); }
+    if (punchDue) { punchDue = false; img.classList.remove('print'); img.offsetWidth; img.classList.add('print'); play('punch', reduced ? 0 : 1.55); }   // prints out, then the punch lands
     // keep a copy for staff; sent again on the next visit to this page if it failed, skipped if this exact ticket is already there
     const sig = JSON.stringify([S.penName, S.lang, S.done]);
     if (localStorage.getItem('gh.ticketSent') !== sig) saveTicket(blob, S.penName)
