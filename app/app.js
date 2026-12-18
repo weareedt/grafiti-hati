@@ -88,16 +88,16 @@ const say = (sel, key = '') => { const el = $(sel); if (key) SAYS.set(el, key); 
 // ---------- router ----------
 let current = null;
 const STEP = { welcome: ['LITERATUR', '19.12.2026'], penname: ['GRAFITI HATI', '1 / 2'], character: ['GRAFITI HATI', '2 / 2'], story: ['GRAFITI HATI', ''], map: ['GRAFITI HATI', ''], artist: ['GRAFITI HATI', ''], pause: ['GRAFITI HATI', ''], listen: ['GRAFITI HATI', ''], station: ['GRAFITI HATI', ''], input: ['GRAFITI HATI', ''], caught: ['GRAFITI HATI', ''], complete: ['GRAFITI HATI', ''], room: ['GRAFITI HATI', ''], ticket: ['GRAFITI HATI', ''] };
-const WALK = ['map', 'artist', 'pause', 'station', 'listen', 'input', 'caught', 'complete', 'room', 'ticket'];
+const WALK = ['map', 'artist', 'pause', 'listen', 'station', 'input', 'caught', 'complete', 'room', 'ticket'];
 // The bar's back button, for a tap made too soon. Not after a catch: that answer is already saved.
-const BACK = { penname: 'welcome', character: 'penname', story: 'character', map: 'story', artist: 'map', pause: 'artist', station: 'pause', listen: 'station', input: 'listen', complete: 'map', room: 'complete', ticket: 'room' };
+const BACK = { penname: 'welcome', character: 'penname', story: 'character', map: 'story', artist: 'map', pause: 'artist', listen: 'artist', station: 'pause', input: 'station', complete: 'map', room: 'complete', ticket: 'room' };
 function show(name, push = true) {
   if ((name === 'character' || name === 'story') && !S.penName) name = 'penname';
   if (WALK.includes(name) && !S.penName) name = 'welcome';
   if (['artist', 'pause', 'station', 'listen', 'input', 'caught'].includes(name) && !byYear(S.cur)) name = 'map';
-  const listening = byYear(S.cur)?.kind === 'listen';   // Khairul's 2026: phones stay out for the sound, so no phones-away screen
-  if (name === 'pause' && listening) name = 'station';
-  if (name === 'listen' && !listening) name = 'input';
+  const listening = byYear(S.cur)?.kind === 'listen';   // Khairul's 2026: artist > listen (dark) > station > input, no phones-away screen
+  if (name === 'pause' && listening) name = 'listen';
+  if (name === 'listen' && !listening) name = 'station';
   if (['complete', 'room', 'ticket'].includes(name) && doneCount() < STATIONS.length) name = 'map';
   if (name === current) return;
   document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== name; });
@@ -109,17 +109,16 @@ function show(name, push = true) {
   [$('#barTitle').textContent, $('#barStep').textContent] = STEP[name];
   if (WALK.includes(name)) $('#barStep').textContent = `${doneCount()} / 5`;
   current = name;
-  $('.app').classList.toggle('offline', name === 'pause');   // the dark phones-away screen
+  $('.app').classList.toggle('offline', ['pause', 'listen'].includes(name));   // the dark screens: phones away, and the 2026 listen
   let back = BACK[name];
-  if (back === 'pause' && listening) back = 'artist';
-  if (back === 'listen' && !listening) back = 'station';
+  if (back === 'pause' && listening) back = 'listen';
   $('#backBtn').hidden = !back; $('#backBtn').dataset.go = back || '';
   if (push) history.pushState({ s: name }, '', '#' + name);
   if (name === 'penname') { $('#penname').value = S.penName; }
   if (name === 'character') { $('#stageName').textContent = S.penName; renderBuilder(); }
   if (name === 'map') sprite($('#mapChar'), { ...S.char, view: 'S', anim: 'wave' });
   if (RENDER[name]) RENDER[name]();
-  if (!['listen', 'input'].includes(name)) $('#bunyi').pause();   // the sound may run on while they sketch
+  if (!['listen', 'station', 'input'].includes(name)) $('#bunyi').pause();   // the sound may run on through the story and the sketch
   if (name === 'room') say('#findState');
   if (push && name === 'caught') { play('spray'); play('catch', 0.3); }   // forward only: Back or a reload stays quiet
   if (push && name === 'complete') play('fanfare');
