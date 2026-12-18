@@ -267,7 +267,7 @@ const found = q => q.wait || q.wave > performance.now();
 
 // ---------- tickets: a bus pulls up beside someone, then their ticket opens right next to them ----------
 // Person, ticket and bus wear the same colour, and no ticket ever covers an owner or the bus they wait for.
-const TW = 356 / Z, TH = 178 / Z, SIZE = .32, GAP = 20, SIGHTS = [{ x: 1711, y: 170, w: 196, h: 116 }];   // ticket in art pixels, how big it is drawn, the length of its pointer, and what tickets would rather not cover: the museum
+const TW = 356 / Z, TH = 178 / Z, SIZE = .44, GAP = 20, SIGHTS = [{ x: 1711, y: 170, w: 196, h: 116 }];   // ticket in art pixels, how big it is drawn, the length of its pointer, and what tickets would rather not cover: the museum
 const FOUND = '#F2C14E', TINTS = ['#B8543F', '#2F7F79', '#4A6FA5', '#8A5580', '#6F7F3A'];   // gold for found people; the rest are old ticket inks
 const meet = (a, b, m = 0) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + m) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + m);
 const box = (x, y) => ({ x: x - 12 * BIG, y: y - 28 * BIG, w: 24 * BIG, h: 28 * BIG + 4 }), boxOf = p => box(sx(p.x, p.y), sy(p.x, p.y));
@@ -396,7 +396,7 @@ function kerb(v, u) {
 function unfold(p) {
   const r = p.ride, { spot } = r, el = document.createElement('div'), typed = [], a = p.answers, extra = p.extra || {};
   r.open = true; el.className = 'ticket'; el.dataset.who = p.penName; el.style.setProperty('--c', tint(p));
-  Object.assign(el.style, { left: spot.x * Z / SIZE + 'px', top: spot.y * Z / SIZE + 'px', zoom: SIZE });
+  Object.assign(el.style, { left: Math.round(spot.x) * Z / SIZE + 'px', top: Math.round(spot.y) * Z / SIZE + 'px', zoom: SIZE });   // whole wall pixels: lines and letters land on the pixel grid
   // it comes out of their hand and goes back there
   el.style.setProperty('--dx', (sx(p.x, p.y) - spot.x) * Z / SIZE + 'px'); el.style.setProperty('--dy', (sy(p.x, p.y) - 14 * BIG - spot.y) * Z / SIZE + 'px');
   const make = (tag, cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });

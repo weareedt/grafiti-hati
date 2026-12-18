@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="ms">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#C3C1BA">
 <meta name="robots" content="noindex">
-<title>Grafiti Hati · Guides</title>
+<title>Grafiti Hati · Pemandu</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Sans:wght@400;600;700&family=VT323&display=swap">
@@ -23,56 +23,90 @@
 <div class="app tex-grey">
   <header class="bar">
     <span class="bar-title">LITERATUR</span>
-    <span class="bar-step">GUIDES</span>
+    <span class="bar-right"><span class="bar-step" data-t="bar"></span><button type="button" class="lang" id="langBtn">EN</button></span>
   </header>
   <section class="screen">
     <main class="main">
       <div class="win">
         <div class="win-title"><span>group.exe</span><span class="win-ctrl" aria-hidden="true"><span class="bv">_</span><span class="bv">□</span><span class="bv">×</span></span></div>
         <div class="win-body" aria-live="polite">
-          <h1 class="h1 sm" id="now">Loading…</h1>
+          <h1 class="h1 sm" id="now"></h1>
           <p class="helper" id="count"></p>
           <ul id="names"></ul>
         </div>
       </div>
       <div class="win">
-        <div class="win-title"><span>how_it_works.txt</span></div>
+        <div class="win-title"><span data-t="howTitle"></span></div>
         <div class="win-body">
-          <p class="lead">Press <b>New group starts now</b> when your group scans the QR at the start. The DAG walls then show only people who join from now on. Nothing is deleted.</p>
-          <button type="button" class="secondary" id="undo" hidden>Pressed by mistake? Show earlier groups too</button>
+          <p class="lead" data-t="how"></p>
+          <button type="button" class="secondary" id="undo" data-t="undo" hidden></button>
           <p id="msg" role="status"></p>
         </div>
       </div>
     </main>
-    <button type="button" class="primary" id="go" disabled>New group starts now</button>
+    <button type="button" class="primary" id="go" data-t="go" disabled></button>
   </section>
 </div>
 
 <script type="module">
 import { newGroup, watchWall, watchRoom } from './db.js';
 const $ = s => document.querySelector(s);
-const hhmm = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-let from = 0, list = [];
+// Staff page: BM first, EN on the button (same as the phone page). shortcut: BM drafted, not yet checked by the team.
+const T = {
+  BM: {
+    bar: 'PEMANDU', howTitle: 'cara_guna.txt', loading: 'Memuatkan…',
+    how: 'Tekan <b>Kumpulan baru mula sekarang</b> bila kumpulan anda imbas kod QR di permulaan. Dinding DAG kemudian hanya tunjuk orang yang masuk dari saat itu. Tiada apa yang dipadam.',
+    go: 'Kumpulan baru mula sekarang', undo: 'Tertekan tanpa sengaja? Tunjuk kumpulan sebelum ini juga',
+    started: t => `Kumpulan mula pukul ${t}`, none: 'Belum ada kumpulan: dinding tunjuk 20 orang terbaru',
+    count: (n, full) => `${n} orang sudah masuk sejak itu${full ? ' (dinding tunjuk 20)' : ''}.`,
+    askGo: 'Mulakan kumpulan baru sekarang? Dinding hanya akan tunjuk orang yang masuk dari sekarang.',
+    askUndo: 'Tunjuk kumpulan sebelum ini di dinding semula?',
+    saving: 'Menyimpan…', doneGo: 'Siap. Dinding kini menunggu kumpulan anda.', doneUndo: 'Siap. Dinding tunjuk kumpulan sebelum ini juga.',
+    err: 'Tidak disimpan. Semak isyarat dan cuba lagi.', off: 'Tiada sambungan. Semak isyarat, kemudian muat semula halaman ini.',
+    switchTo: 'Switch to English'
+  },
+  EN: {
+    bar: 'GUIDES', howTitle: 'how_it_works.txt', loading: 'Loading…',
+    how: 'Press <b>New group starts now</b> when your group scans the QR at the start. The DAG walls then show only people who join from now on. Nothing is deleted.',
+    go: 'New group starts now', undo: 'Pressed by mistake? Show earlier groups too',
+    started: t => `Group started at ${t}`, none: 'No group started: the walls show the newest 20 people',
+    count: (n, full) => `${n} ${n === 1 ? 'person has' : 'people have'} joined since then${full ? ' (the walls show 20)' : ''}.`,
+    askGo: 'Start a new group now? The walls will show only people who join from now on.',
+    askUndo: 'Show earlier groups on the walls again?',
+    saving: 'Saving…', doneGo: 'Done. The walls now wait for your group.', doneUndo: 'Done. The walls show earlier groups too.',
+    err: 'Not saved. Check the signal and try again.', off: 'No connection. Check the signal, then reload this page.',
+    switchTo: 'Tukar ke Bahasa Melayu'
+  }
+};
+let lang = localStorage.getItem('gh.guideLang') === 'EN' ? 'EN' : 'BM', from = 0, list = [], loaded = false, offline = false, said = '';
+const t = () => T[lang];
+const hhmm = d => d.toLocaleTimeString(lang === 'BM' ? 'ms-MY' : [], { hour: '2-digit', minute: '2-digit' });
 const draw = () => {
-  $('#now').textContent = from ? `Group started at ${hhmm(new Date(from))}` : 'No group started: the walls show the newest 20 people';
+  document.documentElement.lang = lang === 'BM' ? 'ms' : 'en';
+  for (const el of document.querySelectorAll('[data-t]')) el.innerHTML = t()[el.dataset.t];
+  $('#langBtn').textContent = lang === 'BM' ? 'EN' : 'BM'; $('#langBtn').setAttribute('aria-label', t().switchTo);
+  $('#now').textContent = offline ? t().off : !loaded ? t().loading : from ? t().started(hhmm(new Date(from))) : t().none;
   const mine = list.filter(p => (p.createdAt?.toMillis?.() ?? Infinity) >= from).slice(0, 20);
-  $('#count').textContent = from ? `${mine.length} ${mine.length === 1 ? 'person has' : 'people have'} joined since then${mine.length >= 20 ? ' (the walls show 20)' : ''}.` : '';
+  $('#count').textContent = from && loaded ? t().count(mine.length, mine.length >= 20) : '';
   $('#names').replaceChildren(...(from ? mine : []).map(p => Object.assign(document.createElement('li'), { textContent: p.penName })));
   $('#undo').hidden = !from;
+  $('#msg').textContent = said && t()[said];
 };
-const fail = er => { console.error(er); $('#now').textContent = 'No connection. Check the signal, then reload this page.'; };
-watchWall(d => { from = d.from?.toMillis?.() ?? 0; $('#go').disabled = false; draw(); }, fail).catch(fail);
+const fail = er => { console.error(er); offline = true; draw(); };
+watchWall(d => { from = d.from?.toMillis?.() ?? 0; loaded = true; offline = false; $('#go').disabled = false; draw(); }, fail).catch(fail);
 watchRoom('', 60, l => { list = l; draw(); }, fail).catch(fail);
 setInterval(draw, 30000);
+$('#langBtn').addEventListener('click', () => { lang = lang === 'BM' ? 'EN' : 'BM'; localStorage.setItem('gh.guideLang', lang); draw(); });
 const press = async (on, ask) => {
-  if (!confirm(ask)) return;
-  $('#go').disabled = $('#undo').disabled = true; $('#msg').className = ''; $('#msg').textContent = 'Saving…';
-  try { await newGroup(on); $('#msg').textContent = on ? 'Done. The walls now wait for your group.' : 'Done. The walls show earlier groups too.'; }
-  catch (er) { console.error(er); $('#msg').className = 'error'; $('#msg').textContent = 'Not saved. Check the signal and try again.'; }
-  $('#go').disabled = $('#undo').disabled = false;
+  if (!confirm(t()[ask])) return;
+  $('#go').disabled = $('#undo').disabled = true; $('#msg').className = ''; said = 'saving'; draw();
+  try { await newGroup(on); said = on ? 'doneGo' : 'doneUndo'; }
+  catch (er) { console.error(er); $('#msg').className = 'error'; said = 'err'; }
+  $('#go').disabled = $('#undo').disabled = false; draw();
 };
-$('#go').addEventListener('click', () => press(true, 'Start a new group now? The walls will show only people who join from now on.'));
-$('#undo').addEventListener('click', () => press(false, 'Show earlier groups on the walls again?'));
+$('#go').addEventListener('click', () => press(true, 'askGo'));
+$('#undo').addEventListener('click', () => press(false, 'askUndo'));
+draw();
 </script>
 </body>
 </html>
