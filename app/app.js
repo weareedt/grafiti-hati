@@ -79,7 +79,9 @@ function applyLang() {
 }
 // Messages (errors, saving, find me) remember which line they show, so a language switch translates them too.
 const SAYS = new Map();
-const say = (sel, key = '') => { const el = $(sel); if (key) SAYS.set(el, key); else SAYS.delete(el); el.textContent = typeof key === 'function' ? key() : key && t()[key]; };
+const say = (sel, key = '') => { const el = $(sel); if (key) SAYS.set(el, key); else SAYS.delete(el); el.textContent = typeof key === 'function' ? key() : key && t()[key];
+  if (typeof key === 'function' || /^err|Err$/.test(key)) play('err');   // error lines are err… / …Err keys, or a function for the ones with a number
+};
 
 // ---------- router ----------
 let current = null;
@@ -484,7 +486,7 @@ async function renderTicket() {
     img.alt = `${t().ticketH1}: ${STATIONS.map(s => S.done[s.year]).join(' / ')}`;
     img.hidden = false; btn.disabled = false; $('#ticketState').textContent = '';
     if (punchDue) { punchDue = false; play('punch'); }
-  } catch (er) { console.error(er); if (renderTicket.run === run) $('#ticketState').textContent = t().ticketErr; }
+  } catch (er) { console.error(er); if (renderTicket.run === run) { $('#ticketState').textContent = t().ticketErr; play('err'); } }
 }
 $('#saveTicket').addEventListener('click', async () => {
   if (navigator.canShare?.({ files: [ticket] })) {
