@@ -1,7 +1,7 @@
 // Checks on everything people type, pick or draw. The phone uses them before saving; the DAG wall uses them again,
 // because someone can write to the database without using the page.
 export const OPT = {
-  hairStyle: [['short', 'pendek', 'short'], ['fringe', 'poni', 'fringe'], ['long', 'panjang', 'long'], ['bun', 'sanggul', 'bun'], ['ponytail', 'ekor kuda', 'ponytail'], ['curly', 'kerinting', 'curly'], ['buzz', 'cepak', 'buzz cut'], ['hijab', 'tudung shawl', 'shawl'], ['hijab2', 'tudung bawal', 'bawal'], ['cap', 'topi', 'cap'], ['songkok', 'songkok', 'songkok'], ['bucket', 'topi baldi', 'bucket hat']],
+  hairStyle: [['short', 'pendek', 'short'], ['fringe', 'fringe', 'fringe'], ['long', 'panjang', 'long'], ['bun', 'sanggul', 'bun'], ['ponytail', 'ekor kuda', 'ponytail'], ['curly', 'kerinting', 'curly'], ['buzz', 'buzz cut', 'buzz cut'], ['hijab', 'tudung shawl', 'shawl'], ['hijab2', 'tudung bawal', 'bawal'], ['cap', 'topi', 'cap'], ['songkok', 'songkok', 'songkok'], ['bucket', 'topi baldi', 'bucket hat']],
   topType: [['tee', 'kemeja-T', 'tee'], ['long', 'lengan panjang', 'long sleeve'], ['kemeja', 'kemeja', 'shirt'], ['jacket', 'jaket', 'jacket'], ['hoodie', 'hoodie', 'hoodie'], ['kurung', 'baju kurung', 'baju kurung'], ['baju', 'baju melayu', 'baju melayu']],
   bottomType: [['pants', 'seluar', 'pants'], ['shorts', 'seluar pendek', 'shorts'], ['skirt', 'skirt', 'skirt'], ['kain', 'kain', 'kain']],
   shoes: [['sneakers', 'kasut sukan', 'sneakers'], ['sandals', 'selipar', 'sandals'], ['dark', 'kasut hitam', 'dark shoes']],

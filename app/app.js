@@ -13,7 +13,7 @@ const T = {
     story: 'Ilham hadir tak secara linear. Ia datang tanpa diundang. Sebagai penulis kita tangkap dan simpan ilham ini sebelum dicurahkan ke dalam karya.', storyH1: 'CERITA',
     charH1: 'CIPTA WATAKMU', yourChar: 'Watakmu', charSub: 'Watakmu akan berjalan di dinding DAG.', done: 'SELESAI', random: 'RAWAK', rotL: 'Pusing ke kiri', rotR: 'Pusing ke kanan', selPrev: 'Pilihan sebelum', selNext: 'Pilihan seterusnya',
     slots: { hair: 'RAMBUT', tudung: 'TUDUNG', hat: 'TOPI', extras: 'AKSESORI', skin: 'KULIT', top: 'BAJU', bottom: 'BAWAH', shoes: 'KASUT' },
-    style: 'Gaya', colour: 'Warna', shoes: 'Kasut',
+    style: 'Gaya', colour: 'Warna', shoes: 'Kasut', skinNames: ['cerah', 'kuning langsat', 'sederhana', 'sawo matang', 'hitam manis', 'gelap'],
     mapH1: 'PETA', savedCloud: 'Disimpan.', savedLocal: 'Disimpan dalam telefon ini (mod ujian).', saving: 'Menyimpan...', saveErr: 'Tak dapat simpan. Cuba lagi.',
     here: 'AKU DI STESEN {y}',
     mapAll: 'Kesemua ilham sudah ditangkap. Jumpa di DAG!', mtn: 'MULA · MTN', station: 'STESEN',
@@ -32,7 +32,7 @@ const T = {
     story: 'Inspiration does not arrive in a straight line. It comes uninvited. As writers, we catch it and keep it before pouring it into our work.', storyH1: 'STORY',
     charH1: 'SHAPE YOUR CHARACTER', yourChar: 'Your character', charSub: 'It will walk the DAG walls.', done: 'DONE', random: 'RANDOM', rotL: 'Turn left', rotR: 'Turn right', selPrev: 'Previous option', selNext: 'Next option',
     slots: { hair: 'HAIR', tudung: 'TUDUNG', hat: 'HAT', extras: 'EXTRAS', skin: 'SKIN', top: 'TOP', bottom: 'BOTTOM', shoes: 'SHOES' },
-    style: 'Style', colour: 'Colour', shoes: 'Shoes',
+    style: 'Style', colour: 'Colour', shoes: 'Shoes', skinNames: ['light', 'light medium', 'medium', 'medium tan', 'tan', 'deep'],
     mapH1: 'MAP', savedCloud: 'Saved.', savedLocal: 'Saved on this phone (test mode).', saving: 'Saving...', saveErr: 'Could not save. Try again.',
     here: 'I’M AT STATION {y}',
     mapAll: 'All inspirations caught. See you at DAG!', mtn: 'START · MTN', station: 'STATION',
@@ -209,10 +209,10 @@ function renderBuilder() {
     $('#selCount').textContent = `${i + 1} / ${sl.opts.length}`;
   } else {
     const i = COL[sl.col].indexOf(S.char[sl.col]);
-    $('#selName').textContent = `${t().colour} ${i + 1}`;
+    $('#selName').textContent = sl.col === 'skin' ? t().skinNames[i] : `${t().colour} ${i + 1}`;
     $('#selCount').textContent = `${i + 1} / ${COL[sl.col].length}`;
   }
-  $('#swatches').innerHTML = swatchColours(sl).map((c, i) => `<button type="button" class="sw" style="background:${c}" data-c="${c}" aria-pressed="${S.char[sl.col] === c}" aria-label="${t().colour} ${i + 1}"></button>`).join('');
+  $('#swatches').innerHTML = swatchColours(sl).map((c, i) => `<button type="button" class="sw" style="background:${c}" data-c="${c}" aria-pressed="${S.char[sl.col] === c}" aria-label="${sl.col === 'skin' ? t().skinNames[i] : `${t().colour} ${i + 1}`}"></button>`).join('');
   sprite($('#charCanvas'), { ...S.char, view: VIEWS[S.view], anim: 'idle' });
 }
 function pickSlot(k) {
