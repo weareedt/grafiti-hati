@@ -267,9 +267,23 @@ function wave(p) {
   if (p.board) { p.wait = true; return; }   // stepping onto the bus: found as soon as they are aboard
   if (p.gone) { p.wait = true; return; }   // riding: they get off at the next stop and wave there
   const now = performance.now();
+  if (!(p.shout > now - GROW)) p.shout = now;   // the moment they are found: they grow for a moment
   p.wave = now + WAVE; p.wait = false;
   if (p.ride?.open) p.ride.until = p.wave = Math.max(p.ride.until, p.wave);
   else if (!p.ride) { p.wait = hasPiece(p); p.waitFrom = now; summon(p); }
+}
+
+// Find me, for a bright room: the found person grows to 3x for a moment (whole pixels), drawn on the top layer so no ticket covers them.
+const GROW = 4000;
+const grow = (p, now) => { const t = now - (p.shout ?? -1e9); return t < 0 || t >= GROW ? 1 : t < 120 || t > GROW - 200 ? 2 : 3; };
+const top = $('#shout').getContext('2d');
+top.imageSmoothingEnabled = false;
+let drawn = false, grown = [];   // grown: people drawn big this frame
+function shout() {
+  if (drawn) top.clearRect(0, 0, W, H);
+  drawn = grown.length > 0;
+  for (const [img, x, y, k] of grown) top.drawImage(img, x, y, img.width * k, img.height * k);
+  grown = [];
 }
 
 const hasPiece = p => Object.values(p.answers || {}).filter(Boolean).length >= 3;   // a ticket needs three answers, so none opens nearly blank
@@ -529,7 +543,11 @@ function frame(now) {
   }
   sun.step(); const light = lightNow(), { lamps, rain, wet } = light;
   const put = (img, x, y, ax, ay) => ctx.drawImage(img, Math.round(sx(x, y) - ax), Math.round(sy(x, y) - ay));
-  const person = p => put(poseOf(p, now, true), p.x, p.y, 12 * BIG, 27 * BIG);
+  const person = p => {
+    const img = poseOf(p, now, true), k = grow(p, now);
+    if (k === 1) return put(img, p.x, p.y, 12 * BIG, 27 * BIG);
+    grown.push([img, Math.round(sx(p.x, p.y) - 12 * BIG * k), Math.round(sy(p.x, p.y) - 27 * BIG * k), k]);   // drawn by shout(), over the tickets
+  };
   const vehicle = v => {
     const moto = traffic.motos.includes(v.kind);
     if (moto && v.rider === undefined) v.rider = Math.random() < .8 && cityChar ? { ...cityChar(), hairStyle: 'helmet', hat: pick(['#FBFAF6', '#D93A2F', '#E0B23C', '#16161D', '#3F7CC4']) } : null;   // most bikes carry a made-up city character in a helmet, no name, no ticket
@@ -595,8 +613,9 @@ function frame(now) {
   for (const p of all) {
     const show = p.wave > now && !p.ride?.open;
     if (show && !p.tag) { p.tag = Object.assign(document.createElement('div'), { className: 'tag', textContent: p.penName }); $('#over').append(p.tag); }
-    if (show) { p.tag.style.left = Math.max(70, Math.min(sx(p.x, p.y) * Z, 2009)) + 'px'; p.tag.style.top = Math.max(2, (sy(p.x, p.y) - 27 * BIG) * Z - 28) + 'px'; } else if (p.tag) { p.tag.remove(); p.tag = null; }
+    if (show) { p.tag.style.left = Math.max(70, Math.min(sx(p.x, p.y) * Z, 2009)) + 'px'; p.tag.style.top = Math.max(2, (sy(p.x, p.y) - 27 * BIG * grow(p, now)) * Z - 28) + 'px'; } else if (p.tag) { p.tag.remove(); p.tag = null; }
   }
+  shout();
   tele.ms += performance.now() - t0;
 }
 requestAnimationFrame(frame);
