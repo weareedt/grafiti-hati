@@ -20,7 +20,7 @@ const HOURS = [
 const RAIN = [.49, .53, .63, .67], WET = [.505, .54, .68, .78], during = ([a, b, c, d], t) => Math.max(0, Math.min(1, (t - a) / (b - a), (d - t) / (d - c)));
 const CLOUD = [.47, .52, .61];
 const fixed = new URLSearchParams(location.search).get('cahaya');   // dag.html?cahaya=0.72 holds one moment
-const dry = new URLSearchParams(location.search).has('kering');   // dag.html?kering: the day goes on, but no rain and no wet street
+const dry = !new URLSearchParams(location.search).has('hujan');   // final scene: no rain and no wet street (dag.html?hujan brings the afternoon rain back)
 export function lightNow() {
   const t = fixed !== null ? Math.min(1, Math.max(0, +fixed || 0)) : (Date.now() % DAY) / DAY, n = Math.max(1, HOURS.findIndex(h => h[0] >= t)), a = HOURS[n - 1], b = HOURS[n], k = (t - a[0]) / (b[0] - a[0]);
   const mix = (x, y, k) => x.map ? x.map((v, i) => mix(v, y[i], k)) : x + (y - x) * k, [, clear, shine, [left, right, top], cast, bulbs, flash] = a.map((v, i) => i ? mix(v, b[i], k) : t);

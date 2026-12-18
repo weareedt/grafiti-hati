@@ -87,14 +87,17 @@ const say = (sel, key = '') => { const el = $(sel); if (key) SAYS.set(el, key); 
 
 // ---------- router ----------
 let current = null;
-const STEP = { welcome: ['LITERATUR', '19.12.2026'], penname: ['GRAFITI HATI', '1 / 2'], character: ['GRAFITI HATI', '2 / 2'], story: ['GRAFITI HATI', ''], map: ['GRAFITI HATI', ''], artist: ['GRAFITI HATI', ''], pause: ['GRAFITI HATI', ''], station: ['GRAFITI HATI', ''], input: ['GRAFITI HATI', ''], caught: ['GRAFITI HATI', ''], complete: ['GRAFITI HATI', ''], room: ['GRAFITI HATI', ''], ticket: ['GRAFITI HATI', ''] };
-const WALK = ['map', 'artist', 'pause', 'station', 'input', 'caught', 'complete', 'room', 'ticket'];
+const STEP = { welcome: ['LITERATUR', '19.12.2026'], penname: ['GRAFITI HATI', '1 / 2'], character: ['GRAFITI HATI', '2 / 2'], story: ['GRAFITI HATI', ''], map: ['GRAFITI HATI', ''], artist: ['GRAFITI HATI', ''], pause: ['GRAFITI HATI', ''], listen: ['GRAFITI HATI', ''], station: ['GRAFITI HATI', ''], input: ['GRAFITI HATI', ''], caught: ['GRAFITI HATI', ''], complete: ['GRAFITI HATI', ''], room: ['GRAFITI HATI', ''], ticket: ['GRAFITI HATI', ''] };
+const WALK = ['map', 'artist', 'pause', 'station', 'listen', 'input', 'caught', 'complete', 'room', 'ticket'];
 // The bar's back button, for a tap made too soon. Not after a catch: that answer is already saved.
-const BACK = { penname: 'welcome', character: 'penname', story: 'character', map: 'story', artist: 'map', pause: 'artist', station: 'pause', input: 'station', complete: 'map', room: 'complete', ticket: 'room' };
+const BACK = { penname: 'welcome', character: 'penname', story: 'character', map: 'story', artist: 'map', pause: 'artist', station: 'pause', listen: 'station', input: 'listen', complete: 'map', room: 'complete', ticket: 'room' };
 function show(name, push = true) {
   if ((name === 'character' || name === 'story') && !S.penName) name = 'penname';
   if (WALK.includes(name) && !S.penName) name = 'welcome';
-  if (['artist', 'pause', 'station', 'input', 'caught'].includes(name) && !byYear(S.cur)) name = 'map';
+  if (['artist', 'pause', 'station', 'listen', 'input', 'caught'].includes(name) && !byYear(S.cur)) name = 'map';
+  const listening = byYear(S.cur)?.kind === 'listen';   // Khairul's 2026: phones stay out for the sound, so no phones-away screen
+  if (name === 'pause' && listening) name = 'station';
+  if (name === 'listen' && !listening) name = 'input';
   if (['complete', 'room', 'ticket'].includes(name) && doneCount() < STATIONS.length) name = 'map';
   if (name === current) return;
   document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== name; });
@@ -107,13 +110,16 @@ function show(name, push = true) {
   if (WALK.includes(name)) $('#barStep').textContent = `${doneCount()} / 5`;
   current = name;
   $('.app').classList.toggle('offline', name === 'pause');   // the dark phones-away screen
-  $('#backBtn').hidden = !BACK[name]; $('#backBtn').dataset.go = BACK[name] || '';
+  let back = BACK[name];
+  if (back === 'pause' && listening) back = 'artist';
+  if (back === 'listen' && !listening) back = 'station';
+  $('#backBtn').hidden = !back; $('#backBtn').dataset.go = back || '';
   if (push) history.pushState({ s: name }, '', '#' + name);
   if (name === 'penname') { $('#penname').value = S.penName; }
   if (name === 'character') { $('#stageName').textContent = S.penName; renderBuilder(); }
   if (name === 'map') sprite($('#mapChar'), { ...S.char, view: 'S', anim: 'wave' });
   if (RENDER[name]) RENDER[name]();
-  if (name !== 'input') $('#bunyi').pause();
+  if (!['listen', 'input'].includes(name)) $('#bunyi').pause();   // the sound may run on while they sketch
   if (name === 'room') say('#findState');
   if (push && name === 'caught') { play('spray'); play('catch', 0.3); }   // forward only: Back or a reload stays quiet
   if (push && name === 'complete') play('fanfare');
@@ -384,6 +390,12 @@ function renderArtist() {
   $('#arName').textContent = s.writer;
   $('#arBio').textContent = s.bio[S.lang];
 }
+function renderListen() {
+  const s = st();
+  $('#liTitle').textContent = `${s.year}_${s[S.lang].status.toLowerCase()}.exe`;
+  $('#liPrompt').textContent = s[S.lang].prompt;
+  syncPlay();
+}
 function renderStation() {
   const s = st();
   $('#stTitle').innerHTML = `${s.year}.ilham <span class="place">${s.place}</span>`;
@@ -413,7 +425,6 @@ function renderInput(reset) {
   $('#inTitle').textContent = `${s.year}_${L.status.toLowerCase().replace(/[^a-z]+/g, '_')}.exe`;
   $('#inPrompt').textContent = L.prompt;
   $('#inLabel').textContent = L.label;
-  $('#inAudio').hidden = s.kind !== 'listen';
   $('#inDraw').hidden = !['draw', 'listen'].includes(s.kind);
   $('#drawOpt').hidden = s.kind !== 'listen';
   $('#inSign').hidden = s.kind !== 'sign';
@@ -549,8 +560,8 @@ au.addEventListener('timeupdate', () => {
   syncPlay();
   $('#playBar').style.width = (au.duration ? au.currentTime / au.duration * 100 : 0) + '%';
 });
-const RENDER = { welcome: renderYears, story: renderStory, map: renderMap, artist: renderArtist, station: renderStation, input: () => renderInput(false), caught: renderCaught, complete: renderComplete, room: renderRoom, ticket: renderTicket };
-document.querySelector('[data-go="input"]').addEventListener('click', () => renderInput(true), true);
+const RENDER = { welcome: renderYears, story: renderStory, map: renderMap, artist: renderArtist, station: renderStation, listen: renderListen, input: () => renderInput(false), caught: renderCaught, complete: renderComplete, room: renderRoom, ticket: renderTicket };
+document.querySelector('[data-screen="station"] [data-go]').addEventListener('click', () => renderInput(true), true);   // a fresh answer for each station
 
 applyLang();
 const start = location.hash.slice(1);

@@ -2,7 +2,7 @@
 //   dag.html             the DAG laptop: follows control.html (session and work); newest 60 people until it is set
 //   dag.html?sesi=sab-1  always that session        &tahan   stay on Grafiti Hati, no loop (for testing)
 //   dag.html?demo        60 made-up people (?demo=20 for another number) plus the real entries of session cuba (&sesi= another)
-//   dag.html?demo&kering 20 made-up people, the real cuba entries on top, no rain
+//   dag.html?demo&kering 20 made-up people, the real cuba entries on top (no rain on any wall now; ?hujan brings it back)
 // Keys: F finds a random person (to test),
 // T shows if the projector picture is sharp.
 // Double-click a ticket to take that person off this wall; U brings the last one back.
@@ -19,10 +19,14 @@ const stainFor = (key, taste, name) => {
 };
 import { cleanPerson, drawingKey } from './checks.js';
 import { startFloor } from './floor.js';
-import { play as sfx } from './sfx.js';
 import { tinted, tinter, lightNow, street, rainfall, castOf, castImage } from './light.js';
 import { cats } from './cats.js';
 import { Z, W, H, WALLS, P, S, R, C, sx, sy, buildCity, buildTraffic } from './city.js';
+// Room sound: city traffic under everything, a bling per "Find me" press. OBS needs "Control audio via OBS" ticked.
+const bling = new Audio('assets/bling.mp3'), ambience = Object.assign(new Audio('assets/traffic.mp3'), { loop: true, volume: 0.4 });
+const ding = () => { bling.currentTime = 0; bling.play().catch(() => {}); };
+const hum = () => ambience.play().catch(() => {});
+hum(); ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, hum, { once: true }));   // a plain browser lets sound start only after a click or key
 
 // ---------- the loop ----------
 const CARS = 55, MAX = 60, FILL = 20, CHAR = 45, READ = 8000, WAVE = 10000, LATE = 20000;   // people in the city; made-up people while the room is nearly empty; ms per written letter; ms a ticket stays once written; ms a "find me" lasts at least; ms before someone gives up on a bus that is stuck
@@ -81,7 +85,7 @@ addEventListener('keydown', e => {
   else if (SLOTS[e.key - 1]) play(e.key - 1, true);
   else if (e.key === 'u') { off.pop(); decide(); }
   else if (e.key === 't') toggleCheck();
-  else if (e.key === 'f' && people.size) { wave([...people.values()][Math.floor(rnd(0, people.size))]); sfx('find'); }
+  else if (e.key === 'f' && people.size) { wave([...people.values()][Math.floor(rnd(0, people.size))]); ding(); }
 });
 
 // ---------- the city ----------
@@ -255,7 +259,7 @@ function sync(all) {
     const p = people.get(d.id);
     if (!p) { people.set(d.id, { ...d, waved, ...place(), v: rnd(12, 20), ride: null, wave: 0, wait: false, said: -1e6 }); continue; }
     Object.assign(p, { penName: d.penName, char: d.char, answers: d.answers, extra: d.extra });
-    if (waved > p.waved) { p.waved = waved; wave(p); if (SLOTS[slot].room) sfx('find'); }   // one chime per press (OBS: tick "Control audio via OBS")
+    if (waved > p.waved) { p.waved = waved; wave(p); if (SLOTS[slot].room) ding(); }   // one bling per press
   }
 }
 // "Find me": wave and spotlight at once, and the next bus brings the ticket. A ticket already open stays open.

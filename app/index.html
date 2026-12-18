@@ -166,7 +166,7 @@
         </div>
       </div>
     </main>
-    <button type="button" class="primary" data-go="pause" data-t="next"></button>
+    <button type="button" class="primary" data-go="pause" data-t="appears"></button>
   </section>
 
   <!-- 4b · Phones away: watch the performance, the guide calls them back -->
@@ -191,23 +191,22 @@
       <div class="win">
         <div class="win-title"><span id="stTitle"></span><span class="win-ctrl" aria-hidden="true"><span class="bv">_</span><span class="bv">□</span><span class="bv">×</span></span></div>
         <div class="win-body">
-          <p class="mono" data-t="appears"></p>
           <h1 class="h1" id="stName"></h1>
           <p class="lead" id="stStory"></p>
         </div>
       </div>
     </main>
-    <button type="button" class="primary" data-go="input" data-t="catchIt"></button>
+    <button type="button" class="primary" data-go="listen" data-t="catchIt"></button>
   </section>
 
-  <!-- 5 · Input (draw / sign / text / pick / listen) -->
-  <section class="screen" data-screen="input" hidden>
-    <main class="main game">
-      <form class="win game" id="inForm" novalidate>
-        <div class="win-title"><span id="inTitle"></span><span class="win-ctrl" aria-hidden="true"><span class="bv">_</span><span class="bv">□</span><span class="bv">×</span></span></div>
-        <div class="game-body">
-          <h1 class="lead in-prompt" id="inPrompt"></h1>
-          <div class="audio inset" id="inAudio" hidden>
+  <!-- 4c · Listen (2026 only): hear the sound and the performance first, write on the next screen -->
+  <section class="screen" data-screen="listen" hidden>
+    <main class="main center">
+      <div class="win">
+        <div class="win-title"><span id="liTitle"></span><span class="win-ctrl" aria-hidden="true"><span class="bv">_</span><span class="bv">□</span><span class="bv">×</span></span></div>
+        <div class="win-body">
+          <h1 class="lead" id="liPrompt"></h1>
+          <div class="audio inset" id="inAudio">
             <span class="mono" data-t="ear"></span>
             <div class="player">
               <button type="button" class="bv" id="playBtn" aria-pressed="false"></button>
@@ -217,6 +216,19 @@
             <p class="error" id="playErr" role="alert"></p>
             <audio id="bunyi" src="assets/bunyi-2026.mp3" preload="metadata"></audio>
           </div>
+        </div>
+      </div>
+    </main>
+    <button type="button" class="primary" data-go="input" data-t="next"></button>
+  </section>
+
+  <!-- 5 · Input (draw / sign / text / pick / listen) -->
+  <section class="screen" data-screen="input" hidden>
+    <main class="main game">
+      <form class="win game" id="inForm" novalidate>
+        <div class="win-title"><span id="inTitle"></span><span class="win-ctrl" aria-hidden="true"><span class="bv">_</span><span class="bv">□</span><span class="bv">×</span></span></div>
+        <div class="game-body">
+          <h1 class="lead in-prompt" id="inPrompt"></h1>
           <div class="flavours" id="inFlavours" role="radiogroup" hidden></div>
           <div class="prefix" id="inPrefix" role="radiogroup" hidden></div>
           <div class="draw-wrap" id="inDraw" hidden>
