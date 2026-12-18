@@ -583,7 +583,7 @@ startFloor($('#floor'));
 play(0, params.has('tahan'));
 
 // ---------- data ----------
-let fill;
+let fill, fake;
 // Made-up people: the whole crowd on the demo link, and fillers on the real walls until real people take their places.
 const DEMO = params.has('demo') || mode() === 'local';
 {
@@ -600,7 +600,7 @@ const DEMO = params.has('demo') || mode() === 'local';
   });
   const some = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, pick(v)]));
   const crowd = Array.from({ length: DEMO ? +params.get('demo') || 60 : MAX }, (_, i) => names[i % names.length] + (i < names.length ? '' : Math.floor(i / names.length) + 1));
-  const fake = crowd.map(n => { const answers = some(A), drawing = sketches[A['1850'].indexOf(answers['1850'])]; return { id: n, penName: n, char: some(look), answers, extra: { '1850': { drawing }, '2010': { choice: pick(Object.keys(STAIN)) } } }; });
+  fake = crowd.map(n => { const answers = some(A), drawing = sketches[A['1850'].indexOf(answers['1850'])]; return { id: n, penName: n, char: some(look), answers, extra: { '1850': { drawing }, '2010': { choice: pick(Object.keys(STAIN)) } } }; });
   fill = list => [...list, ...fake.slice(0, Math.max(0, MAX - list.length))];
   if (DEMO) sync(fake);
 }
