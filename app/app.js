@@ -1,4 +1,4 @@
-import { saveParticipant, saveAnswer, findMe, flush, startSession, mode } from './db.js';
+import { saveParticipant, saveAnswer, saveTicket, findMe, flush, startSession, mode } from './db.js';
 import { drawTicket } from './ticket.js';
 import { play } from './sfx.js';
 import { OPT, COL, rude, contact, tidy } from './checks.js';
@@ -486,6 +486,10 @@ async function renderTicket() {
     img.alt = `${t().ticketH1}: ${STATIONS.map(s => S.done[s.year]).join(' / ')}`;
     img.hidden = false; btn.disabled = false; $('#ticketState').textContent = '';
     if (punchDue) { punchDue = false; play('punch'); }
+    // keep a copy for staff; sent again on the next visit to this page if it failed, skipped if this exact ticket is already there
+    const sig = JSON.stringify([S.penName, S.lang, S.done]);
+    if (localStorage.getItem('gh.ticketSent') !== sig) saveTicket(blob, S.penName)
+      .then(() => localStorage.setItem('gh.ticketSent', sig)).catch(er => console.warn('Ticket not stored yet', er));
   } catch (er) { console.error(er); if (renderTicket.run === run) { $('#ticketState').textContent = t().ticketErr; play('err'); } }
 }
 $('#saveTicket').addEventListener('click', async () => {

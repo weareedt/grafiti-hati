@@ -25,7 +25,7 @@ function connect() {
     const auth = getAuth(app);
     if (read('gh.fresh')) { await auth.authStateReady(); await signOut(auth); localStorage.removeItem('gh.fresh'); }
     const cred = await signInAnonymously(auth);   // returns the same user on a later visit
-    return { uid: cred.user.uid, db, fs };
+    return { uid: cred.user.uid, app, db, fs };
   })();
   ready.catch(() => { ready = null; });   // a failed load (no signal) can be tried again
   return ready;
@@ -90,6 +90,15 @@ export async function saveAnswer(year, answer) {
   return { mode: 'firebase' };
 }
 
+// The finished ticket picture, one file per person: tiket/{KL date}/{pen name}-{uid}.png (see storage.rules).
+// A redraw (language switch, revisit) replaces the same file. Staff see them in the Firebase console, Storage.
+export async function saveTicket(blob, penName) {
+  const c = await connect(); if (!c) return;
+  const { getStorage, ref, uploadBytes } = await import(`${CDN}/firebase-storage.js`);
+  const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
+  await uploadBytes(ref(getStorage(c.app), `tiket/${day}/${penName}-${c.uid}.png`), blob, { contentType: 'image/png', customMetadata: { session: read('gh.session', '') } });
+}
+
 // "Find me": DAG makes this character wave whenever waveAt changes.
 export async function findMe() {
   const c = await connect();
@@ -126,7 +135,7 @@ export async function watchRoom(session, max, onChange, onError, all = false) {
 // group.html: a guide starts a new group on the DAG walls, no key. firestore.rules lets anyone signed in change only wall/main.from.
 export async function newGroup(on = true) {
   const c = await connect(); if (!c) throw new Error('This phone is in test mode (?ujian).');
-  return c.fs.updateDoc(c.fs.doc(c.db, 'wall', 'main'), { from: on ? c.fs.serverTimestamp() : null, updatedAt: c.fs.serverTimestamp() });
+  return c.fs.setDoc(c.fs.doc(c.db, 'wall', 'main'), { from: on ? c.fs.serverTimestamp() : null, updatedAt: c.fs.serverTimestamp() }, { merge: true });   // merge: also creates the record on a fresh database
 }
 
 export async function watchWall(onChange, onError) {

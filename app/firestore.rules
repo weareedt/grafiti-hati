@@ -49,6 +49,11 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['from', 'updatedAt'])
         && request.resource.data.updatedAt == request.time
         && (request.resource.data.from == null || request.resource.data.from == request.time);
+      // The same press on a new database, before staff ever set the wall: the record starts with only those two.
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['from', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (request.resource.data.from == null || request.resource.data.from == request.time);
     }
 
     function validPenName(n) {

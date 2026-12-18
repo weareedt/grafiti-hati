@@ -71,7 +71,7 @@ Open http://127.0.0.1:5173. Saves go to the live database, also from localhost. 
 
 - GitHub: `weareedt/grafiti-hati` (private). `main` is the live branch.
 - Vercel: project `grafiti-hati` in team `edt-projects`, root directory `app`. Live at https://grafiti-hati.vercel.app.
-- Firebase: own project `grafiti-hati-literatur`, free Spark plan, its `(default)` Firestore database in Singapore. Sign-in: anonymous for visitors, Google for staff. Free limits per day: 50,000 reads, 20,000 writes. Until 17 Dec 2026 the data was in `mrc-photobooth`.
+- Firebase: project `literatur-grafiti-hati` (owned by weareedt, Blaze plan), its `(default)` Firestore database in Singapore, and Storage for ticket pictures (`tiket/{date}/{pen name}-{uid}.png`, rules in `app/storage.rules`). Sign-in: anonymous. Deploy rules with `firebase deploy --only firestore:rules,storage --account weareedt@gmail.com` from `app/`. Moved here on 18 Dec 2026 from `grafiti-hati-literatur` (free plan, test data only, no longer used); before 17 Dec the data was in `mrc-photobooth`.
 
 ## Deploy
 
