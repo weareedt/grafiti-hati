@@ -17,11 +17,11 @@ const T = {
     mapH1: 'PETA', savedCloud: 'Disimpan.', savedLocal: 'Disimpan dalam telefon ini (mod ujian).', saving: 'Menyimpan...', saveErr: 'Tak dapat simpan. Cuba lagi.',
     here: 'AKU DI STESEN {y}',
     mapAll: 'Kesemua ilham sudah ditangkap. Jumpa di DAG!', mtn: 'MULA · MTN', station: 'STESEN',
-    guideTitle: 'pemandu.exe', guideTag: '● TAKLIMAT', guideH1: 'PEMANDU LAWATAN', guideBody: 'Ini pemandu lawatan anda dan kompangnya. Ikut pemandu sepanjang perjalanan.', guideNote: 'Paluan kompang itu penting. Bila ia berbunyi, berhenti dan dengar betul-betul.', guideGo: 'FAHAM',
+    guideTitle: 'penjaga_masa.exe', guideTag: '● TAKLIMAT', guideH1: 'PENJAGA MASA', guideBody: 'Ini penjaga masa anda dan kompangnya. Ikut penjaga masa sepanjang perjalanan.', guideNote: 'Paluan kompang itu penting. Bila ia berbunyi, berhenti dan dengar betul-betul.', guideGo: 'FAHAM',
     pauseTitle: 'luar_talian.exe', pauseH1: 'SIMPAN TELEFONMU', pauseBody: 'Tutup fon anda sebentar dan fokus pada ilham yang terzahir.', pauseNote: 'Ikut paluan kompang untuk aksi seterusnya.', pauseGo: 'AKU SUDAH KEMBALI',
     appears: 'ILHAM MENJELMA!', catchIt: 'TANGKAP ILHAM', play: '▶ MAIN', pause: '❚❚ JEDA', loading: 'MEMUAT...', playErr: 'Audio tak dapat dimainkan. Semak talian dan cuba lagi.', more: 'BACA LAGI', drawArea: 'Ruang melukis', undo: 'Undur', clear: 'Padam semua', sketchOpt: 'Lakar rentak bunyi itu sambil mendengar', tagIt: 'CONTENG!',
     caught: 'ILHAM DITANGKAP!', backMap: 'TERUSKAN PERJALANAN', progress: '{n} / 5 ditemui',
-    doneH1: 'KELIMA-LIMA ILHAM DALAM GENGGAMAN', doneBody: 'Karyamu sudah bernyawa. Watakmu sedang menuju ke DAG; temui dia di sana.', toDag: 'IKUT PEMANDU KE DAG', atDag: 'AKU SUDAH DI DAG', find: 'JEJAK WATAKMU', findSub: 'Watakmu akan melambai dan disuluh cahaya.', findSent: 'Lihat dinding. Watakmu sedang melambai! Jika karya lain sedang ditayangkan, dia muncul selepas itu.',
+    doneH1: 'KELIMA-LIMA ILHAM DALAM GENGGAMAN', doneBody: 'Karyamu sudah bernyawa. Watakmu sedang menuju ke DAG; temui dia di sana.', toDag: 'IKUT PENJAGA MASA KE DAG', atDag: 'AKU SUDAH DI DAG', find: 'JEJAK WATAKMU', findSub: 'Watakmu akan melambai dan disuluh cahaya.', findSent: 'Lihat dinding. Watakmu sedang melambai! Jika karya lain sedang ditayangkan, dia muncul selepas itu.',
     ticketH1: 'KARYAMU', seeTicket: 'LIHAT KARYAMU', saveTicket: 'SIMPAN KARYA', back: 'KEMBALI', ticketWait: 'Mencetak tiket...', ticketErr: 'Tiket tak dapat dicetak. Kembali dan cuba lagi.',
     errEmpty: 'Tulis sesuatu dulu.', errWords: 'Tidak lebih {n} patah perkataan.', errPick: 'Pilih satu dulu.', errLen: 'Tidak lebih {n} aksara.', errDraw: 'Lukis sesuatu dulu.', errBig: 'Lukisan terlalu besar. Padam sedikit.'
   },
@@ -36,11 +36,11 @@ const T = {
     mapH1: 'MAP', savedCloud: 'Saved.', savedLocal: 'Saved on this phone (test mode).', saving: 'Saving...', saveErr: 'Could not save. Try again.',
     here: 'I’M AT STATION {y}',
     mapAll: 'All inspirations caught. See you at DAG!', mtn: 'START · MTN', station: 'STATION',
-    guideTitle: 'guide.exe', guideTag: '● BRIEFING', guideH1: 'TOUR GUIDE', guideBody: 'This is your tour guide and their kompang. Follow the guide along the walk.', guideNote: 'The kompang beat matters. When it sounds, stop and listen closely.', guideGo: 'GOT IT',
+    guideTitle: 'timekeeper.exe', guideTag: '● BRIEFING', guideH1: 'TIMEKEEPER', guideBody: 'This is your timekeeper and their kompang. Follow the timekeeper along the walk.', guideNote: 'The kompang beat matters. When it sounds, stop and listen closely.', guideGo: 'GOT IT',
     pauseTitle: 'offline.exe', pauseH1: 'PHONE AWAY', pauseBody: 'Put your phone down for a moment and focus on the inspiration taking shape.', pauseNote: 'Follow the kompang beat for what comes next.', pauseGo: 'I\'M BACK',
     appears: 'INSPIRATION APPEARS!', catchIt: 'CATCH IT', play: '▶ PLAY', pause: '❚❚ PAUSE', loading: 'LOADING...', playErr: 'Could not play the audio. Check your signal and try again.', more: 'READ MORE', drawArea: 'Drawing area', undo: 'Undo', clear: 'Clear all', sketchOpt: 'Sketch the rhythm of the sound while you listen', tagIt: 'TAG IT!',
     caught: 'INSPIRATION CAUGHT!', backMap: 'KEEP WALKING', progress: '{n} / 5 found',
-    doneH1: 'ALL FIVE INSPIRATIONS IN HAND', doneBody: 'Your work has come alive. Your character is heading to DAG; meet them there.', toDag: 'FOLLOW THE GUIDE TO DAG', atDag: 'I’M AT DAG', find: 'FIND ME', findSub: 'Your character waves and steps into a spotlight.', findSent: 'Look at the walls. Your character is waving! If another work is playing, it appears right after.',
+    doneH1: 'ALL FIVE INSPIRATIONS IN HAND', doneBody: 'Your work has come alive. Your character is heading to DAG; meet them there.', toDag: 'FOLLOW THE TIMEKEEPER TO DAG', atDag: 'I’M AT DAG', find: 'FIND ME', findSub: 'Your character waves and steps into a spotlight.', findSent: 'Look at the walls. Your character is waving! If another work is playing, it appears right after.',
     ticketH1: 'YOUR PIECE', seeTicket: 'SEE YOUR PIECE', saveTicket: 'SAVE IMAGE', back: 'BACK', ticketWait: 'Printing your ticket...', ticketErr: 'Could not print the ticket. Go back and try again.',
     errEmpty: 'Write something first.', errWords: '{n} words max.', errPick: 'Pick one first.', errLen: '{n} characters max.', errDraw: 'Draw something first.', errBig: 'Drawing too big. Erase some.'
   }
